@@ -1,10 +1,10 @@
-# Stage 5 · Finish
+# Stage 6 · Finish
 
 Result: docs match the code, both packages at version 0.1.0, tagged.
 
 ---
 
-### T5.1 · Docs in sync
+### T6.1 · Docs in sync
 
 Build:
 - `docs/files.md` and `docs/model.md` describe exactly what was built; every decision of `docs/DECISIONS.md` is reflected where it applies.
@@ -20,7 +20,7 @@ make check
 
 ---
 
-### T5.2 · Version 0.1.0
+### T6.2 · Version 0.1.0
 
 Build:
 - `__version__ = "0.1.0"` and `version = "0.1.0"` in both packages; `uv.lock` updated against public PyPI.

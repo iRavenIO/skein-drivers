@@ -1,4 +1,4 @@
-# Stage 3 · The `Model` contract and OpenAI
+# Stage 4 · The `Model` contract and OpenAI
 
 Result: `skein_drivers_model` with the provider-free contract, schema helpers, error mapping, and `OpenAIModel`, tested against a mocked HTTP API.
 
@@ -6,13 +6,13 @@ Read first: [docs/model.md](../docs/model.md) completely, `../Skein/docs/08-driv
 
 ---
 
-### T3.1 · The contract, `Completion` and the fake
+### T4.1 · The contract, `Completion` and the fake
 
 Build:
 - `contract.py`: `Completion` and `Model` exactly as in docs/model.md.
 - `fixtures/model.yaml`: answers for `complete` and `structured`.
 - `__init__.py` exports `Model` and `Completion`, keeps `SKEIN_INTERFACE = 0`, and imports no provider SDK.
-- The template's `echo`, `LocalModel` and fixture are replaced. Until T3.3 the package has no implementation; `L021` has nothing to check.
+- The template's `echo`, `LocalModel` and fixture are replaced. Until T4.3 the package has no implementation; `L021` has nothing to check.
 
 Tests: capabilities and flags (`idempotent`, not `read_only`); a step that declares only `model` is safe (plan a one-line feature and check the plan); a dry run skips it; the fake builds `Completion` from the script; `import skein_drivers_model` works with neither SDK installed (run in a subprocess with `sys.modules` blocking `openai` and `anthropic`).
 
@@ -25,7 +25,7 @@ make check
 
 ---
 
-### T3.2 · Schemas
+### T4.2 · Schemas
 
 Read: [docs/model.md · Schemas](../docs/model.md#schemas).
 
@@ -47,7 +47,7 @@ make check
 
 ---
 
-### T3.3 · `OpenAIModel`
+### T4.3 · `OpenAIModel`
 
 Read: [docs/model.md · Settings](../docs/model.md#settings), [Errors](../docs/model.md#errors), [Log and metrics](../docs/model.md#log-and-metrics).
 
@@ -73,7 +73,7 @@ make check
 
 ---
 
-### T3.4 · A feature that uses it, and a live test
+### T4.4 · A feature that uses it, and a live test
 
 Build:
 - `packages/model/tests/project/`: a project with one step that classifies a text with `structured` into one of a list of labels, and a feature that runs it.

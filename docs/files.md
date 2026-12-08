@@ -121,9 +121,9 @@ It writes to a temporary file in the same folder and replaces the target when th
 - Metrics: `files_rows_read` (counted as `rows` yields), `files_rows_written`.
 - File contents are never logged.
 
-## Large sources (version 0.2.0 of this package)
+## Large sources
 
-For `Each` over large files ([core docs/19](https://github.com/iRavenIO/Skein/blob/main/docs/19-large-sources.md)), the contract gets three capabilities and the implementation one setting. They are added after version 0.1.0, as an addition (interface 0).
+For `Each` over large files ([core docs/19](https://github.com/iRavenIO/Skein/blob/main/docs/19-large-sources.md)), the contract has three more capabilities and the implementation one more setting. They are part of version 0.1.0.
 
 ```python
     @capability(idempotent=True)
