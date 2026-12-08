@@ -41,4 +41,4 @@ Done when:
 ```console
 make check
 ```
-and the workflow file passes `uv run python -c "import yaml,sys; yaml.safe_load(open('.github/workflows/ci.yml'))"`. Whether CI is green on GitHub is reported in the task report, not required.
+and the workflow file passes `uv run python -c "import yaml,sys; yaml.safe_load(open('.github/workflows/ci.yml'))"`. Whether CI is green on GitHub is reported in the task report.

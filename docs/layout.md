@@ -53,7 +53,7 @@ skein = { path = "../Skein", editable = true }
 
 Each package states `skein>=0.2,<1`: every core of interface 0 ([core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md)). When the core is published, the path source is removed and nothing else changes.
 
-CI checks out both repositories side by side (`actions/checkout` with `repository: iRavenIO/Skein`, `path: Skein`, and this repository at `path: skein-drivers`, then runs in `skein-drivers`). While the core repository is private this needs a repository secret `SKEIN_REPO_TOKEN` with read access; the workflow passes it as `token`. If the secret is missing, CI fails with a message saying so.
+CI checks out both repositories side by side (`actions/checkout` with `repository: iRavenIO/Skein`, `path: Skein`, and this repository at `path: skein-drivers`, then runs in `skein-drivers`).
 
 ## Rules
 

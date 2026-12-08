@@ -15,15 +15,6 @@ jobs:
       run:
         working-directory: skein-drivers
     steps:
-      - name: The core must be readable
-        working-directory: .
-        env:
-          TOKEN: ${{ secrets.SKEIN_REPO_TOKEN }}
-        run: |
-          if [ -z "$TOKEN" ]; then
-            echo "Set the repository secret SKEIN_REPO_TOKEN (read access to iRavenIO/Skein)." >&2
-            exit 1
-          fi
       - uses: actions/checkout@v4
         with:
           path: skein-drivers
@@ -31,7 +22,6 @@ jobs:
         with:
           repository: iRavenIO/Skein
           path: Skein
-          token: ${{ secrets.SKEIN_REPO_TOKEN }}
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
