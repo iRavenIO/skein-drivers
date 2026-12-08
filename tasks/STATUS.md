@@ -14,18 +14,26 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 - [ ] T2.3 · `LocalFiles`
 - [ ] T2.4 · A feature that uses it
 
-## Stage 3 · The `Model` contract and OpenAI
+## Stage 3 · Large sources
 
-- [ ] T3.1 · The contract, `Completion` and the fake
-- [ ] T3.2 · Schemas
-- [ ] T3.3 · `OpenAIModel`
-- [ ] T3.4 · A feature that uses it, and a live test
+- [ ] T3.1 · The contract and the fake
+- [ ] T3.2 · Cloning
+- [ ] T3.3 · `index`
+- [ ] T3.4 · `slice` and `read_range`
+- [ ] T3.5 · A feature over a large file, docs
 
-## Stage 4 · Anthropic
+## Stage 4 · The `Model` contract and OpenAI
 
-- [ ] T4.1 · `AnthropicModel`
+- [ ] T4.1 · The contract, `Completion` and the fake
+- [ ] T4.2 · Schemas
+- [ ] T4.3 · `OpenAIModel`
+- [ ] T4.4 · A feature that uses it, and a live test
 
-## Stage 5 · Finish
+## Stage 5 · Anthropic
 
-- [ ] T5.1 · Docs in sync
-- [ ] T5.2 · Version 0.1.0
+- [ ] T5.1 · `AnthropicModel`
+
+## Stage 6 · Finish
+
+- [ ] T6.1 · Docs in sync
+- [ ] T6.2 · Version 0.1.0

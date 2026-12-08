@@ -1,8 +1,8 @@
 # Tasks: building the first drivers
 
-Result: two driver packages, `skein-drivers-files` 0.1.0 and `skein-drivers-model` 0.1.0 (OpenAI, then Anthropic), tested without network, on the core's version 0.2.0.
+Result: two driver packages, `skein-drivers-files` 0.1.0 (with large sources) and `skein-drivers-model` 0.1.0 (OpenAI, then Anthropic), tested without network, on the core's version 0.2.0.
 
-**Before the first task:** the core's Stage 11 must be done (`../Skein/tasks/STATUS.md` all ticked, `git -C ../Skein tag --list v0.2.0` prints the tag). If it is not, stop and finish it first.
+**Before the first task:** the core's Stages 11 and 12 must be done (`../Skein/tasks/STATUS.md` all ticked, `git -C ../Skein tag --list v0.2.0` prints the tag). If it is not, stop and finish it first.
 
 ## The stages
 
@@ -10,9 +10,10 @@ Result: two driver packages, `skein-drivers-files` 0.1.0 and `skein-drivers-mode
 |---|---|---|
 | 1 | [01-setup.md](01-setup.md) | the workspace, two empty packages, `make check`, CI |
 | 2 | [02-files.md](02-files.md) | the `files` driver |
-| 3 | [03-model-openai.md](03-model-openai.md) | the `Model` contract, schemas, the OpenAI implementation |
-| 4 | [04-anthropic.md](04-anthropic.md) | the Anthropic implementation |
-| 5 | [05-finish.md](05-finish.md) | docs in sync, versions 0.1.0, tags |
+| 3 | [03-large.md](03-large.md) | large sources: `index`, `slice`, `read_range`, snapshots |
+| 4 | [04-model-openai.md](04-model-openai.md) | the `Model` contract, schemas, the OpenAI implementation |
+| 5 | [05-anthropic.md](05-anthropic.md) | the Anthropic implementation |
+| 6 | [06-finish.md](06-finish.md) | docs in sync, versions 0.1.0, tags |
 
 Progress is tracked in [STATUS.md](STATUS.md).
 

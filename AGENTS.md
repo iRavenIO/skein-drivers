@@ -6,14 +6,14 @@ This repository holds the first real drivers of [Skein](https://github.com/iRave
 
 Three repositories, built in this order, cloned side by side:
 
-1. `../Skein`: the core. Its Stage 11 (version 0.2.0: settings and services) must be done before anything here.
+1. `../Skein`: the core. Its Stage 11 (version 0.1.2: large sources) and Stage 12 (version 0.2.0: settings and services) must be done before anything here.
 2. **here**: the drivers.
 3. `../skein-steps`: steps that use these drivers, and an example project.
 
 ## Start here
 
 1. Check that `../Skein` exists and `git -C ../Skein tag --list v0.2.0` prints `v0.2.0`. If not, go to `../Skein` and follow its `AGENTS.md` first.
-2. Read `README.md`, `CONTRIBUTING.md`, then `docs/layout.md`, `docs/files.md`, `docs/model.md`. Then, in the core, `docs/08-drivers.md`, `docs/10-security.md`, `docs/17-settings-and-services.md` and `docs/18-interface-and-packages.md`. The docs are the specification.
+2. Read `README.md`, `CONTRIBUTING.md`, then `docs/layout.md`, `docs/files.md`, `docs/model.md`. Then, in the core, `docs/08-drivers.md`, `docs/10-security.md`, `docs/17-settings-and-services.md`, `docs/18-interface-and-packages.md` and `docs/19-large-sources.md`. The docs are the specification.
 3. Read `tasks/README.md`. Follow its rules exactly.
 4. Open `tasks/STATUS.md`, take the first unchecked task, do it.
 5. Repeat until every task is checked. Then go on in `../skein-steps` (its `AGENTS.md`).

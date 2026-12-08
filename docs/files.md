@@ -121,6 +121,72 @@ It writes to a temporary file in the same folder and replaces the target when th
 - Metrics: `files_rows_read` (counted as `rows` yields), `files_rows_written`.
 - File contents are never logged.
 
+## Large sources
+
+For `Each` over large files ([core docs/19](https://github.com/iRavenIO/Skein/blob/main/docs/19-large-sources.md)), the contract has three more capabilities and the implementation one more setting. They are part of version 0.1.0.
+
+```python
+    @capability(idempotent=True)
+    def index(self, path: str, out_dir: str, format: str = "", at: str = "item") -> dict[str, Any]:
+        """Read a list file once; write its snapshot and offsets into out_dir; return the fields of Rows."""
+
+    @capability(read_only=True)
+    def slice(self, rows: dict[str, Any], start: int, stop: int) -> Iterable[Any]:
+        """Rows start to stop - 1 of an indexed file, parsed, without reading the rows before them."""
+
+    @capability(read_only=True)
+    def read_range(self, chunk: dict[str, Any]) -> bytes:
+        """Bytes start to stop - 1 of a file."""
+```
+
+### `index`
+
+One read of the file, from start to end, that does three things at once:
+
+1. **Parses** every record to count it and find where it starts. Formats as in [Formats](#formats); `at` selects the array of a JSON file.
+2. **Writes the snapshot** into `out_dir` (unless the setting `snapshot` is `false`):
+   - csv, tsv, jsonl, text: first try a copy-on-write clone of the original (`FICLONE` on Linux, `clonefile` on macOS); if the file system cannot, write a byte-for-byte copy **while reading** (one read, one write);
+   - json, yaml: always write a JSONL copy, one item per line (`json.dumps(item, ensure_ascii=False)`), and index that copy.
+3. **Writes the offsets file** `<name>.idx` into `out_dir`: little-endian `uint64`, the byte offset where each record starts in the snapshot (or the original), then one more: the end offset. A csv/tsv file's header line is not a record; its column names go into `header`.
+
+Returns `{"source", "index", "count", "format", "size", "mtime_ns", "sha256", "header", "snapshot"}`; `source` and `index` are paths relative to the run root when inside `out_dir`; `sha256` is of the original, computed during the same read; `size` and `mtime_ns` are of `source`.
+
+| Situation | Result |
+|---|---|
+| a csv/tsv field with a line break (a quoted field that does not close on its line) | `DriverError(retryable=False)`: "multi-line records are not supported (line N)" |
+| a jsonl line that is not JSON | `DriverError(retryable=False)`, with the line |
+| json with no array at `at`; yaml that is not a list | `DriverError(retryable=False)` |
+| a text file | every line is a record, the empty last line after a final newline is not |
+| the same file indexed twice into the same `out_dir` | the same result (idempotent): existing files are replaced atomically |
+
+Memory stays flat: the offsets are written as they are found, never kept in a list.
+
+### `slice`
+
+1. Unless `rows["snapshot"]` is true, compare `stat(source)` with `size` and `mtime_ns`; a difference is `DriverError(retryable=False)`: "the file changed after it was indexed".
+2. Read two offsets from the `.idx` file (at `8 * start` and `8 * stop`), seek `source` to the first, read up to the second.
+3. Parse and yield the records: csv/tsv as dicts with `header`, jsonl as values, text as lines without their newline.
+
+`start` and `stop` outside `0 … count` raise `ValueError` (a bug in the caller). The generator closes the file when it ends or is closed.
+
+### `read_range`
+
+`chunk` has `source`, `start`, `stop`, `size`, `mtime_ns`, `snapshot`. Unless `snapshot` is true, check `size` and `mtime_ns` as in `slice`; then seek and return the bytes. A chunk of 64 MB is read into memory: that is the step's choice of chunk size.
+
+### Setting
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `snapshot` | `true` | `index` makes a snapshot. With `false`, `source` is the original and every `slice` checks it for changes. |
+
+### Metrics and log
+
+`files_rows_indexed`, `files_bytes_indexed`, `files_bytes_read`; a `debug` record per call with `op`, `path`, `rows` or `bytes`, and `clone: true|false` for `index`.
+
+### S3 (the version after)
+
+`S3Files` will implement the same contract: ranged GETs for `slice` and `read_range`; for `index`, the snapshot is the pinned version id (bucket versioning on) or the pinned ETag checked with `If-Match`, so no copy is made. Nothing in the contract changes.
+
 ## Fakes
 
 `fixtures/files.yaml` in the package is a sample fake script. With a fake, `rows` and `writer` work as for every fake: `rows` returns the scripted list; `writer` is scripted like any other capability and is rarely faked — tests of steps that write use `LocalFiles` with a `tmp_path` root instead.
