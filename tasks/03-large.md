@@ -4,7 +4,7 @@ Result: the `files` driver gets the three capabilities and the `snapshot` settin
 
 The core already has `Rows`, `Slice`, `Chunk` and `Each` over them (its Stage 11, version 0.1.2).
 
-Read first: [docs/files.md](../docs/files.md) (all of it), `../Skein/docs/19-large-sources.md`, `../Skein/tasks/11-v0.1.2.md` (for the `Rows`, `Slice`, `Chunk` values the core has).
+Read first: [docs/files.md](../docs/files.md) (all of it), `../Core/docs/19-large-sources.md`, `../Core/tasks/11-v0.1.2.md` (for the `Rows`, `Slice`, `Chunk` values the core has).
 
 ---
 

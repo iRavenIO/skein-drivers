@@ -2,7 +2,7 @@
 
 Result: `skein_drivers_model` with the provider-free contract, schema helpers, error mapping, and `OpenAIModel`, tested against a mocked HTTP API.
 
-Read first: [docs/model.md](../docs/model.md) completely, `../Skein/docs/08-drivers.md`, `../Skein/docs/17-settings-and-services.md`, `../Skein/docs/06-kinds.md` (dry run and safe steps).
+Read first: [docs/model.md](../docs/model.md) completely, `../Core/docs/08-drivers.md`, `../Core/docs/17-settings-and-services.md`, `../Core/docs/06-kinds.md` (dry run and safe steps).
 
 ---
 

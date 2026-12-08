@@ -2,14 +2,14 @@
 
 Result: `uv sync` and `make check` work on an empty workspace with two installable packages, and CI runs the same check.
 
-Read first: [docs/layout.md](../docs/layout.md), [CONTRIBUTING.md](../CONTRIBUTING.md), `templates/driver/`, `../Skein/docs/18-interface-and-packages.md`, `../Skein/docs/08-drivers.md`, `../Skein/docs/17-settings-and-services.md`, `../Skein/docs/13-project-structure.md#a-step-or-driver-package`.
+Read first: [docs/layout.md](../docs/layout.md), [CONTRIBUTING.md](../CONTRIBUTING.md), `templates/driver/`, `../Core/docs/18-interface-and-packages.md`, `../Core/docs/08-drivers.md`, `../Core/docs/17-settings-and-services.md`, `../Core/docs/13-project-structure.md#a-step-or-driver-package`.
 
 ---
 
 ### T1.1 · The workspace
 
 Build:
-- Root `pyproject.toml`: a uv workspace with members `packages/*`; `[tool.uv.sources] skein = { path = "../Skein", editable = true }`; dev dependencies `pytest`, `ruff`, `mypy`, `types-PyYAML`; ruff (line length 100, rules `E F I UP B SIM`), mypy (strict on `skein_drivers_*`), pytest (`-m "not live"`, marker `live`).
+- Root `pyproject.toml`: a uv workspace with members `packages/*`; `[tool.uv.sources] skein = { path = "../Core", editable = true }`; dev dependencies `pytest`, `ruff`, `mypy`, `types-PyYAML`; ruff (line length 100, rules `E F I UP B SIM`), mypy (strict on `skein_drivers_*`), pytest (`-m "not live"`, marker `live`).
 - `packages/files` and `packages/model`, each created with `uv run python scripts/new.py driver files` and `... driver model`, then: dependencies and extras as in docs/layout.md, `version = "0.1.0"` stays (it is released at the end of Stage 6; nothing is published before).
 - `Makefile` with `check` exactly as in docs/layout.md, including `skein lint` and `skein docs --check`.
 - `wiki/` regenerated with `skein docs`; `Home.md` becomes the generated index.
