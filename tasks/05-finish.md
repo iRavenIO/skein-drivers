@@ -10,6 +10,7 @@ Build:
 - `docs/files.md` and `docs/model.md` describe exactly what was built; every decision of `docs/DECISIONS.md` is reflected where it applies.
 - Each package's `README.md`: install, the `skein.toml` binding, the YAML settings file, the environment variable for a secret, one example step. Under 60 lines.
 - The root `README.md`: what is here, how to install each package, how to run the checks, links to the docs.
+- `wiki/` regenerated; `wiki/driver-files.extra.md` and `wiki/driver-model.extra.md` hold a short "how to use" with the `skein.toml` binding and YAML settings, linking to `docs/`.
 - `uv run skein catalog` is not affected (drivers are not steps); `uv run skein list drivers` in each test project shows the settings with their docs: check it by hand and paste the output in the report.
 
 Done when:

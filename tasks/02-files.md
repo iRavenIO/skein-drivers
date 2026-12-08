@@ -11,7 +11,8 @@ Read first: [docs/files.md](../docs/files.md) completely, `../Skein/docs/08-driv
 Build:
 - `contract.py`: `Files` exactly as in docs/files.md, and `RowWriter` (a class with `write`, `write_many`, `count`, `__enter__`, `__exit__`; the contract's `writer` returns it).
 - `fixtures/files.yaml`: a fake script for `read`, `rows`, `exists`, `list` and `write`.
-- `__init__.py` exports `Files`, `RowWriter`, `batched`.
+- `__init__.py` exports `Files`, `RowWriter`, `batched`, and keeps `SKEIN_INTERFACE = 0`.
+- The template's `echo` capability, `LocalFiles` stand-in and fixture are replaced, not kept beside the real ones.
 - `batched(items, size)`: like `itertools.batched`, tuples, the last one may be shorter; `size < 1` raises `ValueError`.
 
 Details:
@@ -23,6 +24,7 @@ Tests: the contract's capabilities and flags; the fake answers from the script; 
 Done when:
 ```console
 uv run pytest packages/files -q
+uv run skein lint packages/files
 make check
 ```
 
@@ -45,6 +47,7 @@ Tests: every row of the formats table in both directions; `at` with a nested pre
 Done when:
 ```console
 uv run pytest packages/files -q -k format
+uv run skein lint packages/files
 make check
 ```
 
@@ -69,6 +72,7 @@ Tests: each capability; relative and absolute paths; `root` setting; parent fold
 Done when:
 ```console
 uv run pytest packages/files -q
+uv run skein lint packages/files
 make check
 ```
 
@@ -80,10 +84,11 @@ Build:
 - `packages/files/tests/project/`: a small Skein project (`skein.toml`, `features/copy.feature`, `steps/copy.py`, `data/in.csv`) whose one step streams `data/in.csv` into `out/rows.jsonl` with `rows` and `writer`, and returns the count.
 - A test that runs it with `skein.testing.run_feature`, with the binding `use = "skein_drivers_files:LocalFiles"` and `root` set through `settings=`.
 
-Tests: the output file; the count output; the run log (`RunResult.log`) has the driver's records with `driver = "files"`; `files_rows_read` in the run metrics; resume of a run interrupted after the step re-runs it (safe step) and gives the same file.
+Tests: the output file; the count output; the run log (`Run.log`) has the driver's records with `driver = "files"`; `files_rows_read` in the run metrics; resume of a run interrupted after the step re-runs it (safe step) and gives the same file.
 
 Done when:
 ```console
 uv run pytest packages/files -q -k feature
+uv run skein lint packages/files
 make check
 ```

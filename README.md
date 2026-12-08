@@ -9,6 +9,9 @@ Driver packages for [Skein](https://github.com/iRavenIO/Skein). A driver is how 
 
 Status: planned. See [tasks/](tasks/README.md).
 
+- One page per driver: [wiki/](wiki/Home.md).
+- Adding a driver: [CONTRIBUTING.md](CONTRIBUTING.md). Every package is checked against the core's interface 0 by `skein lint` in CI.
+
 ## Using a driver
 
 ```toml

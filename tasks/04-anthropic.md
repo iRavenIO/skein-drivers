@@ -25,5 +25,6 @@ Tests: the shared tests for both providers; Anthropic-specific response shapes; 
 Done when:
 ```console
 uv run pytest packages/model -q
+uv run skein lint packages/model
 make check
 ```

@@ -11,13 +11,15 @@ Read first: [docs/model.md](../docs/model.md) completely, `../Skein/docs/08-driv
 Build:
 - `contract.py`: `Completion` and `Model` exactly as in docs/model.md.
 - `fixtures/model.yaml`: answers for `complete` and `structured`.
-- `__init__.py` exports `Model` and `Completion` and imports no provider SDK.
+- `__init__.py` exports `Model` and `Completion`, keeps `SKEIN_INTERFACE = 0`, and imports no provider SDK.
+- The template's `echo`, `LocalModel` and fixture are replaced. Until T3.3 the package has no implementation; `L021` has nothing to check.
 
 Tests: capabilities and flags (`idempotent`, not `read_only`); a step that declares only `model` is safe (plan a one-line feature and check the plan); a dry run skips it; the fake builds `Completion` from the script; `import skein_drivers_model` works with neither SDK installed (run in a subprocess with `sys.modules` blocking `openai` and `anthropic`).
 
 Done when:
 ```console
 uv run pytest packages/model -q
+uv run skein lint packages/model
 make check
 ```
 
@@ -39,6 +41,7 @@ Tests: every keyword; nested objects and arrays; every kind of error; `strict` o
 Done when:
 ```console
 uv run pytest packages/model -q -k schema
+uv run skein lint packages/model
 make check
 ```
 
@@ -64,6 +67,7 @@ Tests: a text answer; a structured answer; an answer that is not JSON; one that 
 Done when:
 ```console
 uv run pytest packages/model -q -k openai
+uv run skein lint packages/model
 make check
 ```
 
@@ -73,7 +77,7 @@ make check
 
 Build:
 - `packages/model/tests/project/`: a project with one step that classifies a text with `structured` into one of a list of labels, and a feature that runs it.
-- A feature test on `OpenAIModel` with the mocked transport, through `run_feature` with `driver_objects` (an `OpenAIModel` whose `_client` is replaced).
+- A feature test on `OpenAIModel` with the mocked transport, through `run_feature(..., drivers={"model": ...})` (an `OpenAIModel` whose `_client` is replaced).
 - `tests/test_live_openai.py`, marked `live`: one `complete` and one `structured` call against the real API, skipped unless `SKEIN_DRIVERS__MODEL__API_KEY` and `SKEIN_DRIVERS__MODEL__MODEL` are set.
 
 Tests: the output label; the run metrics include `model_calls` and tokens; a 429 then a 200 is retried by Skein (two attempts in the run folder) and passes.
@@ -81,6 +85,7 @@ Tests: the output label; the run metrics include `model_calls` and tokens; a 429
 Done when:
 ```console
 uv run pytest packages/model -q
+uv run skein lint packages/model
 make check
 ```
 The live test is run once by hand if a key is available, and the report says whether it was.
