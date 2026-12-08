@@ -13,6 +13,7 @@ Result: two driver packages, `skein-drivers-files` 0.1.0 and `skein-drivers-mode
 | 3 | [03-model-openai.md](03-model-openai.md) | the `Model` contract, schemas, the OpenAI implementation |
 | 4 | [04-anthropic.md](04-anthropic.md) | the Anthropic implementation |
 | 5 | [05-finish.md](05-finish.md) | docs in sync, versions 0.1.0, tags |
+| 6 | [06-large.md](06-large.md) | `index`, `slice`, `read_range`, snapshots: `files` 0.2.0. Starts only after the core's Stage 12 (0.3.0). |
 
 Progress is tracked in [STATUS.md](STATUS.md).
 

@@ -29,3 +29,11 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 - [ ] T5.1 · Docs in sync
 - [ ] T5.2 · Version 0.1.0
+
+## Stage 6 · Large sources (after core 0.3.0)
+
+- [ ] T6.1 · The contract and the fake
+- [ ] T6.2 · Cloning
+- [ ] T6.3 · `index`
+- [ ] T6.4 · `slice` and `read_range`
+- [ ] T6.5 · A feature over a large file, docs, version
