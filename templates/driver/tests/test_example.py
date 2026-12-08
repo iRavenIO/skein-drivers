@@ -9,8 +9,8 @@ from skein_drivers_example import Example, LocalExample
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "example.yaml"
 
 
-def test_the_fake_passes_the_contract_suite() -> None:
-    contract_suite(Example, fake(Example, from_yaml=FIXTURE))
+# contract_suite returns a test class; pytest collects it by its name.
+TestFakeExample = contract_suite(Example, lambda: fake(Example, from_yaml=FIXTURE))
 
 
 def test_echo_uses_the_prefix(local_example: LocalExample) -> None:
