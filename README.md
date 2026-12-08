@@ -37,4 +37,4 @@ How settings and the run log work: [Skein docs/17](https://github.com/iRavenIO/S
 
 ## License
 
-MIT
+Apache 2.0
