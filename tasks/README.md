@@ -2,7 +2,7 @@
 
 Result: two driver packages, `skein-drivers-files` 0.1.0 (with large sources) and `skein-drivers-model` 0.1.0 (OpenAI, then Anthropic), tested without network, on the core's version 0.2.0.
 
-**Before the first task:** the core's Stages 11 and 12 must be done (`../Skein/tasks/STATUS.md` all ticked, `git -C ../Skein tag --list v0.2.0` prints the tag). If it is not, stop and finish it first.
+**Before the first task:** the core's Stages 11 and 12 must be done (`../Core/tasks/STATUS.md` all ticked, `git -C ../Core tag --list v0.2.0` prints the tag). If it is not, stop and finish it first.
 
 ## The stages
 
@@ -19,9 +19,9 @@ Progress is tracked in [STATUS.md](STATUS.md).
 
 ## Working rules
 
-The working rules of the core apply here unchanged: read `../Skein/tasks/README.md`, sections "Order", "What done means", "The docs are the specification", "When something is unclear or wrong", "Tests". Differences:
+The working rules of the core apply here unchanged: read `../Core/tasks/README.md`, sections "Order", "What done means", "The docs are the specification", "When something is unclear or wrong", "Tests". Differences:
 
-- The specification is `docs/` of **this** repository, plus `../Skein/docs/` for everything about drivers, settings and services (`08`, `10`, `17`).
+- The specification is `docs/` of **this** repository, plus `../Core/docs/` for everything about drivers, settings and services (`08`, `10`, `17`).
 - Record decisions in `docs/DECISIONS.md` of this repository (create it in T1.1 with the heading "Decisions made during implementation" and a table: question, decision, task).
 - A change the core needs (a bug, a missing hook) is made **in the core**, as its own commit there with a test, and recorded in the core's `docs/DECISIONS.md`. Never copy core code here or patch around it.
 - Commit messages start with the task id: `T2.3: stream JSON with ijson`.

@@ -3,7 +3,7 @@
 One repository, one package per driver. Each package is installed and versioned on its own; they share tooling.
 
 ```text
-skein-drivers/
+Drivers/
 ├── pyproject.toml              # uv workspace root, not a package: members, dev tools, ruff, mypy, pytest
 ├── uv.lock
 ├── Makefile                    # make check
@@ -48,12 +48,12 @@ During development the core is the sibling folder:
 ```toml
 # pyproject.toml (workspace root)
 [tool.uv.sources]
-skein = { path = "../Skein", editable = true }
+skein = { path = "../Core", editable = true }
 ```
 
 Each package states `skein>=0.2,<1`: every core of interface 0 ([core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md)). When the core is published, the path source is removed and nothing else changes.
 
-CI checks out both repositories side by side (`actions/checkout` with `repository: iRavenIO/Skein`, `path: Skein`, and this repository at `path: skein-drivers`, then runs in `skein-drivers`).
+CI checks out both repositories side by side (`actions/checkout` with `repository: iRavenIO/Skein`, `path: Core`, and this repository at `path: Drivers`, then runs in `Drivers`).
 
 ## Rules
 

@@ -13,15 +13,15 @@ jobs:
         python: ["3.11", "3.12"]
     defaults:
       run:
-        working-directory: skein-drivers
+        working-directory: Drivers
     steps:
       - uses: actions/checkout@v4
         with:
-          path: skein-drivers
+          path: Drivers
       - uses: actions/checkout@v4
         with:
           repository: iRavenIO/Skein
-          path: Skein
+          path: Core
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}

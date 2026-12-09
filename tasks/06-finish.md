@@ -26,7 +26,7 @@ Build:
 - `__version__ = "0.1.0"` and `version = "0.1.0"` in both packages; `uv.lock` updated against public PyPI.
 - `CHANGELOG.md` at the root with a 0.1.0 entry per package.
 - Tags `files-v0.1.0` and `model-v0.1.0`, pushed.
-- `AGENTS.md`: the state is "built"; the next work is in `../skein-steps`.
+- `AGENTS.md`: the state is "built"; the next work is in `../Steps`.
 
 Done when:
 ```console

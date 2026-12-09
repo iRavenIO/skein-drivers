@@ -2,7 +2,7 @@
 
 Result: `skein_drivers_files` with the `Files` contract and `LocalFiles`, every format, streamed reading, atomic writing, settings, log and metrics.
 
-Read first: [docs/files.md](../docs/files.md) completely, `../Skein/docs/08-drivers.md`, `../Skein/docs/17-settings-and-services.md`.
+Read first: [docs/files.md](../docs/files.md) completely, `../Core/docs/08-drivers.md`, `../Core/docs/17-settings-and-services.md`.
 
 ---
 
