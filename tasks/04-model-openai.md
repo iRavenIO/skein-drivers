@@ -76,7 +76,7 @@ make check
 ### T4.4 · A feature that uses it, and a live test
 
 Build:
-- `packages/model/tests/project/`: a project with one step that classifies a text with `structured` into one of a list of labels, and a feature that runs it.
+- `packages/model/tests/project/`: a project with one step that classifies a text with `structured` into one of a list of labels, and a feature that runs it, in the language of core 0.2.1. The step declares its output with a rule (`"label": "required|in:…"`) so a test shows the core rejecting an answer outside the list.
 - A feature test on `OpenAIModel` with the mocked transport, through `run_feature(..., drivers={"model": ...})` (an `OpenAIModel` whose `_client` is replaced).
 - `tests/test_live_openai.py`, marked `live`: one `complete` and one `structured` call against the real API, skipped unless `SKEIN_DRIVERS__MODEL__API_KEY` and `SKEIN_DRIVERS__MODEL__MODEL` are set.
 

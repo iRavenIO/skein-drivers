@@ -33,7 +33,14 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 - [ ] T5.1 · `AnthropicModel`
 
-## Stage 6 · Finish
+## Stage 6 · The `search` driver
 
-- [ ] T6.1 · Docs in sync
-- [ ] T6.2 · Version 0.1.0
+- [ ] T6.1 · The contract and the fake
+- [ ] T6.2 · Passages
+- [ ] T6.3 · `LocalSearch`
+- [ ] T6.4 · A feature that uses it, docs
+
+## Stage 7 · Finish
+
+- [ ] T7.1 · Docs in sync
+- [ ] T7.2 · Version 0.1.0

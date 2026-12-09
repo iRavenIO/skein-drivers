@@ -123,7 +123,21 @@ It writes to a temporary file in the same folder and replaces the target when th
 
 ## Large sources
 
-For `Each` over large files ([core docs/19](https://github.com/iRavenIO/Skein/blob/main/docs/19-large-sources.md)), the contract has three more capabilities and the implementation one more setting. They are part of version 0.1.0.
+For outlines over large files (`PER` in [core docs/20](https://github.com/iRavenIO/Skein/blob/main/docs/20-language-0.2.1.md#outlines), and [core docs/19](https://github.com/iRavenIO/Skein/blob/main/docs/19-large-sources.md)), the contract has three more capabilities and the implementation one more setting. They are part of version 0.1.0.
+
+### The core and this driver
+
+Since core 0.2.1, an outline over a list file needs no step and no driver: the core indexes the file in a job of its own (`skein.rows.index`) and each worker reads its row (`skein.rows.read`). `files.index` and `files.slice` are for what the core's reader does not do:
+
+| Need | Use |
+|---|---|
+| `PER [ticket] IN {input.tickets}` over a CSV, TSV, JSONL, YAML, text or small JSON file | nothing: the core does it |
+| the items of an array inside a JSON file (`at`), or a JSON array too large to load (streamed with `ijson`) | a step that calls `files.index`, then `PER … IN {that.rows}` |
+| a step that reads a `Slice` of many rows at once (`IN BATCHES OF 500`) | `files.slice` |
+
+**One format.** `files.index` writes the offsets file in the core's format (little-endian `uint64` per record start, then the end offset) and returns the fields of the core's `Rows`. A `Rows` made by either is read by either: `skein.rows.read` reads a `Rows` from `files.index`, and `files.slice` reads a `Rows` from `skein.rows.index`. A test in this package proves both directions.
+
+**No data passes through the engine.** Both run inside jobs, on the worker of the step that calls them ([core docs/20 · The engine writes no data](https://github.com/iRavenIO/Skein/blob/main/docs/20-language-0.2.1.md#the-engine-writes-no-data)).
 
 ```python
     @capability(idempotent=True)

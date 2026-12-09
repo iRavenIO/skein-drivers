@@ -1,8 +1,8 @@
 # Tasks: building the first drivers
 
-Result: two driver packages, `skein-drivers-files` 0.1.0 (with large sources) and `skein-drivers-model` 0.1.0 (OpenAI, then Anthropic), tested without network, on the core's version 0.2.0.
+Result: three driver packages, `skein-drivers-files` 0.1.0 (with large sources), `skein-drivers-model` 0.1.0 (OpenAI, then Anthropic) and `skein-drivers-search` 0.1.0, tested without network, on the core's version 0.2.1.
 
-**Before the first task:** the core's Stages 11 and 12 must be done (`../Core/tasks/STATUS.md` all ticked, `git -C ../Core tag --list v0.2.0` prints the tag). If it is not, stop and finish it first.
+**Before the first task:** the core's Stages 11 to 13 must be done (`../Core/tasks/STATUS.md` all ticked, `uv run --directory ../Core skein --version` prints `skein 0.2.1 (interface 0)`). If it is not, stop and finish it first. Feature files in this repository use the core's language of 0.2.1 ([core docs/20](https://github.com/iRavenIO/Skein/blob/main/docs/20-language-0.2.1.md)): keywords in capitals, `{…}` for values, `[…]` for names, outlines with `PER` instead of `Each`.
 
 ## The stages
 
@@ -13,7 +13,8 @@ Result: two driver packages, `skein-drivers-files` 0.1.0 (with large sources) an
 | 3 | [03-large.md](03-large.md) | large sources: `index`, `slice`, `read_range`, snapshots |
 | 4 | [04-model-openai.md](04-model-openai.md) | the `Model` contract, schemas, the OpenAI implementation |
 | 5 | [05-anthropic.md](05-anthropic.md) | the Anthropic implementation |
-| 6 | [06-finish.md](06-finish.md) | docs in sync, versions 0.1.0, tags |
+| 6 | [06-search.md](06-search.md) | the `search` driver |
+| 7 | [07-finish.md](07-finish.md) | docs in sync, versions 0.1.0, tags |
 
 Progress is tracked in [STATUS.md](STATUS.md).
 
@@ -21,7 +22,7 @@ Progress is tracked in [STATUS.md](STATUS.md).
 
 The working rules of the core apply here unchanged: read `../Core/tasks/README.md`, sections "Order", "What done means", "The docs are the specification", "When something is unclear or wrong", "Tests". Differences:
 
-- The specification is `docs/` of **this** repository, plus `../Core/docs/` for everything about drivers, settings and services (`08`, `10`, `17`).
+- The specification is `docs/` of **this** repository, plus `../Core/docs/` for everything about drivers, settings and services (`08`, `10`, `17`), and the language of features (`20`, then `04` once the core's T13.14 has rewritten it).
 - Record decisions in `docs/DECISIONS.md` of this repository (create it in T1.1 with the heading "Decisions made during implementation" and a table: question, decision, task).
 - A change the core needs (a bug, a missing hook) is made **in the core**, as its own commit there with a test, and recorded in the core's `docs/DECISIONS.md`. Never copy core code here or patch around it.
 - Commit messages start with the task id: `T2.3: stream JSON with ijson`.
