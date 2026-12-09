@@ -81,7 +81,7 @@ make check
 ### T2.4 · A feature that uses it
 
 Build:
-- `packages/files/tests/project/`: a small Skein project (`skein.toml`, `features/copy.feature`, `steps/copy.py`, `data/in.csv`) whose one step streams `data/in.csv` into `out/rows.jsonl` with `rows` and `writer`, and returns the count.
+- `packages/files/tests/project/`: a small Skein project (`skein.toml`, `features/copy.feature` in the language of core 0.2.1, `steps/copy.py`, `data/in.csv`) whose one step streams `data/in.csv` into `out/rows.jsonl` with `rows` and `writer`, and returns the count.
 - A test that runs it with `skein.testing.run_feature`, with the binding `use = "skein_drivers_files:LocalFiles"` and `root` set through `settings=`.
 
 Tests: the output file; the count output; the run log (`Run.log`) has the driver's records with `driver = "files"`; `files_rows_read` in the run metrics; resume of a run interrupted after the step re-runs it (safe step) and gives the same file.

@@ -10,7 +10,7 @@ Read first: [docs/layout.md](../docs/layout.md), [CONTRIBUTING.md](../CONTRIBUTI
 
 Build:
 - Root `pyproject.toml`: a uv workspace with members `packages/*`; `[tool.uv.sources] skein = { path = "../Core", editable = true }`; dev dependencies `pytest`, `ruff`, `mypy`, `types-PyYAML`; ruff (line length 100, rules `E F I UP B SIM`), mypy (strict on `skein_drivers_*`), pytest (`-m "not live"`, marker `live`).
-- `packages/files` and `packages/model`, each created with `uv run python scripts/new.py driver files` and `... driver model`, then: dependencies and extras as in docs/layout.md, `version = "0.1.0"` stays (it is released at the end of Stage 6; nothing is published before).
+- `packages/files` and `packages/model`, each created with `uv run python scripts/new.py driver files` and `... driver model`, then: dependencies and extras as in docs/layout.md, `version = "0.1.0"` stays (it is released at the end of Stage 7; nothing is published before).
 - `Makefile` with `check` exactly as in docs/layout.md, including `skein lint` and `skein docs --check`.
 - `wiki/` regenerated with `skein docs`; `Home.md` becomes the generated index.
 - `docs/DECISIONS.md` with the heading "Decisions made during implementation" and an empty table.
@@ -18,7 +18,7 @@ Build:
 
 Details:
 - `templates/driver` must pass `make check` before anything else: it is the first thing to fix if the core's API differs from what the template assumes (record it in `docs/DECISIONS.md`).
-- Until T2.1 and T3.1, the two packages keep the template's `echo` capability under their new names. T2.1 and T3.1 replace it.
+- Until T2.1 and T4.1, the two packages keep the template's `echo` capability under their new names. T2.1 and T4.1 replace it. The `search` package is created in T6.1, from the same template.
 
 Done when:
 ```console

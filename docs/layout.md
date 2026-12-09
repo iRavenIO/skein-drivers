@@ -18,7 +18,7 @@ Drivers/
 ├── tasks/
 └── packages/
     ├── files/
-    │   ├── pyproject.toml      # skein-drivers-files: skein>=0.2,<0.3, PyYAML, ijson>=3.3
+    │   ├── pyproject.toml      # skein-drivers-files: skein>=0.2.1,<1, PyYAML, ijson>=3.3
     │   ├── README.md
     │   ├── src/skein_drivers_files/
     │   │   ├── __init__.py     # Files, LocalFiles, RowWriter, batched, __version__
@@ -27,17 +27,28 @@ Drivers/
     │   │   └── local.py        # LocalFiles(Files)
     │   ├── fixtures/files.yaml
     │   └── tests/
-    └── model/
-        ├── pyproject.toml      # skein-drivers-model: skein>=0.2,<1; extras openai = ["openai>=1.40"], anthropic = ["anthropic>=0.40"]
+    ├── model/
+    │   ├── pyproject.toml      # skein-drivers-model: skein>=0.2.1,<1; extras openai = ["openai>=1.40"], anthropic = ["anthropic>=0.40"]
         ├── README.md
-        ├── src/skein_drivers_model/
-        │   ├── __init__.py     # Model, Completion, __version__ (never imports a provider SDK)
+    │   ├── src/skein_drivers_model/
+    │   │   ├── __init__.py     # Model, Completion, __version__ (never imports a provider SDK)
+    │   │   ├── contract.py
+    │   │   ├── schema.py       # check_schema, strict, validate
+    │   │   ├── errors.py       # status code -> DriverError, shared by providers
+    │   │   ├── openai.py       # OpenAIModel(Model)
+    │   │   └── anthropic.py    # AnthropicModel(Model)
+    │   ├── fixtures/model.yaml
+    │   └── tests/
+    └── search/
+        ├── pyproject.toml      # skein-drivers-search: skein>=0.2.1,<1, no other dependency
+        ├── README.md
+        ├── src/skein_drivers_search/
+        │   ├── __init__.py     # Search, Passage, LocalSearch, __version__
         │   ├── contract.py
-        │   ├── schema.py       # check_schema, strict, validate
-        │   ├── errors.py       # status code -> DriverError, shared by providers
-        │   ├── openai.py       # OpenAIModel(Model)
-        │   └── anthropic.py    # AnthropicModel(Model)
-        ├── fixtures/model.yaml
+        │   ├── passages.py     # splitting documents into passages
+        │   ├── bm25.py         # the index files and the scoring
+        │   └── local.py        # LocalSearch(Search)
+        ├── fixtures/search.yaml
         └── tests/
 ```
 
@@ -51,11 +62,14 @@ During development the core is the sibling folder:
 skein = { path = "../Core", editable = true }
 ```
 
-Each package states `skein>=0.2,<1`: every core of interface 0 ([core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md)). When the core is published, the path source is removed and nothing else changes.
+Each package states `skein>=0.2.1,<1`: every core of interface 0 from 0.2.1 on, the first with the language of [core docs/20](https://github.com/iRavenIO/Skein/blob/main/docs/20-language-0.2.1.md) ([core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md)). When the core is published, the path source is removed and nothing else changes.
 
 CI checks out both repositories side by side (`actions/checkout` with `repository: iRavenIO/Skein`, `path: Core`, and this repository at `path: Drivers`, then runs in `Drivers`).
 
 ## Rules
+
+- **Drivers do the data work.** Every read and write of data happens in a driver, called by a step, inside a job on a worker. The engine only sends jobs and decides what runs next ([core docs/20 · The engine writes no data](https://github.com/iRavenIO/Skein/blob/main/docs/20-language-0.2.1.md#the-engine-writes-no-data)). A driver therefore never assumes it runs on the machine of the engine, and never keeps state in the process between jobs beyond a cache it can rebuild.
+- Feature files in tests and docs use the language of core 0.2.1: keywords in capitals, `{…}` for values, `[…]` for names.
 
 - Every package follows the interface rules of [core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md): `SKEIN_INTERFACE = 0`, major version 0, checked by `skein lint`.
 - A new package starts from `scripts/new.py`, never from scratch, so every package has the same shape as `templates/driver`.

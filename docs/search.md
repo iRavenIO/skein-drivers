@@ -1,0 +1,99 @@
+# The `search` driver
+
+Package `skein-drivers-search`, import `skein_drivers_search`. Finds the passages of a set of documents that best match a text. It is what a step that grounds a model's answer in documents uses (`retrieve` in skein-steps).
+
+## The contract
+
+```python
+# skein_drivers_search/contract.py
+from dataclasses import dataclass
+
+from skein import Driver, capability
+
+
+@dataclass(frozen=True)
+class Passage:
+    source: str   # the document's path, as given to build
+    start: int    # character offset of the passage in the document
+    stop: int
+    text: str
+    score: float  # higher is better; comparable only within one query
+
+
+class Search(Driver):
+    """Find the passages of a set of documents that best match a text."""
+
+    @capability(idempotent=True)
+    def build(self, paths: list[str], out_dir: str) -> str:
+        """Split the documents into passages and index them into out_dir. Returns the index path."""
+
+    @capability(read_only=True)
+    def query(self, index: str, text: str, k: int = 5) -> list[Passage]:
+        """The k passages that best match the text, best first."""
+```
+
+`build` is idempotent: the same documents and settings give the same index. `query` changes nothing. A step that uses only `search` is **safe**.
+
+The implementation is `skein_drivers_search.local:LocalSearch`. Entry point: `search = "skein_drivers_search.contract:Search"` in the group `skein.drivers`.
+
+## `LocalSearch`
+
+No dependency beyond the core. BM25 over words, built for corpora of up to a few hundred megabytes of text, which is what a support site or a policy folder is.
+
+### Passages
+
+1. A document is read as text (`encoding` setting). Only files with an extension in `extensions` are indexed; `build` given another file raises `DriverError(retryable=False)` naming it.
+2. It is split into paragraphs at blank lines. A Markdown heading (`#` to `######`) starts a new paragraph and is remembered as the current heading.
+3. Paragraphs are packed in order into passages of at most `passage_chars` characters. A paragraph longer than that is cut at the last sentence end (`. `, `! `, `? `, a newline) before the limit, or at the limit when there is none.
+4. Each passage starts with the current heading on its own line, when there is one and the passage does not already start with it, so a passage keeps its context.
+5. `start` and `stop` are the character offsets of the passage's own text in the document (without the added heading).
+
+### Index
+
+`build` writes into `out_dir/search/`:
+
+| File | Content |
+|---|---|
+| `passages.jsonl` | one passage per line: `source`, `start`, `stop`, `text` |
+| `terms.json` | the document frequency of every term, the number of passages, the mean passage length, the settings used |
+
+and returns the path of that folder. Words are found with the regular expression `\w+` on the lower-case text; nothing else is removed (no stop words, no stemming), so the result does not depend on a language.
+
+### Query
+
+BM25 with `k1 = 1.5` and `b = 0.75` over the terms of `text`. The passages are loaded once per `LocalSearch` object and index path and kept in memory. Passages with a score of 0 are not returned. Ties are broken by `source`, then `start`, so the order is always the same.
+
+### Settings
+
+`config/drivers/<binding>.yaml`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `passage_chars` | `1200` | the largest passage, in characters |
+| `extensions` | `[".md", ".txt"]` | the files `build` accepts |
+| `encoding` | `"utf-8"` | of the documents |
+
+The settings in use are written in `terms.json`; `query` on an index built with other settings works and logs a warning naming them.
+
+### Errors
+
+| Situation | `DriverError` |
+|---|---|
+| a missing document, a folder, an extension not in `extensions` | `retryable=False` |
+| a document that cannot be decoded | `retryable=False`, naming it |
+| `query` on a folder that is not an index | `retryable=False` |
+| `k < 1` | `ValueError` (a bug in the caller) |
+| any other `OSError` | `retryable=True` |
+
+### Log and metrics
+
+- `self.log.debug` per call: `op`, the number of documents and passages for `build`; `k` and the number of results for `query`. The text of a query and of the documents is never logged.
+- Metrics: `search_passages_indexed`, `search_queries`.
+
+## Later
+
+An implementation with embeddings needs a model to compute them. A driver never calls another driver, so it will be its own class with its own provider client (`EmbeddingSearch`), on the same contract. It is not part of version 0.1.0.
+
+## Fakes
+
+`fixtures/search.yaml` answers `build` with an index path and `query` with a list of passages, as dicts with the fields of `Passage`.

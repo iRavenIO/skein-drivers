@@ -14,5 +14,6 @@ No driver is built yet; this page is replaced by the generated index when the fi
 |---|---|---|
 | `files` | `skein-drivers-files` | planned: [docs/files.md](../docs/files.md) |
 | `model` | `skein-drivers-model` | planned: [docs/model.md](../docs/model.md) |
+| `search` | `skein-drivers-search` | planned: [docs/search.md](../docs/search.md) |
 
 How to add a driver: [CONTRIBUTING.md](../CONTRIBUTING.md).
