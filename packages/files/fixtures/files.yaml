@@ -1,6 +1,14 @@
 # A fake script for the Files contract: scripted answers, no I/O.
 answers:
-  echo:
-    $sequence:
-      - "hello"
-      - "again"
+  read:
+    - {id: "1", text: "first"}
+    - {id: "2", text: "second"}
+  rows:
+    - {id: "1", text: "first"}
+    - {id: "2", text: "second"}
+  exists: true
+  list:
+    - data/a.csv
+    - data/b.csv
+  write: out/result.json
+  writer: {count: 0}

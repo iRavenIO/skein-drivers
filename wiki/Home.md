@@ -5,5 +5,5 @@ in `<page>.extra.md` next to the page.
 
 ## Drivers
 
-- [`files`](driver-files.md): Echo text back. Replace this with what your driver does.
+- [`files`](driver-files.md): Read, stream, write and list files.
 - [`model`](driver-model.md): Echo text back. Replace this with what your driver does.

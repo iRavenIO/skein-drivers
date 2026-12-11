@@ -9,7 +9,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 ## Stage 2 · The `files` driver
 
-- [ ] T2.1 · The contract and its fake
+- [x] T2.1 · The contract and its fake
 - [ ] T2.2 · Formats
 - [ ] T2.3 · `LocalFiles`
 - [ ] T2.4 · A feature that uses it
