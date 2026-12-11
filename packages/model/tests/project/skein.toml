@@ -1,0 +1,8 @@
+[skein]
+features = "features/"
+
+[use]
+steps = ["steps/"]
+
+[drivers.model]
+use = "skein_drivers_model.openai:OpenAIModel"
