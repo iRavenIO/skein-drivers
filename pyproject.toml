@@ -35,6 +35,10 @@ explicit_package_bases = true
 mypy_path = ["packages/files/src", "packages/model/src", "packages/search/src", "templates/driver/src"]
 
 [[tool.mypy.overrides]]
+module = ["ijson", "ijson.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = [
   "skein_drivers_example", "skein_drivers_example.*",
   "skein_drivers_files", "skein_drivers_files.*",
