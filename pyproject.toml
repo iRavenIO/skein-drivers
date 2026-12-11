@@ -49,6 +49,9 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "templates", "tests"]
-addopts = "-m 'not live'"
+addopts = "-m 'not live and not slow'"
 pythonpath = ["templates/driver/src"]
-markers = ["live: talks to a real provider; needs a key in the environment"]
+markers = [
+  "live: talks to a real provider; needs a key in the environment",
+  "slow: takes minutes; run by hand with -m slow",
+]

@@ -175,6 +175,14 @@ Returns `{"source", "index", "count", "format", "size", "mtime_ns", "sha256", "h
 
 Memory stays flat: the offsets are written as they are found, never kept in a list.
 
+Details of the implementation:
+
+- csv, tsv, jsonl: a blank line is not a record. A copy leaves it out; a clone is replaced by a copy at the first blank line; with `snapshot = false` the blank line stays in the original and `slice` skips it. A text file keeps every line.
+- The line formats must be UTF-8 (the offsets are bytes, and the core reads `Rows` as UTF-8): another `encoding` setting is a `DriverError`. JSON and YAML follow `encoding` and are written as UTF-8 JSONL.
+- `source` and `index` come back in the form of the arguments: a relative `out_dir` gives relative paths (to the `root` setting), an absolute one absolute paths. A step passes `ctx.workdir` to get paths that the core's reader can open. With `snapshot = false` `source` is `path` as given.
+- A csv or tsv snapshot keeps the header line; the first offset is where the first record starts. The core's own `skein.rows.index` leaves the header out of its copy. Both readers use only the offsets, so each reads the other's `Rows`.
+- Line numbers in errors are physical lines of the original.
+
 ### `slice`
 
 1. Unless `rows["snapshot"]` is true, compare `stat(source)` with `size` and `mtime_ns`; a difference is `DriverError(retryable=False)`: "the file changed after it was indexed".

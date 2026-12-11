@@ -88,6 +88,7 @@ Install: `pip install skein-drivers-files`
 |---|---|---|---|---|---|---|
 | `root` | str | "." | no | The folder relative paths start from, relative to the project root. | `root` | `SKEIN_DRIVERS__FILES__ROOT` |
 | `encoding` | str | "utf-8" | no | The encoding of every text format. | `encoding` | `SKEIN_DRIVERS__FILES__ENCODING` |
+| `snapshot` | bool | true | no | index makes a snapshot of the file. With false, source is the original and every slice checks it for changes. | `snapshot` | `SKEIN_DRIVERS__FILES__SNAPSHOT` |
 
 ## Example fake script
 
