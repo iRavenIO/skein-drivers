@@ -262,3 +262,13 @@ class LocalFiles(Files):
         target, kind = self._resolve(path), self._format(path, format)
         self._debug(op="writer", path=path, format=kind)
         return LocalRowWriter(self, path, target, kind)
+
+    # The large-source capabilities are written in T3.3 and T3.4.
+    def index(self, path: str, out_dir: str, format: str = "", at: str = "item") -> dict[str, Any]:
+        raise NotImplementedError
+
+    def slice(self, rows: dict[str, Any], start: int, stop: int) -> Iterable[Any]:
+        raise NotImplementedError
+
+    def read_range(self, chunk: dict[str, Any]) -> bytes:
+        raise NotImplementedError

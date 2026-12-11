@@ -10,7 +10,7 @@ FIXTURE = Path(__file__).parent.parent / "fixtures" / "files.yaml"
 TestFakeFiles = contract_suite(Files, lambda: fake(Files, from_yaml=FIXTURE))
 
 
-def test_the_contract_lists_six_capabilities_with_their_flags() -> None:
+def test_the_contract_lists_nine_capabilities_with_their_flags() -> None:
     capabilities = {c.name: (c.read_only, c.idempotent) for c in Files.contract().capabilities}
     assert capabilities == {
         "read": (True, True),
@@ -19,6 +19,9 @@ def test_the_contract_lists_six_capabilities_with_their_flags() -> None:
         "list": (True, True),
         "write": (False, True),
         "writer": (False, True),
+        "index": (False, True),
+        "slice": (True, True),
+        "read_range": (True, True),
     }
 
 
@@ -77,3 +80,11 @@ def test_a_row_writer_is_a_context_manager_that_closes_or_aborts() -> None:
     with pytest.raises(RuntimeError), Spy():
         raise RuntimeError("stop")
     assert events == ["abort"]
+
+
+def test_the_fake_answers_the_large_source_capabilities() -> None:
+    files = fake(Files, from_yaml=FIXTURE)
+    found = files.index("in.csv", "out")  # type: ignore[attr-defined]
+    assert found["count"] == 2 and found["format"] == "csv" and found["snapshot"] is True
+    assert files.slice(found, 0, 2) == [{"id": "1", "text": "first"}, {"id": "2", "text": "second"}]  # type: ignore[attr-defined]
+    assert files.read_range({"source": "x", "start": 0, "stop": 5}) == b"hello"  # type: ignore[attr-defined]

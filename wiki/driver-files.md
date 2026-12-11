@@ -48,6 +48,29 @@ A writer that adds items one at a time and replaces the file when closed.
 - Flags: idempotent
 - A step that uses it is safe: yes
 
+### `index(path: 'str', out_dir: 'str', format: 'str' = '', at: 'str' = 'item') -> 'dict[str, Any]'`
+
+Read a list file once; write its snapshot and offsets into out_dir.
+
+Returns the fields of the core's `Rows`.
+
+- Flags: idempotent
+- A step that uses it is safe: yes
+
+### `slice(rows: 'dict[str, Any]', start: 'int', stop: 'int') -> 'Iterable[Any]'`
+
+Rows start to stop - 1 of an indexed file, parsed, without reading the ones before.
+
+- Flags: read-only
+- A step that uses it is safe: yes
+
+### `read_range(chunk: 'dict[str, Any]') -> 'bytes'`
+
+Bytes start to stop - 1 of a file.
+
+- Flags: read-only
+- A step that uses it is safe: yes
+
 ## Implementations
 
 ### `LocalFiles`
@@ -83,4 +106,18 @@ answers:
     - data/b.csv
   write: out/result.json
   writer: {count: 0}
+  index:
+    source: out/in.csv
+    index: out/in.csv.idx
+    count: 2
+    format: csv
+    size: 28
+    mtime_ns: 1700000000000000000
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    header: [id, text]
+    snapshot: true
+  slice:
+    - {id: "1", text: "first"}
+    - {id: "2", text: "second"}
+  read_range: !!binary aGVsbG8=
 ```

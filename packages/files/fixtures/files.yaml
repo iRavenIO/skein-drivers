@@ -12,3 +12,17 @@ answers:
     - data/b.csv
   write: out/result.json
   writer: {count: 0}
+  index:
+    source: out/in.csv
+    index: out/in.csv.idx
+    count: 2
+    format: csv
+    size: 28
+    mtime_ns: 1700000000000000000
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    header: [id, text]
+    snapshot: true
+  slice:
+    - {id: "1", text: "first"}
+    - {id: "2", text: "second"}
+  read_range: !!binary aGVsbG8=

@@ -34,6 +34,18 @@ class TestLocalFilesContract(_Suite):  # type: ignore[valid-type, misc]
         # so the call is refused (see test_write_refuses_data_that_does_not_fit). Skipped here.
         pytest.skip("the suite's sample data is None, which no format accepts")
 
+    # The suite's sample arguments are `{}` for a dict and "text" for a path: no `Rows` or
+    # `Chunk`, and an `out_dir` that is a file. These three are tested in test_index.py,
+    # test_slice.py and test_read_range.py.
+    def test_index(self) -> None:
+        pytest.skip("a sample path is not a folder to write a snapshot into")
+
+    def test_slice(self) -> None:
+        pytest.skip("the suite's sample `rows` is {}: not the fields of a Rows")
+
+    def test_read_range(self) -> None:
+        pytest.skip("the suite's sample `chunk` is {}: not the fields of a Chunk")
+
 
 def names(folder: Path) -> list[str]:
     """What is in the folder, without the driver's own state folder."""

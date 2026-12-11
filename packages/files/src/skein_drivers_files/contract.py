@@ -88,6 +88,23 @@ class Files(Driver):
         """A writer that adds items one at a time and replaces the file when closed."""
         raise NotImplementedError
 
+    @capability(idempotent=True)
+    def index(self, path: str, out_dir: str, format: str = "", at: str = "item") -> dict[str, Any]:
+        """Read a list file once; write its snapshot and offsets into out_dir.
+
+        Returns the fields of the core's `Rows`."""
+        raise NotImplementedError
+
+    @capability(read_only=True)
+    def slice(self, rows: dict[str, Any], start: int, stop: int) -> Iterable[Any]:
+        """Rows start to stop - 1 of an indexed file, parsed, without reading the ones before."""
+        raise NotImplementedError
+
+    @capability(read_only=True)
+    def read_range(self, chunk: dict[str, Any]) -> bytes:
+        """Bytes start to stop - 1 of a file."""
+        raise NotImplementedError
+
 
 def batched(items: Iterable[Any], size: int) -> Iterable[tuple[Any, ...]]:
     """Tuples of `size` items; the last may be shorter. Like `itertools.batched` (3.12)."""

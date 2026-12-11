@@ -16,7 +16,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 ## Stage 3 · Large sources
 
-- [ ] T3.1 · The contract and the fake
+- [x] T3.1 · The contract and the fake
 - [ ] T3.2 · Cloning
 - [ ] T3.3 · `index`
 - [ ] T3.4 · `slice` and `read_range`
