@@ -1,0 +1,8 @@
+[skein]
+features = "features/"
+
+[use]
+steps = ["steps/"]
+
+[drivers.files]
+use = "skein_drivers_files:LocalFiles"

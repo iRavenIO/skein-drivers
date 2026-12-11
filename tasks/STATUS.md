@@ -12,7 +12,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 - [x] T2.1 · The contract and its fake
 - [x] T2.2 · Formats
 - [x] T2.3 · `LocalFiles`
-- [ ] T2.4 · A feature that uses it
+- [x] T2.4 · A feature that uses it
 
 ## Stage 3 · Large sources
 

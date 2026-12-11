@@ -35,3 +35,4 @@ Decisions made while building. One row per decision.
 | When does `rows` report a missing or broken file? | At the first `next`, not at the call: the generator opens the file when iteration starts. Bad `start` or `limit` and an unknown format are reported at the call. | T2.3 |
 | What are the log records of a `rows` generator? | `op="rows"` at the call and `op="rows.end"` with `rows` (the count yielded) when the generator ends, is closed or is collected. | T2.3 |
 | What does the log record of `write` say? | `op="write"`, `path`, `format`, `rows` (the length of a list, else 0) and `bytes` of the new file. `writer` logs `op="writer"` when made and `op="write"` with the totals when closed. | T2.3 |
+| Why does the feature test set `services.log.level` to `debug`? | The driver logs at `debug` (docs/files.md · Log and metrics), and the run log's default level is `info`, so the records are written only at `debug`. | T2.4 |
