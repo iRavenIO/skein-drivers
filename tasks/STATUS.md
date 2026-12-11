@@ -31,7 +31,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 ## Stage 5 · Anthropic
 
-- [ ] T5.1 · `AnthropicModel`
+- [x] T5.1 · `AnthropicModel`
 
 ## Stage 6 · The `search` driver
 

@@ -6,3 +6,8 @@ steps = ["steps/"]
 
 [drivers.model]
 use = "skein_drivers_model.openai:OpenAIModel"
+
+# The same contract on Anthropic, for the live test: SKEIN_DRIVERS__CLAUDE__API_KEY and
+# SKEIN_DRIVERS__CLAUDE__MODEL.
+[drivers.claude]
+use = "skein_drivers_model.anthropic:AnthropicModel"

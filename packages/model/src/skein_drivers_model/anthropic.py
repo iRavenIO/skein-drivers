@@ -1,0 +1,172 @@
+"""`AnthropicModel`: the `Model` contract on Anthropic's Messages API (docs/model.md).
+
+This is the only module that imports the Anthropic SDK. Install it with
+`skein-drivers-model[anthropic]`."""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from typing import Any
+
+import anthropic
+from skein.sdk.driver import DriverError
+
+from skein_drivers_model import errors
+from skein_drivers_model.common import BaseConfig, ProviderModel
+from skein_drivers_model.contract import Completion
+
+_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+# Anthropic's stop reasons in the contract's words; any other value passes through.
+_STOP = {"end_turn": "stop", "stop_sequence": "stop", "tool_use": "stop", "max_tokens": "length"}
+
+
+class AnthropicModel(ProviderModel):
+    """Claude models through Anthropic's Messages API."""
+
+    provider = "anthropic"
+
+    class Config(BaseConfig):
+        """The settings of every provider; Anthropic has no `base_url` or `organization`."""
+
+    config: Config  # the core sets it before a capability runs
+
+    def _client(self) -> Any:
+        """The SDK client. The SDK's own retries are off: Skein's retry policy decides."""
+        config = self.config
+        return anthropic.Anthropic(api_key=config.api_key, timeout=config.timeout_s, max_retries=0)
+
+    # ---- the capabilities --------------------------------------------------------------
+
+    def complete(
+        self,
+        prompt: str,
+        system: str = "",
+        history: list[dict[str, str]] | None = None,
+        max_tokens: int = 0,
+        temperature: float | None = None,
+    ) -> Completion:
+        arguments = self._arguments(prompt, system, history, max_tokens, temperature)
+        started = time.monotonic()
+        response = self._request(arguments)
+        model = str(response.model or self.config.model)
+        stop = _stop(response)
+        if stop == "refusal":
+            raise errors.refused(self.provider, model, _text(response), self._secrets())
+        completion = Completion(
+            text=_text(response),
+            data=None,
+            model=model,
+            input_tokens=int(getattr(response.usage, "input_tokens", 0) or 0),
+            output_tokens=int(getattr(response.usage, "output_tokens", 0) or 0),
+            stop_reason=stop,
+        )
+        self._record("complete", started, completion, prompt, system)
+        return completion
+
+    def structured(
+        self,
+        prompt: str,
+        schema: dict[str, Any],
+        system: str = "",
+        name: str = "result",
+        max_tokens: int = 0,
+    ) -> Completion:
+        self._check_schema(schema)
+        if not _NAME.fullmatch(name):
+            raise DriverError(
+                f"anthropic: the name {name!r} must be 1 to 64 letters, digits, - or _",
+                retryable=False,
+            )
+        arguments = self._arguments(prompt, system, None, max_tokens, None)
+        arguments["tools"] = [
+            {"name": name, "description": "Give the answer.", "input_schema": schema}
+        ]
+        arguments["tool_choice"] = {"type": "tool", "name": name}
+        started = time.monotonic()
+        response = self._request(arguments)
+        model = str(response.model or self.config.model)
+        stop = _stop(response)
+        if stop == "refusal":
+            raise errors.refused(self.provider, model, _text(response), self._secrets())
+        block = next((b for b in response.content if b.type == "tool_use" and b.name == name), None)
+        if stop == "length":
+            raise errors.truncated(self.provider, model)
+        if block is None:
+            raise errors.unusable(self.provider, model, f"the answer has no {name!r} tool call")
+        text = json.dumps(block.input, ensure_ascii=False)
+        data = self._structured_answer(text, schema, model, stop)
+        completion = Completion(
+            text=text,
+            data=data,
+            model=model,
+            input_tokens=int(getattr(response.usage, "input_tokens", 0) or 0),
+            output_tokens=int(getattr(response.usage, "output_tokens", 0) or 0),
+            stop_reason=stop,
+        )
+        self._record("structured", started, completion, prompt, system)
+        return completion
+
+    # ---- the request -------------------------------------------------------------------
+
+    def _arguments(
+        self,
+        prompt: str,
+        system: str,
+        history: list[dict[str, str]] | None,
+        max_tokens: int,
+        temperature: float | None,
+    ) -> dict[str, Any]:
+        config = self.config
+        messages: list[dict[str, str]] = []
+        for turn in history or []:
+            if turn.get("role") not in ("user", "assistant") or not isinstance(
+                turn.get("content"), str
+            ):
+                raise DriverError(
+                    "history takes turns {role: user | assistant, content: text}",
+                    retryable=False,
+                )
+            messages.append({"role": turn["role"], "content": turn["content"]})
+        messages.append({"role": "user", "content": prompt})
+        arguments: dict[str, Any] = {
+            "model": config.model,
+            "messages": messages,
+            "max_tokens": max_tokens or config.max_tokens,
+        }
+        if system:
+            arguments["system"] = system
+        chosen = temperature if temperature is not None else config.temperature
+        if chosen is not None:
+            # Sent in the body, not as a parameter: the typed `create()` of current SDKs has no
+            # `temperature` (some models no longer take one), and `extra_body` works on all.
+            arguments["extra_body"] = {"temperature": chosen}
+        return arguments
+
+    def _request(self, arguments: dict[str, Any]) -> Any:
+        model = self.config.model
+        secrets = self._secrets()
+        try:
+            return self._client().messages.create(**arguments)
+        except anthropic.APITimeoutError:
+            raise errors.timeout(self.provider, model) from None
+        except anthropic.APIConnectionError as error:
+            raise errors.connection(self.provider, model, str(error), secrets) from None
+        except anthropic.APIStatusError as error:
+            raise errors.from_status(
+                self.provider, model, error.status_code, str(error.message), secrets
+            ) from None
+        except anthropic.AnthropicError as error:
+            raise DriverError(
+                f"anthropic {model}: {errors.clean(str(error), secrets)}", retryable=False
+            ) from None
+
+
+def _stop(response: Any) -> str:
+    reason = str(response.stop_reason or "end_turn")
+    return _STOP.get(reason, reason)
+
+
+def _text(response: Any) -> str:
+    return "".join(block.text for block in response.content if block.type == "text")

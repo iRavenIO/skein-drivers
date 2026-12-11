@@ -1,0 +1,294 @@
+"""The tests every provider implementation must pass: one module, run for OpenAIModel and for
+AnthropicModel (the `provider` fixture of conftest.py)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import httpx2 as httpx
+import pytest
+from skein.sdk.driver import DriverError
+from skein.testing import driver_for_test
+
+from skein_drivers_model import Completion
+
+SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "label": {"type": "string", "enum": ["bug", "billing"]},
+        "score": {"type": "number"},
+    },
+    "required": ["label"],
+}
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+def returns(body: dict[str, Any], status: int = 200) -> Handler:
+    return lambda request: httpx.Response(status, json=body)
+
+
+# ---- answers --------------------------------------------------------------------------------
+
+
+def test_complete_gives_the_text_and_the_counts(provider: Any, tmp_path: Path) -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(provider.seen(request))
+        return httpx.Response(200, json=provider.text())
+
+    model = provider.make(tmp_path, handler)
+    answer = model.complete(
+        "How are you?",
+        system="Be brief.",
+        history=[{"role": "user", "content": "Hi"}, {"role": "assistant", "content": "Hello"}],
+        max_tokens=50,
+        temperature=0.2,
+    )
+    assert answer == Completion("Hello there.", None, provider.reported_model, 12, 4, "stop")
+    [sent] = seen
+    assert sent.system == "Be brief."
+    assert sent.messages == [
+        {"role": "user", "content": "Hi"},
+        {"role": "assistant", "content": "Hello"},
+        {"role": "user", "content": "How are you?"},
+    ]
+    assert (sent.max_tokens, sent.temperature, sent.key) == (50, 0.2, provider.key)
+
+
+def test_settings_fill_what_the_call_leaves_out(provider: Any, tmp_path: Path) -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(provider.seen(request))
+        return httpx.Response(200, json=provider.text())
+
+    provider.make(tmp_path, handler, max_tokens=77, temperature=0.5).complete("hi")
+    provider.make(tmp_path, handler).complete("hi")
+    assert (seen[0].max_tokens, seen[0].temperature, seen[0].system) == (77, 0.5, "")
+    assert (seen[1].max_tokens, seen[1].temperature) == (1024, None)
+
+
+def test_structured_gives_the_checked_value(provider: Any, tmp_path: Path) -> None:
+    value = {"label": "bug", "score": 0.9}
+    model = provider.make(tmp_path, returns(provider.answer(value)))
+    answer = model.structured("Classify this.", SCHEMA)
+    assert answer.data == value and json.loads(answer.text) == value
+    assert (answer.input_tokens, answer.output_tokens) == (30, 9)
+    assert answer.model == provider.reported_model and answer.stop_reason == "stop"
+    assert "additionalProperties" not in SCHEMA  # the caller's schema is not changed
+
+
+def test_an_answer_that_is_not_there_or_does_not_fit_can_be_retried(
+    provider: Any, tmp_path: Path
+) -> None:
+    cases = [
+        (provider.garbage(), provider.garbage_message),
+        (provider.answer({"label": "spam"}), r"\$\.label: expected one of"),
+        (provider.answer({"score": 1}), r"\$\.label: required property is missing"),
+        (provider.answer({"label": "bug", "extra": 1}), r"\$\.extra: unexpected property"),
+    ]
+    for body, message in cases:
+        model = provider.make(tmp_path, returns(body))
+        with pytest.raises(DriverError, match=message) as error:
+            model.structured("x", SCHEMA)
+        assert error.value.retryable is True
+
+
+def test_a_refusal_cannot_be_retried(provider: Any, tmp_path: Path) -> None:
+    model = provider.make(tmp_path, returns(provider.refusal()))
+    calls: list[Callable[[], Completion]] = [
+        lambda: model.complete("x"),
+        lambda: model.structured("x", SCHEMA),
+    ]
+    for call in calls:
+        with pytest.raises(DriverError, match="refused: I cannot help with that") as error:
+            call()
+        assert error.value.retryable is False
+
+
+def test_a_cut_structured_answer_cannot_be_retried_a_cut_text_is_returned(
+    provider: Any, tmp_path: Path
+) -> None:
+    model = provider.make(tmp_path, returns(provider.cut_answer()))
+    with pytest.raises(DriverError, match="raise max_tokens") as error:
+        model.structured("x", SCHEMA)
+    assert error.value.retryable is False
+    cut = provider.make(tmp_path, returns(provider.cut_text())).complete("x")
+    assert (cut.text, cut.stop_reason) == ("Once upon", "length")
+
+
+def test_a_bad_schema_name_or_history_fails_before_any_request(
+    provider: Any, tmp_path: Path
+) -> None:
+    def never(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("no request expected")
+
+    model = provider.make(tmp_path, never)
+    for schema in (
+        {"type": "object", "properties": {"a": {"type": "string", "pattern": "x"}}},
+        {"type": "array", "items": {"type": "string"}},
+        {"$ref": "#/x"},
+    ):
+        with pytest.raises(DriverError, match="schema at") as error:
+            model.structured("x", schema)
+        assert error.value.retryable is False
+    with pytest.raises(DriverError, match="name") as bad_name:
+        model.structured("x", SCHEMA, name="has space")
+    assert bad_name.value.retryable is False
+    with pytest.raises(DriverError, match="history") as bad_history:
+        model.complete("x", history=[{"role": "system", "content": "no"}])
+    assert bad_history.value.retryable is False
+
+
+# ---- errors ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("status", "retryable"),
+    [(429, True), (500, True), (503, True), (529, True), (400, False), (401, False),
+     (403, False), (404, False), (422, False)],
+)  # fmt: skip
+def test_each_status_says_whether_to_retry(
+    provider: Any, tmp_path: Path, status: int, retryable: bool
+) -> None:
+    model = provider.make(tmp_path, lambda request: provider.error(status))
+    with pytest.raises(DriverError) as error:
+        model.complete("secret prompt text")
+    assert error.value.retryable is retryable
+    message = str(error.value)
+    assert message.startswith(f"{provider.name} test-model: status {status}:")
+    assert "secret prompt text" not in message
+
+
+def test_the_key_is_never_in_an_error_message(provider: Any, tmp_path: Path) -> None:
+    model = provider.make(
+        tmp_path, lambda request: provider.error(401, f"Incorrect API key: {provider.key}")
+    )
+    with pytest.raises(DriverError) as error:
+        model.complete("x")
+    assert provider.key not in str(error.value) and "Incorrect API key" in str(error.value)
+
+
+def test_a_timeout_and_a_connection_error_can_be_retried(provider: Any, tmp_path: Path) -> None:
+    def timeout(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    def refused(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no route", request=request)
+
+    with pytest.raises(DriverError, match="timed out") as slow:
+        provider.make(tmp_path, timeout).complete("x")
+    assert slow.value.retryable is True
+    with pytest.raises(DriverError, match="connection error") as down:
+        provider.make(tmp_path, refused).complete("x")
+    assert down.value.retryable is True
+
+
+def test_the_sdk_does_not_retry_by_itself(provider: Any, tmp_path: Path) -> None:
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        response: httpx.Response = provider.error(429)
+        return response
+
+    with pytest.raises(DriverError):
+        provider.make(tmp_path, handler).complete("x")
+    assert len(calls) == 1
+    real = driver_for_test(
+        provider.model_class,
+        root=tmp_path,
+        settings={"model": "m", "timeout_s": 7.0},
+        environ={"SKEIN_DRIVERS__MODEL__API_KEY": provider.key},
+    )._client()  # the real builder
+    assert real.max_retries == 0 and real.timeout == 7.0
+
+
+# ---- settings -------------------------------------------------------------------------------
+
+
+def test_settings_come_from_the_binding_and_the_environment(provider: Any, tmp_path: Path) -> None:
+    env = {"SKEIN_DRIVERS__MODEL__API_KEY": provider.key, "SKEIN_DRIVERS__MODEL__MODEL": "from-env"}
+    driver = driver_for_test(
+        provider.model_class, root=tmp_path, settings={"model": "from-yaml"}, environ=env
+    )
+    assert driver.config.model == "from-yaml"  # a given setting wins over the environment
+    only_env = driver_for_test(provider.model_class, root=tmp_path, environ=env)
+    assert only_env.config.model == "from-env" and only_env.config.api_key == provider.key
+    config = only_env.config
+    assert (config.max_tokens, config.timeout_s, config.log_prompts) == (1024, 60.0, False)
+    assert config.temperature is None
+
+
+def test_a_missing_model_or_key_is_a_settings_problem(provider: Any, tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="model"):
+        driver_for_test(
+            provider.model_class,
+            root=tmp_path,
+            environ={"SKEIN_DRIVERS__MODEL__API_KEY": provider.key},
+        )
+    with pytest.raises(ValueError, match="api_key|API_KEY"):
+        driver_for_test(provider.model_class, root=tmp_path, settings={"model": "m"})
+    defs = {d.name: (d.secret, d.required) for d in provider.model_class.settings()}
+    assert defs["api_key"] == (True, True) and defs["model"] == (False, True)
+
+
+# ---- log and metrics ------------------------------------------------------------------------
+
+
+def test_log_records_and_metrics_per_call(provider: Any, tmp_path: Path) -> None:
+    model = provider.make(tmp_path, returns(provider.text()))
+    model.complete("a secret prompt", system="a secret system")
+    model.complete("again")
+    records = model.log.records
+    assert [r["level"] for r in records] == ["info", "info"]
+    fields = records[0]["fields"]
+    assert set(fields) == {
+        "provider", "model", "capability", "input_tokens", "output_tokens",
+        "duration_ms", "stop_reason",
+    }  # fmt: skip
+    assert (fields["provider"], fields["model"], fields["capability"]) == (
+        provider.name,
+        provider.reported_model,
+        "complete",
+    )
+    assert (fields["input_tokens"], fields["output_tokens"], fields["stop_reason"]) == (
+        12,
+        4,
+        "stop",
+    )
+    assert isinstance(fields["duration_ms"], int)
+    assert model.metrics.values == {
+        "model_calls": 2,
+        "model_input_tokens": 24,
+        "model_output_tokens": 8,
+    }
+    text = json.dumps(records)
+    assert "a secret prompt" not in text and "a secret system" not in text
+    assert provider.key not in text
+
+
+def test_a_structured_call_is_logged_as_structured(provider: Any, tmp_path: Path) -> None:
+    model = provider.make(tmp_path, returns(provider.answer({"label": "bug"})))
+    model.structured("x", SCHEMA)
+    assert model.log.records[0]["fields"]["capability"] == "structured"
+    assert model.metrics.values["model_calls"] == 1
+
+
+def test_log_prompts_adds_a_debug_record(provider: Any, tmp_path: Path) -> None:
+    model = provider.make(tmp_path, returns(provider.text()), log_prompts=True)
+    model.complete("the prompt", system="the system")
+    info, debug = model.log.records
+    assert (info["level"], debug["level"]) == ("info", "debug")
+    assert debug["fields"] == {
+        "provider": provider.name,
+        "capability": "complete",
+        "prompt": "the prompt",
+        "system": "the system",
+        "text": "Hello there.",
+    }
+    assert provider.key not in json.dumps(model.log.records)
