@@ -12,10 +12,12 @@ class LocalExample(Example):
     class Config(Settings):
         prefix: str = setting("", doc="Text put in front of every answer.")
 
+    config: Config  # the core sets it before a capability runs
+
     def echo(self, text: str) -> str:
         if not text:
             raise DriverError("nothing to echo", retryable=False)
-        assert self.config is not None and self.log is not None and self.metrics is not None
+        assert self.log is not None and self.metrics is not None
         self.log.debug("echo", length=len(text))
         self.metrics.add("example_calls", 1)
         return f"{self.config.prefix}{text}"

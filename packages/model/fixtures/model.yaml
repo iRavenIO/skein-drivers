@@ -1,0 +1,6 @@
+# A fake script for the Model contract: scripted answers, no I/O.
+answers:
+  echo:
+    $sequence:
+      - "hello"
+      - "again"

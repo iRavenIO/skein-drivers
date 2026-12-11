@@ -8,3 +8,13 @@ Decisions made while building. One row per decision.
 | Which core does this repository build on? | The core's version 0.2.1 (its Stage 13): the language of its docs/20, rules and the result cache on steps, and `skein.rows`. Every package depends on `skein>=0.2.1,<1`. | plan 0.2.1 |
 | What do `files.index` and `files.slice` add, now that the core indexes list files for outlines? | What the core's reader does not do: JSON arrays inside a document (`at`), JSON too large to load (streamed with `ijson`), and slices of many rows for one step. Both use the core's offsets format, so a `Rows` from either is read by either; a test proves it. | plan 0.2.1 |
 | Why a `search` driver, and why BM25? | Grounding a model's answer in documents needs passages, and passages need a search. BM25 needs no model and no dependency, gives the same result every time, and fits corpora of a few hundred megabytes. Embeddings need a model, and a driver never calls another driver, so they will be a class of their own with its own provider client. | plan 0.2.1 |
+
+## Decisions made during implementation
+
+| Question | Decision | Task |
+|---|---|---|
+| How does the template type `self.config`? | The core types `Driver.config` as `Settings \| None`, so `self.config.prefix` fails `mypy --strict`. Each implementation declares `config: Config` next to its nested `Config` class (a narrowing annotation, no value) and drops the `is not None` check. The template and `scripts/new.py` output carry it. | T1.1 |
+| Which Python does the workspace use? | 3.12, pinned in `.python-version` like the core. Without it `uv` picked a 3.15 interpreter. | T1.1 |
+| How do the template's tests import it, since it is not a workspace member? | `pythonpath = ["templates/driver/src"]` in the pytest options of the root. | T1.1 |
+| The template asked for `skein>=0.2,<1`; docs/layout.md says `skein>=0.2.1,<1`. | The docs decide: the template says `skein>=0.2.1,<1`. | T1.1 |
+| `scripts/new.py` writes `from pkg import Model, LocalModel`, which `ruff` (rule `I`) rejects for names that sort the other way round. | The two generated packages were fixed with `ruff check --fix`. The generator is left as it is. | T1.1 |

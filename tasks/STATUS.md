@@ -4,7 +4,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 ## Stage 1 · Setup
 
-- [ ] T1.1 · The workspace
+- [x] T1.1 · The workspace
 - [ ] T1.2 · CI
 
 ## Stage 2 · The `files` driver
