@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-This repository holds the first real drivers of [Skein](https://github.com/iRavenIO/Skein): `files`, `model` (OpenAI, then Anthropic) and `search`. It is planned, not built: no code exists yet.
+This repository holds the first real drivers of [Skein](https://github.com/iRavenIO/Skein): `files`, `model` (OpenAI, then Anthropic) and `search`. It is built: version 0.1.0 of `skein-drivers-files`, `skein-drivers-model` and `skein-drivers-search` (see [CHANGELOG.md](CHANGELOG.md) and `tasks/STATUS.md`). The next work is in `../Steps`.
 
 ## Where this fits
 
