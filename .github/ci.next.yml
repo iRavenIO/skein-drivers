@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    defaults:
+      run:
+        working-directory: Drivers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Drivers
+      - uses: actions/checkout@v4
+        with:
+          repository: iRavenIO/Skein
+          # Version 0.2.1 of the core is on this branch until its pull request is merged.
+          ref: v0.2.1
+          path: Core
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: uv sync --all-extras --frozen
+      - name: Check (style, types, tests without network, interface rules, wiki)
+        run: make check
