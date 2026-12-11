@@ -37,7 +37,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 - [x] T6.1 · The contract and the fake
 - [x] T6.2 · Passages
-- [ ] T6.3 · `LocalSearch`
+- [x] T6.3 · `LocalSearch`
 - [ ] T6.4 · A feature that uses it, docs
 
 ## Stage 7 · Finish
