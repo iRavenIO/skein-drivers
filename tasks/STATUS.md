@@ -42,5 +42,5 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 ## Stage 7 · Finish
 
-- [ ] T7.1 · Docs in sync
+- [x] T7.1 · Docs in sync
 - [ ] T7.2 · Version 0.1.0

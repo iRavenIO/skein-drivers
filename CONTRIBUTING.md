@@ -16,7 +16,7 @@ A driver is how a Skein step reaches the outside world. Each driver is one packa
    - no body (`raise NotImplementedError`), no imports beyond `skein` and the standard library.
 4. **Write the implementation** in its own module. It does the data work itself and may run on any worker: no assumption that it runs where the engine runs, no state between jobs except a cache it can rebuild. Settings go in a nested `Config(Settings)` with a `doc` for every field; secrets use `setting(secret=True)` and come only from the environment. Use `self.config`, `self.log`, `self.metrics`, `self.project_root`; never call another driver, never import another driver package. Raise `DriverError(message, retryable=...)`: `False` when trying again cannot help.
 5. **Write the fake script** `fixtures/<name>.yaml` with an answer for each capability.
-6. **Write tests**: the fake passes `contract_suite`; every capability of every implementation, with `driver_for_test`; errors and their `retryable`; settings; no network (mock HTTP with `httpx.MockTransport`; real calls only in tests marked `live`).
+6. **Write tests**: the fake passes `contract_suite`; every capability of every implementation, with `driver_for_test`; errors and their `retryable`; settings; no network (mock HTTP with the `MockTransport` of the HTTP package the SDK imports, `httpx2` for OpenAI and Anthropic; real calls only in tests marked `live`).
 7. **Write `docs/<name>.md`** if the driver needs more explanation than its docstrings: formats, limits, provider details. Optional notes for the wiki page go in `wiki/driver-<name>.extra.md`.
 8. **Generate the wiki page** and check everything:
    ```console

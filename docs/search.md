@@ -90,6 +90,15 @@ The settings in use are written in `terms.json`; `query` on an index built with 
 - `self.log.debug` per call: `op`, the number of documents and passages for `build`; `k` and the number of results for `query`. The text of a query and of the documents is never logged.
 - Metrics: `search_passages_indexed`, `search_queries`.
 
+### Details of the implementation
+
+- Paragraphs are packed in order, also across a heading; the heading added in front is the one in force where the passage starts. `passage_chars` limits the passage's own text, not the added heading line.
+- A heading is a line that is one to six `#`, a space or tab, and text. A cut inside a long paragraph is at the last `.`, `!` or `?` followed by a space or tab, or at the last line break; at the limit when there is none, which can fall inside a word.
+- The stored and returned `text` of a passage is the passage with its added heading; `start` and `stop` give the own text in the document.
+- Every distinct word of a query counts once. IDF is `ln(1 + (N - df + 0.5) / (df + 0.5))`.
+- Relative paths are relative to the project root. `build` returns the index path in the form of `out_dir`. It writes into a temporary folder and moves it to `out_dir/search`, so there is never a half-written index there.
+- The same list of documents gives byte for byte the same index. Memory grows with the number of distinct terms, not with the size of the documents.
+
 ## Later
 
 An implementation with embeddings needs a model to compute them. A driver never calls another driver, so it will be its own class with its own provider client (`EmbeddingSearch`), on the same contract. It is not part of version 0.1.0.

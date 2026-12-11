@@ -41,3 +41,25 @@ answers:
       - {text: '{"label": "bug"}', data: {label: bug}, model: fake, input_tokens: 10, output_tokens: 3, stop_reason: stop}
       - {text: '{"label": "billing"}', data: {label: billing}, model: fake, input_tokens: 12, output_tokens: 3, stop_reason: stop}
 ```
+
+## Notes
+
+## How to use
+
+```toml
+# skein.toml
+[drivers.model]
+use = "skein_drivers_model.openai:OpenAIModel"     # or skein_drivers_model.anthropic:AnthropicModel
+```
+
+```yaml
+# config/drivers/model.yaml
+model: "<the model name>"
+max_tokens: 1024
+```
+
+```console
+export SKEIN_DRIVERS__MODEL__API_KEY=...     # the key is a secret: only from the environment
+```
+
+Schemas, errors, log and metrics: [docs/model.md](../docs/model.md).

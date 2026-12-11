@@ -34,3 +34,21 @@ answers:
     - {source: docs/refunds.md, start: 0, stop: 120, text: "Refunds are paid within 14 days.", score: 2.4}
     - {source: docs/billing.md, start: 40, stop: 160, text: "Invoices are sent on the first day.", score: 1.1}
 ```
+
+## Notes
+
+## How to use
+
+```toml
+# skein.toml
+[drivers.search]
+use = "skein_drivers_search.local:LocalSearch"
+```
+
+```yaml
+# config/drivers/search.yaml
+passage_chars: 1200
+extensions: [".md", ".txt"]
+```
+
+There is no secret. Passages, the index and the query: [docs/search.md](../docs/search.md).

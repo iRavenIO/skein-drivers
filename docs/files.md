@@ -163,7 +163,7 @@ One read of the file, from start to end, that does three things at once:
    - json, yaml: always write a JSONL copy, one item per line (`json.dumps(item, ensure_ascii=False)`), and index that copy.
 3. **Writes the offsets file** `<name>.idx` into `out_dir`: little-endian `uint64`, the byte offset where each record starts in the snapshot (or the original), then one more: the end offset. A csv/tsv file's header line is not a record; its column names go into `header`.
 
-Returns `{"source", "index", "count", "format", "size", "mtime_ns", "sha256", "header", "snapshot"}`; `source` and `index` are paths relative to the run root when inside `out_dir`; `sha256` is of the original, computed during the same read; `size` and `mtime_ns` are of `source`.
+Returns `{"source", "index", "count", "format", "size", "mtime_ns", "sha256", "header", "snapshot"}`; `source` and `index` are `out_dir/<name>` in the form `out_dir` was given (see the details below); `sha256` is of the original, computed during the same read; `size` and `mtime_ns` are of `source`.
 
 | Situation | Result |
 |---|---|
