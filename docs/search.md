@@ -57,7 +57,7 @@ No dependency beyond the core. BM25 over words, built for corpora of up to a few
 | `passages.jsonl` | one passage per line: `source`, `start`, `stop`, `text` |
 | `terms.json` | the document frequency of every term, the number of passages, the mean passage length, the settings used |
 
-and returns the path of that folder. Words are found with the regular expression `\w+` on the lower-case text; nothing else is removed (no stop words, no stemming), so the result does not depend on a language.
+and returns the path of that folder. A step that passes the index on as a `File` output through the core's result cache must return **both** files: the cache keeps files, not folders, and a hit brings the files back side by side. Words are found with the regular expression `\w+` on the lower-case text; nothing else is removed (no stop words, no stemming), so the result does not depend on a language.
 
 ### Query
 
