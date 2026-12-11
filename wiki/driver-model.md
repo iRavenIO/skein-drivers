@@ -1,42 +1,43 @@
 # Driver `model`
 
-Echo text back. Replace this with what your driver does.
+Ask a chat model.
 
 Package `skein-drivers-model` · interface 0
 
 ## Capabilities
 
-### `echo(text: str) -> str`
+### `complete(prompt: 'str', system: 'str' = '', history: 'list[dict[str, str]] | None' = None, max_tokens: 'int' = 0, temperature: 'float | None' = None) -> 'Completion'`
 
-The text, with the configured prefix in front.
+Answer a prompt in text.
 
-- Flags: read-only
+- Flags: idempotent
+- A step that uses it is safe: yes
+
+### `structured(prompt: 'str', schema: 'dict[str, Any]', system: 'str' = '', name: 'str' = 'result', max_tokens: 'int' = 0) -> 'Completion'`
+
+Answer a prompt with JSON that matches a schema.
+
+- Flags: idempotent
 - A step that uses it is safe: yes
 
 ## Implementations
 
-### `LocalModel`
-
-Echoes in-process.
-
-```toml
-[drivers.model]
-use = "skein_drivers_model.local:LocalModel"
-```
-
-Install: `pip install skein-drivers-model`
-
-| Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
-|---|---|---|---|---|---|---|
-| `prefix` | str | "" | no | Text put in front of every answer. | `prefix` | `SKEIN_DRIVERS__MODEL__PREFIX` |
+None in this package.
 
 ## Example fake script
 
 ```yaml
 # A fake script for the Model contract: scripted answers, no I/O.
 answers:
-  echo:
+  complete:
+    text: "Hello from the fake."
+    data: null
+    model: fake
+    input_tokens: 10
+    output_tokens: 5
+    stop_reason: stop
+  structured:
     $sequence:
-      - "hello"
-      - "again"
+      - {text: '{"label": "bug"}', data: {label: bug}, model: fake, input_tokens: 10, output_tokens: 3, stop_reason: stop}
+      - {text: '{"label": "billing"}', data: {label: billing}, model: fake, input_tokens: 12, output_tokens: 3, stop_reason: stop}
 ```

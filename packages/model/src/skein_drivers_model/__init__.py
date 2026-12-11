@@ -1,9 +1,8 @@
-"""The model driver."""
+"""The `model` driver: one contract for chat models. It imports no provider SDK."""
 
-from skein_drivers_model.contract import Model
-from skein_drivers_model.local import LocalModel
+from skein_drivers_model.contract import Completion, Model
 
 SKEIN_INTERFACE = 0
 __version__ = "0.1.0"
 
-__all__ = ["Model", "LocalModel", "SKEIN_INTERFACE", "__version__"]
+__all__ = ["Completion", "Model", "SKEIN_INTERFACE", "__version__"]

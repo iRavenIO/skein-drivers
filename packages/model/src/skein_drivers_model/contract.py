@@ -1,12 +1,48 @@
-"""The contract: what the driver can do. No I/O, no provider SDK."""
+"""The contract: what the `model` driver can do. No I/O, no provider SDK."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
 
 from skein import Driver, capability
 
 
-class Model(Driver):
-    """Echo text back. Replace this with what your driver does."""
+@dataclass(frozen=True)
+class Completion:
+    """One answer of a model."""
 
-    @capability(read_only=True)
-    def echo(self, text: str) -> str:
-        """The text, with the configured prefix in front."""
+    text: str  # the answer as text; for `structured`, the JSON text
+    data: Any  # `structured`: the parsed, checked value; `complete`: None
+    model: str  # the model that answered, as the provider reports it
+    input_tokens: int
+    output_tokens: int
+    stop_reason: str  # "stop", "length", or the provider's own value
+
+
+class Model(Driver):
+    """Ask a chat model."""
+
+    @capability(idempotent=True)
+    def complete(
+        self,
+        prompt: str,
+        system: str = "",
+        history: list[dict[str, str]] | None = None,
+        max_tokens: int = 0,
+        temperature: float | None = None,
+    ) -> Completion:
+        """Answer a prompt in text."""
+        raise NotImplementedError
+
+    @capability(idempotent=True)
+    def structured(
+        self,
+        prompt: str,
+        schema: dict[str, Any],
+        system: str = "",
+        name: str = "result",
+        max_tokens: int = 0,
+    ) -> Completion:
+        """Answer a prompt with JSON that matches a schema."""
         raise NotImplementedError
