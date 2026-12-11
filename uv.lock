@@ -1004,7 +1004,7 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
     { name = "skein-drivers-files" },
-    { name = "skein-drivers-model" },
+    { name = "skein-drivers-model", extra = ["anthropic", "openai"] },
     { name = "types-pyyaml" },
 ]
 
@@ -1016,7 +1016,7 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "ruff" },
     { name = "skein-drivers-files", editable = "packages/files" },
-    { name = "skein-drivers-model", editable = "packages/model" },
+    { name = "skein-drivers-model", extras = ["openai", "anthropic"], editable = "packages/model" },
     { name = "types-pyyaml" },
 ]
 

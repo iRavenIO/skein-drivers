@@ -26,7 +26,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 - [x] T4.1 · The contract, `Completion` and the fake
 - [x] T4.2 · Schemas
-- [ ] T4.3 · `OpenAIModel`
+- [x] T4.3 · `OpenAIModel`
 - [ ] T4.4 · A feature that uses it, and a live test
 
 ## Stage 5 · Anthropic

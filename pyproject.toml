@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff", "mypy", "types-PyYAML", "skein-drivers-files", "skein-drivers-model"]
+dev = ["pytest>=8", "ruff", "mypy", "types-PyYAML", "skein-drivers-files", "skein-drivers-model[openai,anthropic]"]
 
 [tool.uv]
 package = false
