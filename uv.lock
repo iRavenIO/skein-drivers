@@ -11,6 +11,7 @@ resolution-markers = [
 members = [
     "skein-drivers-files",
     "skein-drivers-model",
+    "skein-drivers-search",
     "skein-drivers-workspace",
 ]
 
@@ -994,6 +995,17 @@ requires-dist = [
 provides-extras = ["openai", "anthropic"]
 
 [[package]]
+name = "skein-drivers-search"
+version = "0.1.0"
+source = { editable = "packages/search" }
+dependencies = [
+    { name = "skein" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "skein", editable = "../Core" }]
+
+[[package]]
 name = "skein-drivers-workspace"
 version = "0.0.0"
 source = { virtual = "." }
@@ -1005,6 +1017,7 @@ dev = [
     { name = "ruff" },
     { name = "skein-drivers-files" },
     { name = "skein-drivers-model", extra = ["anthropic", "openai"] },
+    { name = "skein-drivers-search" },
     { name = "types-pyyaml" },
 ]
 
@@ -1017,6 +1030,7 @@ dev = [
     { name = "ruff" },
     { name = "skein-drivers-files", editable = "packages/files" },
     { name = "skein-drivers-model", extras = ["openai", "anthropic"], editable = "packages/model" },
+    { name = "skein-drivers-search", editable = "packages/search" },
     { name = "types-pyyaml" },
 ]
 
