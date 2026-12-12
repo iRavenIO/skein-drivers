@@ -2,8 +2,8 @@
 
 Two drivers for Skein, each with one contract and one implementation per provider. The contracts need no provider package.
 
-- `model`: chat models. `complete` and `structured`, with images as input. `OpenAIModel`, `AnthropicModel`, `MiniMaxModel`.
-- `speech`: speech to text. `transcribe`. `OpenAISpeech`, `MiniMaxSpeech` (Anthropic has no audio API).
+- `model`: chat models. `complete` (with images and tools) and `structured` (with images), for `OpenAIModel`, `AnthropicModel`, `MiniMaxModel`; `embed` for `OpenAIModel` only.
+- `speech`: `transcribe` (speech to text) and `speak` (text to speech), for `OpenAISpeech` and `MiniMaxSpeech`. Anthropic has no audio API. OpenAI's text-to-speech endpoint shuts down on 2027-01-06.
 
 What each provider offers, with the sources: [docs/providers.md](../../docs/providers.md).
 
@@ -32,12 +32,14 @@ max_tokens: 1024            # MiniMax: 32768
 temperature: null           # MiniMax: must stay null
 timeout_s: 60.0             # MiniMax: 120.0
 log_prompts: false          # log prompt and answer text at debug level
-# OpenAI only: base_url, organization. MiniMax only: base_url, reasoning_effort.
+# OpenAI only: base_url, organization, embedding_model. MiniMax only: base_url, reasoning_effort.
 ```
 
 ```yaml
 # config/drivers/speech.yaml
 model: "gpt-transcribe"     # OpenAI: required. MiniMax: asr-1.0 by default
+speak_model: ""             # for speak: gpt-4o-mini-tts (OpenAI) or speech-2.8-hd (MiniMax)
+voice: ""                   # for speak, when the call gives none
 timeout_s: 300.0
 ```
 
@@ -59,7 +61,7 @@ def describe(ctx, image: File):
     return Result(0, outputs={"description": answer.text})
 ```
 
-`images` takes paths; the driver reads the files inside the job and checks the provider's limits. `ctx.drivers.model.features` says what the bound provider offers (`structured`, `images`, `temperature`); a call that needs a missing feature fails at once with a message that names it.
+`images` takes paths; the driver reads the files inside the job and checks the provider's limits. `ctx.drivers.model.features` says what the bound provider offers (`structured`, `images`, `temperature`, `tools`, `embeddings`); a call that needs a missing feature fails at once with a message that names it.
 
 A step that uses only `model` or `speech` is safe (retried, re-run on resume) and is skipped by a dry run, which uses its `dry_outputs`. Tests mock the HTTP package; real calls are in tests marked `live`.
 

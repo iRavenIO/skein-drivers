@@ -10,6 +10,9 @@ Every package has its own version; this repository tags them as `files-v0.1.0`, 
 - Images as input: `images` (paths of image files) on `complete` and `structured`, for OpenAI, Anthropic and MiniMax. Type from the bytes, the providers' limits checked before any request.
 - `MiniMaxModel`: MiniMax's chat models through its OpenAI-compatible endpoint: text, structured answers (one tool call) and images; no temperature.
 - The `speech` driver: `Speech.transcribe` with `OpenAISpeech` and `MiniMaxSpeech`.
+- Tool calling: `tools` on `complete` and `Completion.calls` (`ToolCall`), for OpenAI, Anthropic and MiniMax. One turn; no tool results go back.
+- Embeddings: `Model.embed` (`Embeddings`), OpenAI only (setting `embedding_model`); Anthropic and MiniMax fail with "does not offer embeddings".
+- Text to speech: `Speech.speak` (`Spoken`), for OpenAI (its endpoint shuts down on 2027-01-06) and MiniMax; settings `speak_model` and `voice`.
 - New extra `minimax`.
 
 ## 0.1.0

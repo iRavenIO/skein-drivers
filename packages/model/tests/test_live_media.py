@@ -9,6 +9,10 @@
 | MiniMax images | `SKEIN_DRIVERS__MINIMAX__API_KEY`, `SKEIN_DRIVERS__MINIMAX__MODEL` |
 | OpenAI speech | `SKEIN_DRIVERS__SPEECH__API_KEY`, `SKEIN_DRIVERS__SPEECH__MODEL` |
 | MiniMax speech | `SKEIN_DRIVERS__MINIMAX_SPEECH__API_KEY` |
+| tool calls | as images, per provider |
+| OpenAI embeddings | as OpenAI images, and `SKEIN_DRIVERS__MODEL__EMBEDDING_MODEL` |
+| OpenAI speak | as OpenAI speech, and `SKEIN_DRIVERS__SPEECH__SPEAK_MODEL`, `..._VOICE` |
+| MiniMax speak | `SKEIN_DRIVERS__MINIMAX_SPEECH__API_KEY`, `..._SPEAK_MODEL`, `..._VOICE` |
 """
 
 from __future__ import annotations
@@ -78,3 +82,50 @@ def test_live_a_structured_answer_on_minimax(tmp_path: Path) -> None:
     }
     answer = model.structured("Classify: my invoice shows the wrong amount.", schema)
     assert answer.data["label"] in ("bug", "billing")
+
+
+# ---- Stage 10: tools, embeddings, text to speech --------------------------------------------
+
+WEATHER = {
+    "name": "weather",
+    "description": "The current weather in a city.",
+    "parameters": {
+        "type": "object",
+        "properties": {"city": {"type": "string"}},
+        "required": ["city"],
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("cls", "prefix"),
+    [(OpenAIModel, "MODEL"), (AnthropicModel, "CLAUDE"), (MiniMaxModel, "MINIMAX")],
+)
+def test_live_a_tool_call(tmp_path: Path, cls: type, prefix: str) -> None:
+    model = binding(tmp_path, cls, prefix, "MODEL", ["API_KEY", "MODEL"])
+    answer = model.complete("What is the weather in Paris? Use the tool.", tools=[WEATHER])
+    assert [call.name for call in answer.calls] == ["weather"]
+    assert "paris" in answer.calls[0].arguments["city"].lower()
+
+
+def test_live_embeddings_on_openai(tmp_path: Path) -> None:
+    model = binding(
+        tmp_path, OpenAIModel, "MODEL", "MODEL", ["API_KEY", "MODEL", "EMBEDDING_MODEL"]
+    )
+    answer = model.embed(["a cat", "a dog"])
+    assert len(answer.vectors) == 2 and len(answer.vectors[0]) > 0
+
+
+@pytest.mark.parametrize(
+    ("cls", "prefix", "needed"),
+    [
+        (OpenAISpeech, "SPEECH", ["API_KEY", "MODEL", "SPEAK_MODEL", "VOICE"]),
+        (MiniMaxSpeech, "MINIMAX_SPEECH", ["API_KEY", "SPEAK_MODEL", "VOICE"]),
+    ],
+)
+def test_live_speak(tmp_path: Path, cls: type, prefix: str, needed: list[str]) -> None:
+    speech = binding(tmp_path, cls, prefix, "SPEECH", needed)
+    out = tmp_path / "out"
+    out.mkdir()
+    spoken = speech.speak("Hello from Skein.", str(out / "hello.mp3"))
+    assert spoken.bytes > 0 and (out / "hello.mp3").stat().st_size == spoken.bytes
