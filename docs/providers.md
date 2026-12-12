@@ -7,7 +7,7 @@ The facts the `model` and `speech` drivers rely on, taken from each provider's o
 | Feature | OpenAI | Anthropic | MiniMax |
 |---|---|---|---|
 | Text answers (`complete`) | yes | yes | yes |
-| Structured answers (`structured`) | yes: `response_format` `json_schema`, strict | yes: a forced tool call | no `response_format`; tool calls with `tool_choice` `auto` only |
+| Structured answers (`structured`) | yes: `response_format` `json_schema`, strict | yes: `output_config.format` `json_schema` (no forced tool) | no `response_format`; tool calls with `tool_choice` `auto` only |
 | Images as input | yes | yes | yes |
 | Speech to text | yes | not offered | yes |
 | Text to speech | yes | not offered | yes |
@@ -59,6 +59,17 @@ Sources: <https://developers.openai.com/api/docs/guides/text-to-speech> and the 
 - `input`: at most 4096 characters. Voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar` (`tts-1` and `tts-1-hd` take fewer). Formats: `mp3` (the default), `opus`, `aac`, `flac`, `wav`, `pcm`.
 
 ## Anthropic
+
+### Structured answers
+
+Source: <https://platform.claude.com/docs/en/build-with-claude/structured-outputs> ("JSON outputs", "JSON Schema limitations", "Invalid outputs", "Schema complexity limits").
+
+- The request carries `output_config: {"format": {"type": "json_schema", "schema": ...}}`. It is generally available: no beta header. The older `output_format` parameter is deprecated.
+- The answer is valid JSON in the response's text content block. With thinking, thinking blocks come first; the grammar applies only to the final output.
+- Every object must have `additionalProperties: false`. Optional properties are allowed (not every property must be in `required`). `enum`, `description` and the types of the driver's subset are supported; numerical and string constraints (`minimum`, `maxLength`, ...) are not.
+- Limits per request: 24 optional parameters in total and 16 parameters with union types; a schema over the internal limit gets a `400` "Schema is too complex for compilation".
+- `stop_reason` `refusal` (status 200): the output may not match the schema. `stop_reason` `max_tokens`: the output may be cut and not match.
+- Forced tool use is gone on the newest models: Claude Sonnet 5.5, Claude Opus 5.5 and Claude Fable 5.1 and 5.2 answer `tool_choice` `{"type": "tool"}` or `{"type": "any"}` with `400` "tool_choice: type "tool" and "any" are not supported for this model." (the API's answer to `claude-sonnet-5-5` on 2026-12-12; Anthropic's migration notes for these models say the same). `auto` and `none` still work.
 
 ### Images as input
 

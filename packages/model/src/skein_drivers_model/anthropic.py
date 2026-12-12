@@ -5,7 +5,6 @@ This is the only module that imports the Anthropic SDK. Install it with
 
 from __future__ import annotations
 
-import json
 import re
 import time
 from typing import Any, ClassVar
@@ -17,6 +16,7 @@ from skein_drivers_model import errors
 from skein_drivers_model.common import BaseConfig, ProviderModel
 from skein_drivers_model.contract import Completion, ToolCall
 from skein_drivers_model.media import ANTHROPIC_IMAGES, Image
+from skein_drivers_model.schema import closed
 
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Anthropic's stop reasons in the contract's words; any other value passes through.
@@ -102,22 +102,23 @@ class AnthropicModel(ProviderModel):
             )
         loaded = self._images(images, ANTHROPIC_IMAGES)
         arguments = self._arguments(prompt, system, None, max_tokens, None, loaded)
-        arguments["tools"] = [
-            {"name": name, "description": "Give the answer.", "input_schema": schema}
-        ]
-        arguments["tool_choice"] = {"type": "tool", "name": name}
+        # JSON outputs, not a forced tool: current models refuse `tool_choice` `tool` and
+        # `any`. In the body, like `temperature`, so every SDK the extra allows can send it.
+        arguments.setdefault("extra_body", {})["output_config"] = {
+            "format": {"type": "json_schema", "schema": closed(schema)}
+        }
         started = time.monotonic()
         response = self._request(arguments)
         model = str(response.model or self.config.model)
         stop = _stop(response)
         if stop == "refusal":
             raise errors.refused(self.provider, model, _text(response), self._secrets())
-        block = next((b for b in response.content if b.type == "tool_use" and b.name == name), None)
+        # The JSON is the first text block; thinking blocks may come before it.
+        text = next((b.text for b in response.content if b.type == "text"), None)
         if stop == "length":
             raise errors.truncated(self.provider, model)
-        if block is None:
-            raise errors.unusable(self.provider, model, f"the answer has no {name!r} tool call")
-        text = json.dumps(block.input, ensure_ascii=False)
+        if text is None:
+            raise errors.unusable(self.provider, model, "the answer has no text")
         data = self._structured_answer(text, schema, model, stop)
         completion = Completion(
             text=text,
