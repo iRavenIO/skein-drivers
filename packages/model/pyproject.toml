@@ -10,6 +10,7 @@ dependencies = ["skein>=0.2.1,<1"]
 [project.optional-dependencies]
 openai = ["openai>=1.40"]
 anthropic = ["anthropic>=0.40"]
+minimax = ["openai>=1.40", "httpx2>=2.18"]
 
 [project.entry-points."skein.drivers"]
 model = "skein_drivers_model.contract:Model"

@@ -1,4 +1,4 @@
-"""The two providers behind one interface, so that the tests every provider must pass are
+"""The providers behind one interface, so that the tests every provider must pass are
 written once (test_providers.py). Each adapter builds a driver whose SDK client uses a mocked
 transport, builds the response bodies of its API, and reads a request in neutral form."""
 
@@ -19,6 +19,7 @@ from skein.testing import driver_for_test
 
 from skein_drivers_model.anthropic import AnthropicModel
 from skein_drivers_model.common import ProviderModel
+from skein_drivers_model.minimax import MiniMaxModel
 from skein_drivers_model.openai import OpenAIModel
 
 RESPONSES = Path(__file__).parent / "responses"
@@ -56,6 +57,14 @@ class Provider:
     model_class: type[ProviderModel]
     reported_model = ""
     garbage_message = ""
+    refusal_message = "refused: I cannot help with that"
+    defaults = (1024, 60.0)  # max_tokens and timeout_s when the binding gives none
+
+    def needs(self, feature: str) -> None:
+        """Skip a shared test that needs a feature this provider does not offer; the provider's
+        own tests check that such a call fails (docs/model.md · Features)."""
+        if feature not in self.model_class.features:
+            pytest.skip(f"{self.name} does not offer {feature}")
 
     def make(self, tmp_path: Path, handler: Handler, **settings: Any) -> Any:
         driver = driver_for_test(
@@ -103,7 +112,7 @@ class Provider:
 
 class OpenAIProvider(Provider):
     name = "openai"
-    model_class = OpenAIModel
+    model_class: type[ProviderModel] = OpenAIModel
     reported_model = "gpt-test-2026-01-01"
     garbage_message = "not JSON"
 
@@ -227,10 +236,48 @@ class AnthropicProvider(Provider):
         ]
 
 
-PROVIDERS = {"openai": OpenAIProvider(), "anthropic": AnthropicProvider()}
+class MiniMaxProvider(OpenAIProvider):
+    name = "minimax"
+    model_class = MiniMaxModel
+    reported_model = "MiniMax-M4"
+    refusal_message = "refused: the answer was blocked"
+    defaults = (32768, 120.0)
+
+    def sdk_client(self, http: Any) -> Any:
+        return openai.OpenAI(
+            api_key=KEY, base_url="https://api.minimax.io/v1", max_retries=0, http_client=http
+        )
+
+    def text(self, text: str = "Hello there.", tokens: tuple[int, int] = (12, 4)) -> dict[str, Any]:
+        body = load("minimax_chat.json")
+        body["choices"][0]["message"]["content"] = text
+        body["usage"].update(prompt_tokens=tokens[0], completion_tokens=tokens[1])
+        return body
+
+    def refusal(self) -> dict[str, Any]:
+        return load("minimax_blocked.json")
+
+    def error(self, status: int, message: str = "Something went wrong.") -> httpx.Response:
+        body = load("minimax_error.json")
+        body["error"]["message"] = message
+        body["error"]["http_code"] = str(status)
+        return httpx.Response(status, json=body)
+
+
+PROVIDERS = {
+    "openai": OpenAIProvider(),
+    "anthropic": AnthropicProvider(),
+    "minimax": MiniMaxProvider(),
+}
 
 
 @pytest.fixture(params=list(PROVIDERS))
 def provider(request: pytest.FixtureRequest) -> Provider:
     found: Provider = PROVIDERS[request.param]
     return found
+
+
+@pytest.fixture
+def minimax() -> Provider:
+    """The MiniMax adapter, for the tests of what only MiniMax does."""
+    return PROVIDERS["minimax"]

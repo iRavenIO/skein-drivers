@@ -1,5 +1,6 @@
-"""The tests every provider implementation must pass: one module, run for OpenAIModel and for
-AnthropicModel (the `provider` fixture of conftest.py)."""
+"""The tests every provider implementation must pass: one module, run for every provider (the
+`provider` fixture of conftest.py). A test that needs an optional feature runs only for the
+providers that offer it (`provider.needs`)."""
 
 from __future__ import annotations
 
@@ -42,12 +43,13 @@ def test_complete_gives_the_text_and_the_counts(provider: Any, tmp_path: Path) -
         return httpx.Response(200, json=provider.text())
 
     model = provider.make(tmp_path, handler)
+    temperature = 0.2 if "temperature" in provider.model_class.features else None
     answer = model.complete(
         "How are you?",
         system="Be brief.",
         history=[{"role": "user", "content": "Hi"}, {"role": "assistant", "content": "Hello"}],
         max_tokens=50,
-        temperature=0.2,
+        temperature=temperature,
     )
     assert answer == Completion("Hello there.", None, provider.reported_model, 12, 4, "stop")
     [sent] = seen
@@ -57,7 +59,7 @@ def test_complete_gives_the_text_and_the_counts(provider: Any, tmp_path: Path) -
         {"role": "assistant", "content": "Hello"},
         {"role": "user", "content": "How are you?"},
     ]
-    assert (sent.max_tokens, sent.temperature, sent.key) == (50, 0.2, provider.key)
+    assert (sent.max_tokens, sent.temperature, sent.key) == (50, temperature, provider.key)
 
 
 def test_settings_fill_what_the_call_leaves_out(provider: Any, tmp_path: Path) -> None:
@@ -67,13 +69,15 @@ def test_settings_fill_what_the_call_leaves_out(provider: Any, tmp_path: Path) -
         seen.append(provider.seen(request))
         return httpx.Response(200, json=provider.text())
 
-    provider.make(tmp_path, handler, max_tokens=77, temperature=0.5).complete("hi")
+    temperature = 0.5 if "temperature" in provider.model_class.features else None
+    provider.make(tmp_path, handler, max_tokens=77, temperature=temperature).complete("hi")
     provider.make(tmp_path, handler).complete("hi")
-    assert (seen[0].max_tokens, seen[0].temperature, seen[0].system) == (77, 0.5, "")
-    assert (seen[1].max_tokens, seen[1].temperature) == (1024, None)
+    assert (seen[0].max_tokens, seen[0].temperature, seen[0].system) == (77, temperature, "")
+    assert (seen[1].max_tokens, seen[1].temperature) == (provider.defaults[0], None)
 
 
 def test_structured_gives_the_checked_value(provider: Any, tmp_path: Path) -> None:
+    provider.needs("structured")
     value = {"label": "bug", "score": 0.9}
     model = provider.make(tmp_path, returns(provider.answer(value)))
     answer = model.structured("Classify this.", SCHEMA)
@@ -86,6 +90,7 @@ def test_structured_gives_the_checked_value(provider: Any, tmp_path: Path) -> No
 def test_an_answer_that_is_not_there_or_does_not_fit_can_be_retried(
     provider: Any, tmp_path: Path
 ) -> None:
+    provider.needs("structured")
     cases = [
         (provider.garbage(), provider.garbage_message),
         (provider.answer({"label": "spam"}), r"\$\.label: expected one of"),
@@ -101,12 +106,11 @@ def test_an_answer_that_is_not_there_or_does_not_fit_can_be_retried(
 
 def test_a_refusal_cannot_be_retried(provider: Any, tmp_path: Path) -> None:
     model = provider.make(tmp_path, returns(provider.refusal()))
-    calls: list[Callable[[], Completion]] = [
-        lambda: model.complete("x"),
-        lambda: model.structured("x", SCHEMA),
-    ]
+    calls: list[Callable[[], Completion]] = [lambda: model.complete("x")]
+    if "structured" in provider.model_class.features:
+        calls.append(lambda: model.structured("x", SCHEMA))
     for call in calls:
-        with pytest.raises(DriverError, match="refused: I cannot help with that") as error:
+        with pytest.raises(DriverError, match=provider.refusal_message) as error:
             call()
         assert error.value.retryable is False
 
@@ -114,10 +118,11 @@ def test_a_refusal_cannot_be_retried(provider: Any, tmp_path: Path) -> None:
 def test_a_cut_structured_answer_cannot_be_retried_a_cut_text_is_returned(
     provider: Any, tmp_path: Path
 ) -> None:
-    model = provider.make(tmp_path, returns(provider.cut_answer()))
-    with pytest.raises(DriverError, match="raise max_tokens") as error:
-        model.structured("x", SCHEMA)
-    assert error.value.retryable is False
+    if "structured" in provider.model_class.features:
+        model = provider.make(tmp_path, returns(provider.cut_answer()))
+        with pytest.raises(DriverError, match="raise max_tokens") as error:
+            model.structured("x", SCHEMA)
+        assert error.value.retryable is False
     cut = provider.make(tmp_path, returns(provider.cut_text())).complete("x")
     assert (cut.text, cut.stop_reason) == ("Once upon", "length")
 
@@ -129,6 +134,10 @@ def test_a_bad_schema_name_or_history_fails_before_any_request(
         raise AssertionError("no request expected")
 
     model = provider.make(tmp_path, never)
+    with pytest.raises(DriverError, match="history") as bad_history:
+        model.complete("x", history=[{"role": "system", "content": "no"}])
+    assert bad_history.value.retryable is False
+    provider.needs("structured")
     for schema in (
         {"type": "object", "properties": {"a": {"type": "string", "pattern": "x"}}},
         {"type": "array", "items": {"type": "string"}},
@@ -140,9 +149,6 @@ def test_a_bad_schema_name_or_history_fails_before_any_request(
     with pytest.raises(DriverError, match="name") as bad_name:
         model.structured("x", SCHEMA, name="has space")
     assert bad_name.value.retryable is False
-    with pytest.raises(DriverError, match="history") as bad_history:
-        model.complete("x", history=[{"role": "system", "content": "no"}])
-    assert bad_history.value.retryable is False
 
 
 # ---- errors ---------------------------------------------------------------------------------
@@ -221,7 +227,7 @@ def test_settings_come_from_the_binding_and_the_environment(provider: Any, tmp_p
     only_env = driver_for_test(provider.model_class, root=tmp_path, environ=env)
     assert only_env.config.model == "from-env" and only_env.config.api_key == provider.key
     config = only_env.config
-    assert (config.max_tokens, config.timeout_s, config.log_prompts) == (1024, 60.0, False)
+    assert (config.max_tokens, config.timeout_s, config.log_prompts) == (*provider.defaults, False)
     assert config.temperature is None
 
 
@@ -274,6 +280,7 @@ def test_log_records_and_metrics_per_call(provider: Any, tmp_path: Path) -> None
 
 
 def test_a_structured_call_is_logged_as_structured(provider: Any, tmp_path: Path) -> None:
+    provider.needs("structured")
     model = provider.make(tmp_path, returns(provider.answer({"label": "bug"})))
     model.structured("x", SCHEMA)
     assert model.log.records[0]["fields"]["capability"] == "structured"
@@ -324,10 +331,12 @@ def test_images_go_in_order_before_the_text(provider: Any, tmp_path: Path) -> No
 
     model = provider.make(tmp_path, handler)
     images = _images(tmp_path)
-    model.complete("What is this?", images=images)
-    model.structured("Classify this.", SCHEMA, images=images)
     expected = [_url("image/png", PNG), _url("image/jpeg", JPEG)]
-    assert turns == [[*expected, "What is this?"], [*expected, "Classify this."]]
+    model.complete("What is this?", images=images)
+    assert turns == [[*expected, "What is this?"]]
+    if "structured" in provider.model_class.features:
+        model.structured("Classify this.", SCHEMA, images=images)
+        assert turns[1] == [*expected, "Classify this."]
 
 
 def test_no_images_send_the_turn_as_before(provider: Any, tmp_path: Path) -> None:
@@ -355,8 +364,10 @@ def test_an_image_that_breaks_a_check_sends_no_request(provider: Any, tmp_path: 
     text.write_text("not an image")
     calls: list[Callable[[], Completion]] = [
         lambda: model.complete("x", images=[str(text)]),
-        lambda: model.structured("x", SCHEMA, images=[str(tmp_path / "missing.png")]),
+        lambda: model.complete("x", images=[str(tmp_path / "missing.png")]),
     ]
+    if "structured" in provider.model_class.features:
+        calls.append(lambda: model.structured("x", SCHEMA, images=[str(text)]))
     for call in calls:
         with pytest.raises(DriverError, match=provider.name) as error:
             call()

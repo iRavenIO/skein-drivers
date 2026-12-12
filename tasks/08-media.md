@@ -75,7 +75,7 @@ Read: model.md · Settings · MiniMax; providers.md · MiniMax.
 
 Build:
 - `minimax.py`: `MiniMaxModel(ProviderModel)` with its `Config` (model.md), the OpenAI SDK with `base_url`, `max_completion_tokens`, `extra_body = {"reasoning_split": True}` and `reasoning_effort` when set.
-- `features = {"images"}`: `structured` raises "minimax does not take structured answers yet" until Stage 9, `temperature` (call or setting) raises "minimax does not take a temperature".
+- `features = {"images"}`: `structured` raises "minimax does not take structured answers" until Stage 9, `temperature` (call or setting) raises "minimax does not take a temperature".
 - Images as for OpenAI, with MiniMax's limits.
 - Errors: `base_resp.status_code` other than 0 as model.md says; blocked content as a refusal.
 - The `minimax` extra in `pyproject.toml`: `openai>=1.40` and `httpx2`.

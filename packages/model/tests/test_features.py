@@ -14,6 +14,7 @@ from skein.testing import driver_for_test
 
 from skein_drivers_model import Model
 from skein_drivers_model.anthropic import AnthropicModel
+from skein_drivers_model.minimax import MiniMaxModel
 from skein_drivers_model.openai import OpenAIModel
 
 ALL = frozenset({"structured", "images", "temperature"})
@@ -25,7 +26,7 @@ def test_the_contract_knows_the_features_of_the_docs() -> None:
 
 @pytest.mark.parametrize(
     ("implementation", "features"),
-    [(OpenAIModel, ALL), (AnthropicModel, ALL)],
+    [(OpenAIModel, ALL), (AnthropicModel, ALL), (MiniMaxModel, frozenset({"images"}))],
 )
 def test_each_implementation_offers_what_the_docs_say(
     implementation: type[Model], features: frozenset[str]
@@ -51,7 +52,7 @@ def test_a_missing_feature_fails_before_any_request(tmp_path: Path) -> None:
     model._require("structured", "structured answers")
 
 
-@pytest.mark.parametrize("implementation", [Model, OpenAIModel, AnthropicModel])
+@pytest.mark.parametrize("implementation", [Model, OpenAIModel, AnthropicModel, MiniMaxModel])
 @pytest.mark.parametrize("capability", ["complete", "structured"])
 def test_images_is_the_last_parameter_and_optional(
     implementation: type[Model], capability: str

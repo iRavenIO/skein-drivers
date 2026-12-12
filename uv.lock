@@ -982,6 +982,10 @@ dependencies = [
 anthropic = [
     { name = "anthropic" },
 ]
+minimax = [
+    { name = "httpx2" },
+    { name = "openai" },
+]
 openai = [
     { name = "openai" },
 ]
@@ -989,10 +993,12 @@ openai = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", marker = "extra == 'anthropic'", specifier = ">=0.40" },
+    { name = "httpx2", marker = "extra == 'minimax'", specifier = ">=2.18" },
+    { name = "openai", marker = "extra == 'minimax'", specifier = ">=1.40" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=1.40" },
     { name = "skein", editable = "../Core" },
 ]
-provides-extras = ["openai", "anthropic"]
+provides-extras = ["openai", "anthropic", "minimax"]
 
 [[package]]
 name = "skein-drivers-search"
