@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 import openai
 from skein import setting
@@ -25,6 +25,7 @@ class OpenAIModel(ProviderModel):
     """Chat models of OpenAI, or of any server that speaks its Chat Completions API."""
 
     provider = "openai"
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature"})
 
     class Config(BaseConfig):
         base_url: str = setting(

@@ -22,6 +22,8 @@ Answer a prompt with JSON that matches a schema.
 
 ## Implementations
 
+Features this contract knows: `images`, `structured`, `temperature`
+
 None in this package.
 
 ## Example fake script

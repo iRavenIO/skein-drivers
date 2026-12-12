@@ -46,6 +46,11 @@ class ProviderModel(Model):
     def _secrets(self) -> list[str]:
         return [self.config.api_key]
 
+    def _require(self, feature: str, what: str) -> None:
+        """Fail before any request when the provider does not offer `feature`."""
+        if feature not in self.features:
+            raise DriverError(f"{self.provider} does not take {what}", retryable=False)
+
     # ---- the answer --------------------------------------------------------------------
 
     def _structured_answer(

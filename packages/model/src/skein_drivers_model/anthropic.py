@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 import anthropic
 from skein.sdk.driver import DriverError
@@ -26,6 +26,7 @@ class AnthropicModel(ProviderModel):
     """Claude models through Anthropic's Messages API."""
 
     provider = "anthropic"
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature"})
 
     class Config(BaseConfig):
         """The settings of every provider; Anthropic has no `base_url` or `organization`."""

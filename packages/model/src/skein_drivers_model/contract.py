@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 from skein import Driver, capability
 
@@ -22,6 +22,10 @@ class Completion:
 
 class Model(Driver):
     """Ask a chat model."""
+
+    # The optional features this contract knows (docs/model.md · Features). A fake has them
+    # all; each implementation lists the ones its provider offers.
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature"})
 
     @capability(idempotent=True)
     def complete(
