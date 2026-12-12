@@ -136,7 +136,7 @@ make check
 
 Build:
 - In the test project of the model package: a feature with a project step that sends an image to `model` and one that transcribes with `speech`, run on fakes.
-- Live tests, marked `live`, skipped without their variables, never run by `make check`: images for each provider (`SKEIN_DRIVERS__MODEL__…`, `SKEIN_DRIVERS__CLAUDE__…`, `SKEIN_DRIVERS__MINIMAX__…`), transcription for OpenAI and MiniMax (`SKEIN_DRIVERS__SPEECH__…`, `SKEIN_DRIVERS__MINIMAX_SPEECH__…`). Small test files (a 1x1 PNG, a short WAV of silence and a spoken sample) live in `tests/media/`.
+- Live tests, marked `live`, skipped without their variables, never run by `make check`: images for each provider (`SKEIN_DRIVERS__MODEL__…`, `SKEIN_DRIVERS__CLAUDE__…`, `SKEIN_DRIVERS__MINIMAX__…`), transcription for OpenAI and MiniMax (`SKEIN_DRIVERS__SPEECH__…`, `SKEIN_DRIVERS__MINIMAX_SPEECH__…`). Small test files (a small PNG and a short WAV of silence) live in the test project's `media/`.
 - `skein docs` (the new `driver-speech.md` wiki page), README of the package, CHANGELOG under "Unreleased".
 
 Done when:

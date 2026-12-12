@@ -1,0 +1,68 @@
+"""Live calls with images and audio to the real APIs (T8.8). Deselected by default; run with
+`-m live`. Each test is skipped unless the variables of its binding are set:
+
+| Test | Variables |
+|---|---|
+| OpenAI images | `SKEIN_DRIVERS__MODEL__API_KEY`, `SKEIN_DRIVERS__MODEL__MODEL` |
+| Anthropic images | `SKEIN_DRIVERS__CLAUDE__API_KEY`, `SKEIN_DRIVERS__CLAUDE__MODEL` |
+| MiniMax images | `SKEIN_DRIVERS__MINIMAX__API_KEY`, `SKEIN_DRIVERS__MINIMAX__MODEL` |
+| OpenAI speech | `SKEIN_DRIVERS__SPEECH__API_KEY`, `SKEIN_DRIVERS__SPEECH__MODEL` |
+| MiniMax speech | `SKEIN_DRIVERS__MINIMAX_SPEECH__API_KEY` |
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+import pytest
+from skein.testing import driver_for_test
+
+from skein_drivers_model.anthropic import AnthropicModel
+from skein_drivers_model.minimax import MiniMaxModel, MiniMaxSpeech
+from skein_drivers_model.openai import OpenAIModel, OpenAISpeech
+
+MEDIA = Path(__file__).parent / "project" / "media"
+pytestmark = pytest.mark.live
+
+
+def binding(tmp_path: Path, cls: type, prefix: str, target: str, needed: list[str]) -> Any:
+    """A driver whose settings come from `SKEIN_DRIVERS__<prefix>__*`, given to it as its own
+    binding's variables (`SKEIN_DRIVERS__<target>__*`); skipped without the needed ones."""
+    missing = [n for n in needed if not os.environ.get(f"SKEIN_DRIVERS__{prefix}__{n}")]
+    if missing:
+        pytest.skip(f"SKEIN_DRIVERS__{prefix}__{', '.join(missing)} not set")
+    environ = {
+        name.replace(f"__{prefix}__", f"__{target}__"): value
+        for name, value in os.environ.items()
+        if name.startswith(f"SKEIN_DRIVERS__{prefix}__")
+    }
+    return driver_for_test(cls, root=tmp_path, environ=environ)
+
+
+@pytest.mark.parametrize(
+    ("cls", "prefix"),
+    [(OpenAIModel, "MODEL"), (AnthropicModel, "CLAUDE"), (MiniMaxModel, "MINIMAX")],
+)
+def test_live_an_image(tmp_path: Path, cls: type, prefix: str) -> None:
+    model = binding(tmp_path, cls, prefix, "MODEL", ["API_KEY", "MODEL"])
+    answer = model.complete(
+        "What colour is this square? Answer with one word.",
+        images=[str(MEDIA / "red-square.png")],
+        max_tokens=0,
+    )
+    assert "red" in answer.text.lower()
+
+
+@pytest.mark.parametrize(
+    ("cls", "prefix", "needed"),
+    [
+        (OpenAISpeech, "SPEECH", ["API_KEY", "MODEL"]),
+        (MiniMaxSpeech, "MINIMAX_SPEECH", ["API_KEY"]),
+    ],
+)
+def test_live_a_transcription(tmp_path: Path, cls: type, prefix: str, needed: list[str]) -> None:
+    speech = binding(tmp_path, cls, prefix, "SPEECH", needed)
+    result = speech.transcribe(str(MEDIA / "silence.wav"), language="en")
+    assert isinstance(result.text, str) and result.model

@@ -2,6 +2,16 @@
 
 Every package has its own version; this repository tags them as `files-v0.1.0`, `model-v0.1.0` and `search-v0.1.0`. All three are built for the core's version 0.2.1 (interface 0).
 
+## Unreleased
+
+### skein-drivers-model
+
+- Features: `Model.features` and `Speech.features` list the optional features; each implementation lists the ones its provider offers, and a call that needs a missing one fails before any request (core: `Driver.features`, lint rule `L027`).
+- Images as input: `images` (paths of image files) on `complete` and `structured`, for OpenAI, Anthropic and MiniMax. Type from the bytes, the providers' limits checked before any request.
+- `MiniMaxModel`: MiniMax's chat models through its OpenAI-compatible endpoint (text and images; no temperature).
+- The `speech` driver: `Speech.transcribe` with `OpenAISpeech` and `MiniMaxSpeech`.
+- New extra `minimax`.
+
 ## 0.1.0
 
 ### skein-drivers-files 0.1.0

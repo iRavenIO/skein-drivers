@@ -11,3 +11,15 @@ use = "skein_drivers_model.openai:OpenAIModel"
 # SKEIN_DRIVERS__CLAUDE__MODEL.
 [drivers.claude]
 use = "skein_drivers_model.anthropic:AnthropicModel"
+
+# MiniMax, for the live tests: SKEIN_DRIVERS__MINIMAX__API_KEY and SKEIN_DRIVERS__MINIMAX__MODEL.
+[drivers.minimax]
+use = "skein_drivers_model.minimax:MiniMaxModel"
+
+# Speech to text: OpenAI here; the feature runs on a fake in the tests.
+[drivers.speech]
+use = "skein_drivers_model.openai:OpenAISpeech"
+
+# MiniMax's speech to text, for the live tests: SKEIN_DRIVERS__MINIMAX_SPEECH__API_KEY.
+[drivers.minimax_speech]
+use = "skein_drivers_model.minimax:MiniMaxSpeech"
