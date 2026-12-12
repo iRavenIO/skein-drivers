@@ -35,8 +35,9 @@ class Model(Driver):
         history: list[dict[str, str]] | None = None,
         max_tokens: int = 0,
         temperature: float | None = None,
+        images: list[str] | None = None,
     ) -> Completion:
-        """Answer a prompt in text."""
+        """Answer a prompt in text. `images`: paths of image files that go with the prompt."""
         raise NotImplementedError
 
     @capability(idempotent=True)
@@ -47,6 +48,7 @@ class Model(Driver):
         system: str = "",
         name: str = "result",
         max_tokens: int = 0,
+        images: list[str] | None = None,
     ) -> Completion:
-        """Answer a prompt with JSON that matches a schema."""
+        """Answer a prompt with JSON that matches a schema. `images`: paths of image files."""
         raise NotImplementedError

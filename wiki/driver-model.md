@@ -6,16 +6,16 @@ Package `skein-drivers-model` · interface 0
 
 ## Capabilities
 
-### `complete(prompt: 'str', system: 'str' = '', history: 'list[dict[str, str]] | None' = None, max_tokens: 'int' = 0, temperature: 'float | None' = None) -> 'Completion'`
+### `complete(prompt: 'str', system: 'str' = '', history: 'list[dict[str, str]] | None' = None, max_tokens: 'int' = 0, temperature: 'float | None' = None, images: 'list[str] | None' = None) -> 'Completion'`
 
-Answer a prompt in text.
+Answer a prompt in text. `images`: paths of image files that go with the prompt.
 
 - Flags: idempotent
 - A step that uses it is safe: yes
 
-### `structured(prompt: 'str', schema: 'dict[str, Any]', system: 'str' = '', name: 'str' = 'result', max_tokens: 'int' = 0) -> 'Completion'`
+### `structured(prompt: 'str', schema: 'dict[str, Any]', system: 'str' = '', name: 'str' = 'result', max_tokens: 'int' = 0, images: 'list[str] | None' = None) -> 'Completion'`
 
-Answer a prompt with JSON that matches a schema.
+Answer a prompt with JSON that matches a schema. `images`: paths of image files.
 
 - Flags: idempotent
 - A step that uses it is safe: yes

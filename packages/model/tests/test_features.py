@@ -3,11 +3,13 @@ and a call that needs a missing one fails before any request."""
 
 from __future__ import annotations
 
+import inspect
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import pytest
 from skein.sdk.driver import DriverError
+from skein.sdk.fakes import fake
 from skein.testing import driver_for_test
 
 from skein_drivers_model import Model
@@ -47,3 +49,30 @@ def test_a_missing_feature_fails_before_any_request(tmp_path: Path) -> None:
         model._require("images", "images")
     assert caught.value.retryable is False
     model._require("structured", "structured answers")
+
+
+@pytest.mark.parametrize("implementation", [Model, OpenAIModel, AnthropicModel])
+@pytest.mark.parametrize("capability", ["complete", "structured"])
+def test_images_is_the_last_parameter_and_optional(
+    implementation: type[Model], capability: str
+) -> None:
+    last = list(inspect.signature(getattr(implementation, capability)).parameters.values())[-1]
+    assert (last.name, last.default) == ("images", None)
+
+
+def test_a_fake_takes_images(tmp_path: Path) -> None:
+    model: Any = fake(
+        Model,
+        answers={
+            "complete": {
+                "text": "a cat",
+                "data": None,
+                "model": "fake",
+                "input_tokens": 1,
+                "output_tokens": 1,
+                "stop_reason": "stop",
+            }
+        },
+    )
+    assert model.complete("What is this?", images=["cat.png"]).text == "a cat"
+    assert model.calls[-1][1]["images"] == ["cat.png"]

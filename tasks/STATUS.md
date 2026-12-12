@@ -48,8 +48,8 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 ## Stage 8 · Images and speech to text
 
 - [x] T8.1 · Features
-- [ ] T8.2 · Images in the contract, `media.py`
-- [ ] T8.3 · Images for OpenAI and Anthropic
+- [x] T8.2 · Images in the contract, `media.py`
+- [x] T8.3 · Images for OpenAI and Anthropic
 - [ ] T8.4 · `MiniMaxModel`: text and images
 - [ ] T8.5 · The `Speech` contract and its fake
 - [ ] T8.6 · `OpenAISpeech`

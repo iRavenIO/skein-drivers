@@ -96,7 +96,7 @@ Not every provider offers everything. Each implementation says what it offers in
 - A file that is missing, is not one of the four types, or breaks a limit raises `DriverError(retryable=False)` naming the file and the limit. Limits the driver cannot check without decoding the image (pixel size, aspect ratio, an animated GIF on OpenAI, Anthropic's 100 images for models with a 200k context window) are left to the provider: its `400` is `retryable=False` with the provider's message.
 - `detail` (OpenAI, MiniMax) is not sent: each provider's default applies.
 - `history` stays text; images go only with the new prompt.
-- The log record of a call gets `images` (the number of images).
+- The log record of a call with images gets the field `images` (the number of images); a call without images logs what it logged before.
 
 ## Schemas
 

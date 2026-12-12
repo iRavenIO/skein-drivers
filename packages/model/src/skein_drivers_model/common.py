@@ -12,6 +12,7 @@ from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
 from skein_drivers_model.contract import Completion, Model
+from skein_drivers_model.media import Image, ImageLimits, load_images
 from skein_drivers_model.schema import check_schema, require_object, validate
 
 
@@ -51,6 +52,12 @@ class ProviderModel(Model):
         if feature not in self.features:
             raise DriverError(f"{self.provider} does not take {what}", retryable=False)
 
+    def _images(self, paths: list[str] | None, limits: ImageLimits) -> list[Image]:
+        """The checked images of a call (docs/model.md · Images); none without paths."""
+        if paths:
+            self._require("images", "images")
+        return load_images(paths, limits, self.provider)
+
     # ---- the answer --------------------------------------------------------------------
 
     def _structured_answer(
@@ -81,18 +88,21 @@ class ProviderModel(Model):
         completion: Completion,
         prompt: str,
         system: str,
+        images: int = 0,
     ) -> None:
         if self.log is not None:
-            self.log.info(
-                "model call",
-                provider=self.provider,
-                model=completion.model,
-                capability=capability,
-                input_tokens=completion.input_tokens,
-                output_tokens=completion.output_tokens,
-                duration_ms=round((time.monotonic() - started) * 1000),
-                stop_reason=completion.stop_reason,
-            )
+            fields: dict[str, Any] = {
+                "provider": self.provider,
+                "model": completion.model,
+                "capability": capability,
+                "input_tokens": completion.input_tokens,
+                "output_tokens": completion.output_tokens,
+                "duration_ms": round((time.monotonic() - started) * 1000),
+                "stop_reason": completion.stop_reason,
+            }
+            if images:
+                fields["images"] = images
+            self.log.info("model call", **fields)
             if self.config.log_prompts:
                 self.log.debug(
                     "model text",

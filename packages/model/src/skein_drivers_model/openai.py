@@ -16,6 +16,7 @@ from skein.sdk.driver import DriverError
 from skein_drivers_model import errors
 from skein_drivers_model.common import BaseConfig, ProviderModel
 from skein_drivers_model.contract import Completion
+from skein_drivers_model.media import OPENAI_IMAGES, Image
 from skein_drivers_model.schema import strict
 
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -55,9 +56,13 @@ class OpenAIModel(ProviderModel):
         history: list[dict[str, str]] | None = None,
         max_tokens: int = 0,
         temperature: float | None = None,
+        images: list[str] | None = None,
     ) -> Completion:
-        messages = _messages(prompt, system, history)
-        return self._call("complete", prompt, system, messages, max_tokens, temperature, None)
+        loaded = self._images(images, OPENAI_IMAGES)
+        messages = _messages(prompt, system, history, loaded)
+        return self._call(
+            "complete", prompt, system, messages, max_tokens, temperature, None, len(loaded)
+        )
 
     def structured(
         self,
@@ -66,6 +71,7 @@ class OpenAIModel(ProviderModel):
         system: str = "",
         name: str = "result",
         max_tokens: int = 0,
+        images: list[str] | None = None,
     ) -> Completion:
         self._check_schema(schema)
         if not _NAME.fullmatch(name):
@@ -77,9 +83,10 @@ class OpenAIModel(ProviderModel):
             "type": "json_schema",
             "json_schema": {"name": name, "schema": strict(schema), "strict": True},
         }
-        messages = _messages(prompt, system, None)
+        loaded = self._images(images, OPENAI_IMAGES)
+        messages = _messages(prompt, system, None, loaded)
         return self._call(
-            "structured", prompt, system, messages, max_tokens, None, (format, schema)
+            "structured", prompt, system, messages, max_tokens, None, (format, schema), len(loaded)
         )
 
     # ---- the request -------------------------------------------------------------------
@@ -89,10 +96,11 @@ class OpenAIModel(ProviderModel):
         capability: str,
         prompt: str,
         system: str,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         max_tokens: int,
         temperature: float | None,
         structured: tuple[dict[str, Any], dict[str, Any]] | None,
+        images: int = 0,
     ) -> Completion:
         config = self.config
         arguments: dict[str, Any] = {"model": config.model, "messages": messages}
@@ -125,7 +133,7 @@ class OpenAIModel(ProviderModel):
             output_tokens=int(getattr(usage, "completion_tokens", 0) or 0),
             stop_reason=stop,
         )
-        self._record(capability, started, completion, prompt, system)
+        self._record(capability, started, completion, prompt, system, images)
         return completion
 
     def _request(self, arguments: dict[str, Any]) -> Any:
@@ -148,9 +156,9 @@ class OpenAIModel(ProviderModel):
 
 
 def _messages(
-    prompt: str, system: str, history: list[dict[str, str]] | None
-) -> list[dict[str, str]]:
-    messages: list[dict[str, str]] = [{"role": "system", "content": system}] if system else []
+    prompt: str, system: str, history: list[dict[str, str]] | None, images: list[Image]
+) -> list[dict[str, Any]]:
+    messages: list[dict[str, Any]] = [{"role": "system", "content": system}] if system else []
     for turn in history or []:
         if turn.get("role") not in ("user", "assistant") or not isinstance(
             turn.get("content"), str
@@ -159,5 +167,17 @@ def _messages(
                 "history takes turns {role: user | assistant, content: text}", retryable=False
             )
         messages.append({"role": turn["role"], "content": turn["content"]})
-    messages.append({"role": "user", "content": prompt})
+    messages.append({"role": "user", "content": user_turn(prompt, images)})
     return messages
+
+
+def user_turn(prompt: str, images: list[Image]) -> str | list[dict[str, Any]]:
+    """The new user turn of Chat Completions: the text, or the images first and then the
+    text."""
+    if not images:
+        return prompt
+    parts: list[dict[str, Any]] = [
+        {"type": "image_url", "image_url": {"url": image.data_url}} for image in images
+    ]
+    parts.append({"type": "text", "text": prompt})
+    return parts

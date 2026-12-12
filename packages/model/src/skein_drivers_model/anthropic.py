@@ -16,6 +16,7 @@ from skein.sdk.driver import DriverError
 from skein_drivers_model import errors
 from skein_drivers_model.common import BaseConfig, ProviderModel
 from skein_drivers_model.contract import Completion
+from skein_drivers_model.media import ANTHROPIC_IMAGES, Image
 
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Anthropic's stop reasons in the contract's words; any other value passes through.
@@ -47,8 +48,10 @@ class AnthropicModel(ProviderModel):
         history: list[dict[str, str]] | None = None,
         max_tokens: int = 0,
         temperature: float | None = None,
+        images: list[str] | None = None,
     ) -> Completion:
-        arguments = self._arguments(prompt, system, history, max_tokens, temperature)
+        loaded = self._images(images, ANTHROPIC_IMAGES)
+        arguments = self._arguments(prompt, system, history, max_tokens, temperature, loaded)
         started = time.monotonic()
         response = self._request(arguments)
         model = str(response.model or self.config.model)
@@ -63,7 +66,7 @@ class AnthropicModel(ProviderModel):
             output_tokens=int(getattr(response.usage, "output_tokens", 0) or 0),
             stop_reason=stop,
         )
-        self._record("complete", started, completion, prompt, system)
+        self._record("complete", started, completion, prompt, system, len(loaded))
         return completion
 
     def structured(
@@ -73,6 +76,7 @@ class AnthropicModel(ProviderModel):
         system: str = "",
         name: str = "result",
         max_tokens: int = 0,
+        images: list[str] | None = None,
     ) -> Completion:
         self._check_schema(schema)
         if not _NAME.fullmatch(name):
@@ -80,7 +84,8 @@ class AnthropicModel(ProviderModel):
                 f"anthropic: the name {name!r} must be 1 to 64 letters, digits, - or _",
                 retryable=False,
             )
-        arguments = self._arguments(prompt, system, None, max_tokens, None)
+        loaded = self._images(images, ANTHROPIC_IMAGES)
+        arguments = self._arguments(prompt, system, None, max_tokens, None, loaded)
         arguments["tools"] = [
             {"name": name, "description": "Give the answer.", "input_schema": schema}
         ]
@@ -106,7 +111,7 @@ class AnthropicModel(ProviderModel):
             output_tokens=int(getattr(response.usage, "output_tokens", 0) or 0),
             stop_reason=stop,
         )
-        self._record("structured", started, completion, prompt, system)
+        self._record("structured", started, completion, prompt, system, len(loaded))
         return completion
 
     # ---- the request -------------------------------------------------------------------
@@ -118,9 +123,10 @@ class AnthropicModel(ProviderModel):
         history: list[dict[str, str]] | None,
         max_tokens: int,
         temperature: float | None,
+        images: list[Image],
     ) -> dict[str, Any]:
         config = self.config
-        messages: list[dict[str, str]] = []
+        messages: list[dict[str, Any]] = []
         for turn in history or []:
             if turn.get("role") not in ("user", "assistant") or not isinstance(
                 turn.get("content"), str
@@ -130,7 +136,7 @@ class AnthropicModel(ProviderModel):
                     retryable=False,
                 )
             messages.append({"role": turn["role"], "content": turn["content"]})
-        messages.append({"role": "user", "content": prompt})
+        messages.append({"role": "user", "content": _user_turn(prompt, images)})
         arguments: dict[str, Any] = {
             "model": config.model,
             "messages": messages,
@@ -171,3 +177,18 @@ def _stop(response: Any) -> str:
 
 def _text(response: Any) -> str:
     return "".join(block.text for block in response.content if block.type == "text")
+
+
+def _user_turn(prompt: str, images: list[Image]) -> str | list[dict[str, Any]]:
+    """The new user turn: the text, or the images first and then the text."""
+    if not images:
+        return prompt
+    parts: list[dict[str, Any]] = [
+        {
+            "type": "image",
+            "source": {"type": "base64", "media_type": image.media_type, "data": image.data},
+        }
+        for image in images
+    ]
+    parts.append({"type": "text", "text": prompt})
+    return parts

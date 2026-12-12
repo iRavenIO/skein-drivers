@@ -3,6 +3,7 @@ AnthropicModel (the `provider` fixture of conftest.py)."""
 
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -292,3 +293,79 @@ def test_log_prompts_adds_a_debug_record(provider: Any, tmp_path: Path) -> None:
         "text": "Hello there.",
     }
     assert provider.key not in json.dumps(model.log.records)
+
+
+# ---- images (T8.3) ------------------------------------------------------------------------
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 8
+
+
+def _images(tmp_path: Path) -> list[str]:
+    first, second = tmp_path / "first.png", tmp_path / "second.jpg"
+    first.write_bytes(PNG)
+    second.write_bytes(JPEG)
+    return [str(first), str(second)]
+
+
+def _url(media_type: str, data: bytes) -> str:
+    return f"data:{media_type};base64,{base64.b64encode(data).decode()}"
+
+
+def test_images_go_in_order_before_the_text(provider: Any, tmp_path: Path) -> None:
+    if "images" not in provider.model_class.features:
+        pytest.skip(f"{provider.name} does not take images")
+    turns: list[list[str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        turns.append(provider.last_turn(request))
+        body = provider.answer({"label": "bug"}) if len(turns) == 2 else provider.text()
+        return httpx.Response(200, json=body)
+
+    model = provider.make(tmp_path, handler)
+    images = _images(tmp_path)
+    model.complete("What is this?", images=images)
+    model.structured("Classify this.", SCHEMA, images=images)
+    expected = [_url("image/png", PNG), _url("image/jpeg", JPEG)]
+    assert turns == [[*expected, "What is this?"], [*expected, "Classify this."]]
+
+
+def test_no_images_send_the_turn_as_before(provider: Any, tmp_path: Path) -> None:
+    turns: list[list[str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        turns.append(provider.last_turn(request))
+        return httpx.Response(200, json=provider.text())
+
+    model = provider.make(tmp_path, handler)
+    model.complete("hi", images=[])
+    model.complete("hi", images=None)
+    assert turns == [["hi"], ["hi"]]
+
+
+def test_an_image_that_breaks_a_check_sends_no_request(provider: Any, tmp_path: Path) -> None:
+    if "images" not in provider.model_class.features:
+        pytest.skip(f"{provider.name} does not take images")
+
+    def never(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("no request expected")
+
+    model = provider.make(tmp_path, never)
+    text = tmp_path / "notes.png"
+    text.write_text("not an image")
+    calls: list[Callable[[], Completion]] = [
+        lambda: model.complete("x", images=[str(text)]),
+        lambda: model.structured("x", SCHEMA, images=[str(tmp_path / "missing.png")]),
+    ]
+    for call in calls:
+        with pytest.raises(DriverError, match=provider.name) as error:
+            call()
+        assert error.value.retryable is False
+
+
+def test_the_number_of_images_is_logged(provider: Any, tmp_path: Path) -> None:
+    if "images" not in provider.model_class.features:
+        pytest.skip(f"{provider.name} does not take images")
+    model = provider.make(tmp_path, returns(provider.text()))
+    model.complete("x", images=_images(tmp_path))
+    assert model.log.records[0]["fields"]["images"] == 2

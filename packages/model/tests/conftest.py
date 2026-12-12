@@ -96,6 +96,10 @@ class Provider:
     def seen(self, request: httpx.Request) -> Seen:
         raise NotImplementedError
 
+    def last_turn(self, request: httpx.Request) -> list[str]:
+        """The parts of the new user turn in order: an image as its data URL, a text as it is."""
+        raise NotImplementedError
+
 
 class OpenAIProvider(Provider):
     name = "openai"
@@ -151,6 +155,12 @@ class OpenAIProvider(Provider):
         key = request.headers["authorization"].removeprefix("Bearer ")
         return Seen(system, turns, limit, sent.get("temperature"), key)
 
+    def last_turn(self, request: httpx.Request) -> list[str]:
+        content = json.loads(request.content)["messages"][-1]["content"]
+        if isinstance(content, str):
+            return [content]
+        return [p["image_url"]["url"] if p["type"] == "image_url" else p["text"] for p in content]
+
 
 class AnthropicProvider(Provider):
     name = "anthropic"
@@ -204,6 +214,17 @@ class AnthropicProvider(Provider):
             sent.get("temperature"),
             _key(request),
         )
+
+    def last_turn(self, request: httpx.Request) -> list[str]:
+        content = json.loads(request.content)["messages"][-1]["content"]
+        if isinstance(content, str):
+            return [content]
+        return [
+            f"data:{p['source']['media_type']};base64,{p['source']['data']}"
+            if p["type"] == "image"
+            else p["text"]
+            for p in content
+        ]
 
 
 PROVIDERS = {"openai": OpenAIProvider(), "anthropic": AnthropicProvider()}
