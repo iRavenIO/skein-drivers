@@ -1,0 +1,3 @@
+# A fake script for the Speech contract: scripted answers, no I/O.
+answers:
+  transcribe: {text: "Hello, I cannot log in.", language: en, duration_s: 3.2, model: fake}

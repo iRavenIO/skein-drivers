@@ -8,3 +8,4 @@ in `<page>.extra.md` next to the page.
 - [`files`](driver-files.md): Read, stream, write and list files.
 - [`model`](driver-model.md): Ask a chat model.
 - [`search`](driver-search.md): Find the passages of a set of documents that best match a text.
+- [`speech`](driver-speech.md): Turn speech into text.

@@ -14,6 +14,7 @@ from skein_drivers_model import errors
 from skein_drivers_model.contract import Completion, Model
 from skein_drivers_model.media import Image, ImageLimits, load_images
 from skein_drivers_model.schema import check_schema, require_object, validate
+from skein_drivers_model.speech import Speech, Transcript
 
 
 class BaseConfig(Settings):
@@ -116,3 +117,41 @@ class ProviderModel(Model):
             self.metrics.add("model_calls", 1)
             self.metrics.add("model_input_tokens", completion.input_tokens)
             self.metrics.add("model_output_tokens", completion.output_tokens)
+
+
+class SpeechConfig(Settings):
+    """The settings of every speech provider (docs/speech.md · Settings)."""
+
+    api_key: str = setting(secret=True, doc="The API key of the provider.")
+    model: str = setting(doc="The transcription model.")
+    timeout_s: float = setting(300.0, doc="Seconds before a request gives up.")
+
+
+class ProviderSpeech(Speech):
+    """The part of a speech implementation that does not depend on the provider."""
+
+    provider = ""
+    config: Any  # the provider's `Config`; the core sets it before a capability runs
+
+    def _require(self, feature: str, what: str) -> None:
+        """Fail before any request when the provider does not offer `feature`."""
+        if feature not in self.features:
+            raise DriverError(f"{self.provider} does not take {what}", retryable=False)
+
+    def _secrets(self) -> list[str]:
+        return [self.config.api_key]
+
+    def _record(self, started: float, transcript: Transcript, size: int) -> None:
+        if self.log is not None:
+            self.log.info(
+                "speech call",
+                provider=self.provider,
+                model=transcript.model,
+                capability="transcribe",
+                bytes=size,
+                duration_s=transcript.duration_s,
+                duration_ms=round((time.monotonic() - started) * 1000),
+            )
+        if self.metrics is not None:
+            self.metrics.add("speech_calls", 1)
+            self.metrics.add("speech_audio_seconds", transcript.duration_s)
