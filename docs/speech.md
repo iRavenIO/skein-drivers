@@ -1,6 +1,6 @@
 # The `speech` driver
 
-Package `skein-drivers-model` (the same package as [`model`](model.md)), import `skein_drivers_model.speech`. One contract for speech: audio to text now, text to audio in Stage 10. One implementation per provider that offers it. What each provider offers, with the sources, is in [providers.md](providers.md).
+Package `skein-drivers-model` (the same package as [`model`](model.md)), import `skein_drivers_model.speech`. One contract for speech: audio to text (`transcribe`) and text to audio (`speak`). One implementation per provider that offers it. What each provider offers, with the sources, is in [providers.md](providers.md).
 
 | Implementation | Install | `use` |
 |---|---|---|
@@ -29,12 +29,27 @@ class Transcript:
 class Speech(Driver):
     """Turn speech into text."""
 
-    features = frozenset({"transcribe", "prompt"})
+    features = frozenset({"transcribe", "prompt", "speak"})
 
     @capability(idempotent=True)
     def transcribe(self, audio: str, language: str = "", prompt: str = "") -> Transcript:
         """The text of the speech in an audio file."""
+
+    @capability(idempotent=True)
+    def speak(self, text: str, target: str, voice: str = "", format: str = "mp3") -> Spoken:
+        """Say a text; the audio is written to `target`."""
+
+
+@dataclass(frozen=True)
+class Spoken:
+    path: str                 # the file written
+    bytes: int
+    format: str
+    model: str
 ```
+
+- `speak` writes `target` itself, by atomic replacement (a temporary file in the same folder, then a rename), so a failed call leaves no partial file. Its folder must exist. **Why `idempotent`:** the same text to the same file twice gives the same file; a retry is fine.
+- `voice` empty means the binding's `voice` setting; with neither, `speak` fails before any request. `format` is the audio format, checked against the provider's list.
 
 - `audio` is the path of an audio file. The driver reads it inside the job; the engine never does.
 - `language` is a hint: a language code such as `en`. Empty means the provider finds the language.
@@ -48,6 +63,7 @@ class Speech(Driver):
 |---|---|---|---|
 | `transcribe` | `transcribe` | yes | yes |
 | `prompt` | a `prompt` that is not empty | yes | no |
+| `speak` | `speak` | yes (deprecated endpoint, until 2027-01-06) | yes |
 
 A call that needs a feature the implementation lacks raises `DriverError(retryable=False)` before any request: `minimax does not take a transcription prompt`.
 
@@ -91,6 +107,21 @@ MB is 1,000,000 bytes, as for images. A missing file, another extension or a lar
 - Plain HTTPS with `httpx2` (the HTTP package the OpenAI SDK already installs; MiniMax has no SDK): `POST <base_url>/v1/speech_to_text`, multipart with `model` and `file`, `response_format` `json`; the language hint as the `language` header.
 - `Transcript.language` is the hint (MiniMax does not report one); `duration_s` is the answer's `duration`.
 
+## Text to speech
+
+| | OpenAI | MiniMax |
+|---|---|---|
+| request | `POST /v1/audio/speech` through the SDK: `model`, `input`, `voice`, `response_format` | `POST <base_url>/v1/t2a_v2`, JSON: `model`, `text`, `stream: false`, `output_format: hex`, `voice_setting.voice_id`, `audio_setting.format` |
+| setting `speak_model` | no default; required to speak (for example `gpt-4o-mini-tts`) | no default; required to speak (for example `speech-2.8-hd`) |
+| setting `voice` | `""`; one of the 13 voices of providers.md | `""`; any voice id (system or cloned) |
+| text | 1 to 4096 characters | 1 to 9,999 characters |
+| formats | `mp3`, `opus`, `aac`, `flac`, `wav`, `pcm` | `mp3`, `pcm`, `flac`, `wav`, `pcmu_raw`, `pcmu_wav`, `opus` |
+| the audio | the body of the answer | `data.audio`, hexadecimal; `base_resp` errors as for `MiniMaxModel` |
+
+- Every check above fails before any request (`retryable=False`).
+- **OpenAI's endpoint is deprecated**: its models shut down on 2027-01-06, and the replacement works only through the Realtime API. After that date `OpenAISpeech.speak` gets the provider's error. Moving to the Realtime API is not planned.
+- Log record `speech call` with `capability` `speak`, `characters`, `bytes`; metrics `speech_calls`, `speech_characters`.
+
 ## Errors
 
 As for `model` ([model.md · Errors](model.md#errors)): 408, 409, 425, 429 and every 5xx, timeouts and connection errors are `retryable=True`; every other status is `retryable=False`, MiniMax's `402` (balance), `413` (too large) and `422` (sensitive content) included. The message names the provider, the model and the status, never the key.
@@ -111,4 +142,4 @@ answers:
 
 ## Not in this driver
 
-Streaming and live audio, speaker labels and timestamps, translation, subtitles. Text to speech comes in Stage 10.
+Streaming and live audio, speaker labels and timestamps, translation, subtitles, voice cloning, the Realtime API.

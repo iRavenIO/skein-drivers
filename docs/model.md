@@ -35,7 +35,7 @@ class Model(Driver):
 
     # the optional features this contract knows; a fake has them all, an implementation
     # lists the ones its provider offers
-    features = frozenset({"structured", "images", "temperature"})
+    features = frozenset({"structured", "images", "temperature", "tools", "embeddings"})
 
     @capability(idempotent=True)
     def complete(
@@ -77,6 +77,8 @@ Not every provider offers everything. Each implementation says what it offers in
 | `structured` | `structured` answers | yes | yes | yes (one tool call) |
 | `images` | `images` on `complete` and `structured` | yes | yes | yes |
 | `temperature` | a `temperature` other than `None` | yes | yes | no: fixed at 1 |
+| `tools` | `tools` on `complete` | yes | yes | yes |
+| `embeddings` | `embed` | yes | no | no |
 
 - A call that needs a feature the implementation lacks raises `DriverError(retryable=False)` before any request, with a message that names the provider and the feature: `minimax does not take a temperature`. Nothing is ignored in silence.
 - A step can read the features of its binding: `ctx.drivers.model.features`. `skein lint` checks that every implementation's features are features of its contract (`L027`), and the wiki page lists them per implementation.
@@ -97,6 +99,44 @@ Not every provider offers everything. Each implementation says what it offers in
 - `detail` (OpenAI, MiniMax) is not sent: each provider's default applies.
 - `history` stays text; images go only with the new prompt.
 - The log record of a call with images gets the field `images` (the number of images); a call without images logs what it logged before.
+
+## Tools
+
+`complete(..., tools=[...])` offers the model functions it may call; the answer's `calls` are the calls it chose. One turn: the step decides what to do with the calls. Sending tool results back (an agent loop) is not part of the contract.
+
+```python
+@dataclass(frozen=True)
+class ToolCall:
+    name: str
+    arguments: dict[str, Any]
+
+# Completion gets: calls: list[ToolCall] = []   (empty when no tool was called)
+```
+
+- A tool is `{"name": ..., "description": ..., "parameters": <schema>}`. `name` as for `structured`; `parameters` in the schema subset, an object at the top; names must differ. Checked before any request (`retryable=False`).
+- OpenAI and MiniMax: function tools, not strict. Anthropic: `input_schema`. No tool choice is sent: the model decides.
+- Arguments that are not JSON, or do not fit the tool's `parameters`, or a call to a tool that was not offered: `retryable=True`.
+- `stop_reason` is `stop` when the model stopped to call tools (OpenAI's and MiniMax's `tool_calls`, Anthropic's `tool_use`).
+- Feature `tools`: OpenAI, Anthropic, MiniMax.
+
+## Embeddings
+
+```python
+@dataclass(frozen=True)
+class Embeddings:
+    vectors: list[list[float]]   # one per text, in order
+    model: str
+    input_tokens: int
+
+class Model(Driver):
+    @capability(idempotent=True)
+    def embed(self, texts: list[str]) -> Embeddings:
+        """One vector per text."""
+```
+
+- Feature `embeddings`: OpenAI only. Anthropic and MiniMax do not offer embeddings: `embed` raises `DriverError(retryable=False)` "<provider> does not offer embeddings".
+- OpenAI: `POST /v1/embeddings` with the setting `embedding_model` (no default; empty fails before any request). At most 2048 texts, none empty, else `retryable=False` before any request.
+- Log record `model call` with `capability` `embed`, `texts`, `input_tokens`; metrics `model_calls`, `model_input_tokens`.
 
 ## Schemas
 
@@ -206,4 +246,4 @@ The core's `fake()` already builds a dataclass return value from a mapping.
 
 ## Not in this package
 
-Agent loops, streaming answers, files other than images as input (PDF, video), caching of answers. Tool calling and embeddings come in Stage 10 ([tasks/10-more.md](../tasks/10-more.md)). A step that wants caching uses the driver store in a subclass, as in [the core's docs/08](https://github.com/iRavenIO/Skein/blob/main/docs/08-drivers.md#state).
+Agent loops (tool results sent back), streaming answers, files other than images as input (PDF, video), caching of answers. A step that wants caching uses the driver store in a subclass, as in [the core's docs/08](https://github.com/iRavenIO/Skein/blob/main/docs/08-drivers.md#state).

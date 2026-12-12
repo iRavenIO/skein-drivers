@@ -35,12 +35,28 @@ Source: <https://developers.openai.com/api/docs/guides/speech-to-text> ("File tr
 - The answer is JSON: `{"text": ..., "languages": [{"code": "fr"}]}`; `languages` is empty when the model cannot tell.
 - `prompt` gives context. For `gpt-transcribe`, `languages` (a list) replaces the singular `language` of the older models: "Don't send both fields."
 
-### Text to speech, tool calling, embeddings
+### Tool calling
 
-Read for Stage 10; see [Stage 10](../tasks/10-more.md). Sources:
-- <https://developers.openai.com/api/docs/guides/text-to-speech>
-- <https://developers.openai.com/api/docs/guides/function-calling>
-- <https://developers.openai.com/api/docs/guides/embeddings>
+Source: <https://developers.openai.com/api/docs/guides/function-calling> (Chat Completions examples).
+
+- `tools: [{"type": "function", "function": {"name", "description", "parameters"}}]`; `strict` is optional and Chat Completions requests are non-strict by default. `tool_choice` can force behaviour; by default the model decides.
+- The answer's `message.tool_calls[]` has `function.name` and `function.arguments` (a JSON text); `finish_reason` is `tool_calls`.
+
+### Embeddings
+
+Sources: <https://developers.openai.com/api/docs/guides/embeddings> and the API specification <https://github.com/openai/openai-openapi> (`CreateEmbeddingRequest`).
+
+- `POST /v1/embeddings` with `model` (for example `text-embedding-3-small`, 1536 dimensions, or `text-embedding-3-large`, 3072) and `input`, a list of texts.
+- At most 2048 inputs per request; no input may be empty; each at most the model's input limit (8192 tokens for the models listed).
+- The answer: `data[].embedding` in input order (`index`), `usage.prompt_tokens`.
+
+### Text to speech
+
+Sources: <https://developers.openai.com/api/docs/guides/text-to-speech> and the API specification (`CreateSpeechRequest`).
+
+- `POST /v1/audio/speech` with `model`, `input`, `voice`; optional `response_format` and `instructions`. The answer is the audio itself.
+- **Deprecated:** `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` shut down on **2027-01-06**. Their replacement, `gpt-realtime-2.1-mini`, works only through the Realtime API, not `/v1/audio/speech`.
+- `input`: at most 4096 characters. Voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar` (`tts-1` and `tts-1-hd` take fewer). Formats: `mp3` (the default), `opus`, `aac`, `flac`, `wav`, `pcm`.
 
 ## Anthropic
 
@@ -86,11 +102,18 @@ Source: <https://platform.minimax.io/docs/api-reference/speech-to-text>.
 - No prompt or context field.
 - Errors: `{"type": "error", "error": {"type": ..., "message": "... (<code>)", "http_code": "400"}}` with status 400, 401, 402 (balance), 413, 422 (sensitive content), 429 or 500.
 
-### Text to speech and tool calling
+### Tool calling
 
-Read for Stage 10. Sources:
-- <https://platform.minimax.io/docs/api-reference/speech-t2a-http>
-- <https://platform.minimax.io/docs/guides/text-m3-function-call>
+Source: <https://platform.minimax.io/docs/guides/text-m3-function-call> (OpenAI SDK).
+
+- The OpenAI format: `tools` with `type: function`; the answer's `tool_calls[].function.name` and `.arguments` (a JSON text), `finish_reason` `tool_calls`. In a conversation that goes on, the whole assistant message (with `reasoning_content`) must go back into the history.
+
+### Text to speech
+
+Source: <https://platform.minimax.io/docs/api-reference/speech-t2a-http>.
+
+- `POST https://api.minimax.io/v1/t2a_v2`, JSON: `model` (`speech-2.8-hd`, `speech-2.8-turbo`, `speech-2.6-hd`, `speech-2.6-turbo`, `speech-02-hd`, `speech-02-turbo`, `speech-01-hd`, `speech-01-turbo`), `text` (less than 10,000 characters), `stream`, `output_format` (`hex`, the default, or `url`), `voice_setting.voice_id` (required; a system voice such as `English_expressive_narrator`, or a cloned one), `audio_setting.format` (`mp3`, the default, `pcm`, `flac`, `wav`, `pcmu_raw`, `pcmu_wav`, `opus`).
+- The answer: `data.audio` (the audio in hexadecimal; `data` may be null), `extra_info.usage_characters`, `base_resp.status_code` (0 is success).
 
 ### What MiniMax does not offer
 

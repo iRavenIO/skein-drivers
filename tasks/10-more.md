@@ -42,7 +42,7 @@ make check
 
 Read: OpenAI text to speech, MiniMax synchronous text to speech over HTTP (providers.md · sources).
 
-Build: a capability `speak(text: str, target: str, voice: str = "", format: str = "mp3") -> Spoken` on `Speech` (`Spoken(path: str, bytes: int, model: str)`), `idempotent` (the same text to the same file twice gives the same file). Feature `speak`: OpenAI and MiniMax. The driver writes `target` itself, by atomic replacement. Settings `voice` and `speech_model` per provider as their docs say.
+Build: a capability `speak(text: str, target: str, voice: str = "", format: str = "mp3") -> Spoken` on `Speech` (`Spoken(path: str, bytes: int, format: str, model: str)`), `idempotent` (the same text to the same file twice gives the same file). Feature `speak`: OpenAI (on its deprecated endpoint, until 2027-01-06) and MiniMax. The driver writes `target` itself, by atomic replacement. Settings `speak_model` and `voice` per provider (docs/speech.md · Text to speech).
 
 Tests: the request per provider, the file written, a voice or format the provider does not list fails before any request, errors; the fake.
 
