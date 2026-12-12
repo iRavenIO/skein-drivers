@@ -44,3 +44,30 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 - [x] T7.1 · Docs in sync
 - [x] T7.2 · Version 0.1.0
+
+## Stage 8 · Images and speech to text
+
+- [ ] T8.1 · Features
+- [ ] T8.2 · Images in the contract, `media.py`
+- [ ] T8.3 · Images for OpenAI and Anthropic
+- [ ] T8.4 · `MiniMaxModel`: text and images
+- [ ] T8.5 · The `Speech` contract and its fake
+- [ ] T8.6 · `OpenAISpeech`
+- [ ] T8.7 · `MiniMaxSpeech`
+- [ ] T8.8 · A feature, live tests, docs
+
+## Stage 9 · MiniMax: structured answers
+
+- [ ] T9.1 · `structured` on MiniMax
+- [ ] T9.2 · A live test, docs
+
+## Stage 10 · Tool calling, embeddings, text to speech
+
+- [ ] T10.1 · Tool calling
+- [ ] T10.2 · Embeddings
+- [ ] T10.3 · Text to speech
+- [ ] T10.4 · Live tests, docs
+
+## Stage 11 · Finish
+
+- [ ] T11.1 · Version 0.2.0

@@ -30,17 +30,22 @@ Drivers/
     │   ├── fixtures/files.yaml
     │   └── tests/
     ├── model/
-    │   ├── pyproject.toml      # skein-drivers-model: skein>=0.2.1,<1; extras openai = ["openai>=1.40"], anthropic = ["anthropic>=0.40"]
-        ├── README.md
+    │   ├── pyproject.toml      # skein-drivers-model: skein>=0.2.1,<1; extras openai = ["openai>=1.40"],
+    │   │                       #   anthropic = ["anthropic>=0.40"], minimax = ["openai>=1.40", "httpx2"]
+    │   ├── README.md
     │   ├── src/skein_drivers_model/
-    │   │   ├── __init__.py     # Model, Completion, __version__ (never imports a provider SDK)
-    │   │   ├── contract.py
+    │   │   ├── __init__.py     # Model, Completion, Speech, Transcript, __version__ (no provider SDK)
+    │   │   ├── contract.py     # Model, Completion
+    │   │   ├── speech.py       # Speech, Transcript: the speech contract
     │   │   ├── schema.py       # check_schema, strict, validate
     │   │   ├── errors.py       # status code -> DriverError, shared by providers
-    │   │   ├── common.py       # BaseConfig and ProviderModel: what the providers share
-    │   │   ├── openai.py       # OpenAIModel(Model)
-    │   │   └── anthropic.py    # AnthropicModel(Model)
+    │   │   ├── media.py        # reading and checking image and audio files
+    │   │   ├── common.py       # BaseConfig, ProviderModel, ProviderSpeech: what the providers share
+    │   │   ├── openai.py       # OpenAIModel(Model), OpenAISpeech(Speech)
+    │   │   ├── anthropic.py    # AnthropicModel(Model)
+    │   │   └── minimax.py      # MiniMaxModel(Model), MiniMaxSpeech(Speech)
     │   ├── fixtures/model.yaml
+    │   ├── fixtures/speech.yaml
     │   └── tests/
     └── search/
         ├── pyproject.toml      # skein-drivers-search: skein>=0.2.1,<1, no other dependency
@@ -79,7 +84,7 @@ CI checks out both repositories side by side (`actions/checkout` with `repositor
 
 - Python 3.11 or newer, typed, `mypy --strict` on `packages/*/src`, not strict on tests.
 - A package imports `skein` and its own dependencies only. **A driver package never imports another driver package**, and a driver never calls another driver.
-- A provider SDK is imported only inside its module (`openai.py`, `anthropic.py`), so the contract works without it.
+- A provider SDK is imported only inside its module (`openai.py`, `anthropic.py`, `minimax.py`), so the contracts work without it. An implementation lives in the module named like its install extra, so the wiki page shows the right `pip install`.
 - Tests never use the network. HTTP is mocked with `httpx2.MockTransport` (the HTTP package the OpenAI and Anthropic SDKs import) passed to the SDK client. Tests that talk to a real provider are marked `live`, are deselected by default (`-m "not live"` in `pytest` options) and run only when the key's variable is set.
 - Every implementation passes the core's `contract_suite` for its contract, and so does a fake of it.
 - Lock against public PyPI only: `UV_INDEX_URL=https://pypi.org/simple uv lock`.

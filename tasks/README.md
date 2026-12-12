@@ -15,6 +15,10 @@ Result: three driver packages, `skein-drivers-files` 0.1.0 (with large sources),
 | 5 | [05-anthropic.md](05-anthropic.md) | the Anthropic implementation |
 | 6 | [06-search.md](06-search.md) | the `search` driver |
 | 7 | [07-finish.md](07-finish.md) | docs in sync, versions 0.1.0, tags |
+| 8 | [08-media.md](08-media.md) | features, images as input (OpenAI, Anthropic, MiniMax), the `speech` driver (OpenAI, MiniMax) |
+| 9 | [09-minimax.md](09-minimax.md) | structured answers on MiniMax |
+| 10 | [10-more.md](10-more.md) | tool calling, embeddings, text to speech |
+| 11 | [11-finish.md](11-finish.md) | `skein-drivers-model` 0.2.0 |
 
 Progress is tracked in [STATUS.md](STATUS.md).
 
