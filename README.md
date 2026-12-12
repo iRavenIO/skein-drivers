@@ -44,10 +44,12 @@ How settings and the run log work: [Skein docs/17](https://github.com/iRavenIO/S
 ## Install and check
 
 ```console
-pip install skein-drivers-files skein-drivers-search "skein-drivers-model[openai]"
+uv add "skein-drivers-files @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/files" \
+       "skein-drivers-search @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/search" \
+       "skein-drivers-model[openai] @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/model"
 ```
 
-In a clone of this repository (next to a clone of the core, as `../Core`):
+In a clone of this repository (the core comes from GitHub, pinned by `uv.lock`):
 
 ```console
 uv sync --all-extras

@@ -62,15 +62,19 @@ Drivers/
 
 ## The core as a dependency
 
-During development the core is the sibling folder:
+The core comes from its public repository on GitHub:
 
 ```toml
 # pyproject.toml (workspace root)
 [tool.uv.sources]
-skein = { path = "../Core", editable = true }
+skein = { git = "https://github.com/iRavenIO/Skein", branch = "main" }
 ```
 
-Each package states `skein>=0.2.1,<1`: every core of interface 0 from 0.2.1 on, the first with the language of [core docs/20](https://github.com/iRavenIO/Skein/blob/main/docs/20-language-0.2.1.md) ([core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md)). When the core is published, the path source is removed and nothing else changes.
+`uv.lock` pins the commit. Each package states `skein>=0.2.1,<1`: every core of interface 0 from 0.2.1 on, the first with the language of [core docs/20](https://github.com/iRavenIO/Skein/blob/main/docs/20-language-0.2.1.md) ([core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md)).
+
+No source may be a path outside this repository: uv reads these sources when a project installs a package straight from GitHub (`uv add "skein-drivers-files @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/files"`), and in that clone `../Core` does not exist (`tests/test_install_sources.py`).
+
+To build against a change of the core that is on its `main`: `uv lock --upgrade-package skein`. To try an unmerged change of `../Core` for a moment: `uv pip install -e ../Core`, then `uv run --no-sync …`; never commit a path source.
 
 CI checks out both repositories side by side (`actions/checkout` with `repository: iRavenIO/Skein`, `path: Core`, and this repository at `path: Drivers`, then runs in `Drivers`).
 
