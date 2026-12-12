@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Callable
 from typing import Any, ClassVar
 
 import openai
@@ -14,12 +15,36 @@ from skein import setting
 from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
-from skein_drivers_model.common import BaseConfig, ProviderModel
+from skein_drivers_model.common import BaseConfig, ProviderModel, ProviderSpeech, SpeechConfig
 from skein_drivers_model.contract import Completion
-from skein_drivers_model.media import OPENAI_IMAGES, Image, ImageLimits
+from skein_drivers_model.media import OPENAI_AUDIO, OPENAI_IMAGES, Image, ImageLimits, load_audio
 from skein_drivers_model.schema import strict
+from skein_drivers_model.speech import Transcript
 
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+# Transcription models OpenAI lists as deprecated: they take `language`, not `languages`
+# (docs/providers.md · OpenAI · Speech to text).
+SINGULAR_LANGUAGE = frozenset(
+    {"whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe-diarize"}
+)
+
+
+def sdk_call(provider: str, model: str, secrets: list[str], call: Callable[[], Any]) -> Any:
+    """Run an OpenAI SDK call; its errors become `DriverError` (docs/model.md · Errors)."""
+    try:
+        return call()
+    except openai.APITimeoutError:
+        raise errors.timeout(provider, model) from None
+    except openai.APIConnectionError as error:
+        raise errors.connection(provider, model, str(error), secrets) from None
+    except openai.APIStatusError as error:
+        raise errors.from_status(
+            provider, model, error.status_code, str(error.message), secrets
+        ) from None
+    except openai.OpenAIError as error:
+        raise DriverError(
+            f"{provider} {model}: {errors.clean(str(error), secrets)}", retryable=False
+        ) from None
 
 
 class ChatCompletionsModel(ProviderModel):
@@ -136,22 +161,13 @@ class ChatCompletionsModel(ProviderModel):
         """Raise on an answer that is an error although its status is 200."""
 
     def _request(self, arguments: dict[str, Any]) -> Any:
-        model = self.config.model
-        secrets = self._secrets()
-        try:
-            return self._client().chat.completions.create(**arguments)
-        except openai.APITimeoutError:
-            raise errors.timeout(self.provider, model) from None
-        except openai.APIConnectionError as error:
-            raise errors.connection(self.provider, model, str(error), secrets) from None
-        except openai.APIStatusError as error:
-            raise errors.from_status(
-                self.provider, model, error.status_code, str(error.message), secrets
-            ) from None
-        except openai.OpenAIError as error:
-            raise DriverError(
-                f"{self.provider} {model}: {errors.clean(str(error), secrets)}", retryable=False
-            ) from None
+        client = self._client()
+        return sdk_call(
+            self.provider,
+            self.config.model,
+            self._secrets(),
+            lambda: client.chat.completions.create(**arguments),
+        )
 
 
 class OpenAIModel(ChatCompletionsModel):
@@ -206,3 +222,66 @@ def user_turn(prompt: str, images: list[Image]) -> str | list[dict[str, Any]]:
     ]
     parts.append({"type": "text", "text": prompt})
     return parts
+
+
+class OpenAISpeech(ProviderSpeech):
+    """Speech to text with OpenAI's transcription models (`gpt-transcribe` and others)."""
+
+    provider = "openai"
+    features: ClassVar[frozenset[str]] = frozenset({"transcribe", "prompt"})
+
+    class Config(SpeechConfig):
+        base_url: str = setting("", doc="Another endpoint. Empty: the SDK default.")
+        organization: str = setting("", doc="The OpenAI organization. Empty: none.")
+
+    config: Config  # the core sets it before a capability runs
+
+    def _client(self) -> Any:
+        """The SDK client. The SDK's own retries are off: Skein's retry policy decides."""
+        config = self.config
+        return openai.OpenAI(
+            api_key=config.api_key,
+            base_url=config.base_url or None,
+            organization=config.organization or None,
+            timeout=config.timeout_s,
+            max_retries=0,
+        )
+
+    def transcribe(self, audio: str, language: str = "", prompt: str = "") -> Transcript:
+        if prompt:
+            self._require("prompt", "a transcription prompt")
+        file = load_audio(audio, OPENAI_AUDIO, self.provider)
+        model = self.config.model
+        arguments: dict[str, Any] = {
+            "model": model,
+            "file": (file.name, file.data),
+            "response_format": "json",
+        }
+        if language:
+            if model in SINGULAR_LANGUAGE:
+                arguments["language"] = language
+            else:
+                arguments["languages"] = [language]
+        if prompt:
+            arguments["prompt"] = prompt
+        started = time.monotonic()
+        client = self._client()
+        response = sdk_call(
+            self.provider,
+            model,
+            self._secrets(),
+            lambda: client.audio.transcriptions.create(**arguments),
+        )
+        found = [str(item.code) for item in (getattr(response, "languages", None) or [])]
+        usage = getattr(response, "usage", None)
+        seconds = (
+            getattr(usage, "seconds", 0.0) if getattr(usage, "type", "") == "duration" else 0.0
+        )
+        transcript = Transcript(
+            text=str(response.text),
+            language=found[0] if found else language,
+            duration_s=float(seconds or 0.0),
+            model=model,
+        )
+        self._record(started, transcript, len(file.data))
+        return transcript

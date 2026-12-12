@@ -52,7 +52,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 - [x] T8.3 · Images for OpenAI and Anthropic
 - [x] T8.4 · `MiniMaxModel`: text and images
 - [x] T8.5 · The `Speech` contract and its fake
-- [ ] T8.6 · `OpenAISpeech`
+- [x] T8.6 · `OpenAISpeech`
 - [ ] T8.7 · `MiniMaxSpeech`
 - [ ] T8.8 · A feature, live tests, docs
 

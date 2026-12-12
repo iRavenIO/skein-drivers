@@ -117,3 +117,49 @@ def load_images(paths: Sequence[str] | None, limits: ImageLimits, provider: str)
             raise _fail(provider, f"the image {name} is not a JPEG, PNG, GIF or WebP image")
         images.append(Image(name, media_type, base64.b64encode(data).decode("ascii")))
     return images
+
+
+@dataclass(frozen=True)
+class AudioLimits:
+    """A provider's audio formats (file extensions, lower case) and its size limit in bytes."""
+
+    formats: frozenset[str]
+    limit: int
+
+
+# docs/providers.md, read 2026-12-12
+OPENAI_AUDIO = AudioLimits(
+    frozenset({"flac", "mp3", "mp4", "mpeg", "mpga", "m4a", "ogg", "wav", "webm"}), 25 * MB
+)
+MINIMAX_AUDIO = AudioLimits(
+    frozenset({"wav", "aiff", "flac", "m4a", "mp3", "aac", "opus", "ogg"}), 50 * MB
+)
+
+
+@dataclass(frozen=True)
+class Audio:
+    """An audio file, read."""
+
+    path: str
+    name: str  # the file name, sent with the file
+    data: bytes
+
+
+def load_audio(path: str, limits: AudioLimits, provider: str) -> Audio:
+    """Read and check an audio file. Raises `DriverError(retryable=False)` naming the file and
+    the limit it breaks. The size is checked before the file is read."""
+    file = Path(path)
+    size = _size(file)
+    if size < 0:
+        raise _fail(provider, f"the audio {path} is not a file")
+    extension = file.suffix.lower().removeprefix(".")
+    if extension not in limits.formats:
+        raise _fail(
+            provider,
+            f"the audio {file.name}: {provider} takes {', '.join(sorted(limits.formats))} files",
+        )
+    if size > limits.limit:
+        raise _fail(
+            provider, f"the audio {path} is {size} bytes; {provider} takes at most {limits.limit}"
+        )
+    return Audio(path, file.name, file.read_bytes())
