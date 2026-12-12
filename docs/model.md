@@ -150,7 +150,7 @@ class Model(Driver):
 | `enum` | on strings |
 | `description` | anywhere |
 
-`skein_drivers_model.schema` holds `check_schema(schema)` (raises `ValueError` on anything else), `strict(schema)` (adds `additionalProperties: false` and makes every property required, as OpenAI's strict mode needs) and `validate(value, schema) -> list[str]` (the errors, empty when it fits). The driver validates every answer itself, whatever the provider promises.
+`skein_drivers_model.schema` holds `check_schema(schema)` (raises `ValueError` on anything else), `strict(schema)` (adds `additionalProperties: false` and makes every property required, as OpenAI's strict mode needs), `closed(schema)` (adds `additionalProperties: false` to every object and keeps `required` as given, as Anthropic's JSON outputs need) and `validate(value, schema) -> list[str]` (the errors, empty when it fits). The driver validates every answer itself, whatever the provider promises.
 
 | Situation | Result |
 |---|---|
@@ -179,7 +179,7 @@ The OpenAI SDK's own retries are turned off (`max_retries=0`): Skein's retry pol
 
 ### Anthropic
 
-The same settings except `base_url` and `organization`. `structured` forces one tool named `name` with `input_schema = schema` (`tool_choice = {"type": "tool", "name": name}`) and reads its input as the answer.
+The same settings except `base_url` and `organization`. `structured` sends `output_config = {"format": {"type": "json_schema", "schema": closed(schema)}}` (in the request body, like `temperature`) and no tools and no `tool_choice`: the newest models refuse a forced tool with a `400`. The answer is the text of the first text block (thinking blocks may come before it); no text block is `retryable=True`. `name` is checked as for every provider but not sent. `complete` with `tools` never sends `tool_choice`: the model decides (`auto`).
 
 ### MiniMax
 
@@ -239,7 +239,7 @@ The core's `fake()` already builds a dataclass return value from a mapping.
 - **Token limit.** OpenAI: `max_completion_tokens` (its current models refuse `max_tokens`); with `base_url` set, `max_tokens`, which compatible servers still expect. Anthropic: `max_tokens`.
 - **Temperature.** Sent only when the call or the setting gives one. For Anthropic it goes in the request body (`extra_body`), because the typed `create()` of current SDKs has no such parameter.
 - **`stop_reason`.** OpenAI: the choice's `finish_reason` as it is. Anthropic: `end_turn`, `stop_sequence` and `tool_use` give `stop`, `max_tokens` gives `length`, any other value passes through. A refusal (OpenAI's `message.refusal`, Anthropic's `stop_reason` `refusal`) is an error whatever the reason.
-- **A structured answer that is not there.** Anthropic without the forced tool call, OpenAI with text that is not JSON, and any answer that does not fit the schema (extra properties included) are `retryable=True`. A cut answer (`length`) is not.
+- **A structured answer that is not there.** Anthropic without a text block, OpenAI or Anthropic with text that is not JSON, and any answer that does not fit the schema (extra properties included) are `retryable=True`. A cut answer (`length`) is not.
 - **Statuses.** Retryable: 429, every 5xx, 408, 409 and 425. Not retryable: every other status.
 - **Shared code.** `errors.py` builds the errors, `common.py` holds `BaseConfig`, the checks above, the feature check, the log record and the metrics, and `media.py` reads and checks image and audio files, so `openai.py`, `anthropic.py` and `minimax.py` only talk to their API.
 - **Tests** mock the SDKs' HTTP package (`httpx2`) with `MockTransport`; the tests every provider must pass are written once and run for every provider (`tests/test_providers.py`). A shared test that needs a feature runs only for the providers that have it, and a provider without it has a test that its call fails as described under [Features](#features).

@@ -72,26 +72,97 @@ def test_anthropic_the_text_blocks_are_joined(tmp_path: Path) -> None:
     assert make(tmp_path, payload).complete("x").text == "One. Two."
 
 
-def test_anthropic_structured_forces_one_tool_with_the_schema(tmp_path: Path) -> None:
+def test_anthropic_structured_sends_output_config_format_and_forces_no_tool(
+    tmp_path: Path,
+) -> None:
     seen: list[httpx.Request] = []
-    payload = body("anthropic_tool_use.json")
-    payload["content"][1]["name"] = "ticket"
-    payload["content"][1]["input"] = {"label": "billing"}
+    payload = body("anthropic_structured.json")
+    payload["content"][1]["text"] = '{"label": "billing"}'
     answer = make(tmp_path, payload, seen).structured("Classify.", SCHEMA, name="ticket")
     assert (answer.data, answer.text) == ({"label": "billing"}, '{"label": "billing"}')
     sent = json.loads(seen[0].content)
-    assert sent["tools"] == [
-        {"name": "ticket", "description": "Give the answer.", "input_schema": SCHEMA}
-    ]
-    assert sent["tool_choice"] == {"type": "tool", "name": "ticket"}
+    # Claude Sonnet 5.5 and later refuse a forced tool: "tool_choice: type "tool" and "any"
+    # are not supported for this model."
+    assert sent.get("tool_choice", {}).get("type") not in ("tool", "any")
+    assert "tools" not in sent
+    assert sent["output_config"]["format"] == {
+        "type": "json_schema",
+        "schema": {**SCHEMA, "additionalProperties": False},
+    }
+    assert "anthropic-beta" not in seen[0].headers  # generally available: no beta header
     assert "temperature" not in sent
+    assert SCHEMA == {
+        "type": "object",
+        "properties": {"label": {"type": "string", "enum": ["bug", "billing"]}},
+        "required": ["label"],
+    }  # the caller's schema is not changed
 
 
-def test_anthropic_a_tool_call_with_another_name_is_not_the_answer(tmp_path: Path) -> None:
-    payload = body("anthropic_tool_use.json")  # its tool is called `result`
-    with pytest.raises(DriverError, match="no 'ticket' tool call") as error:
-        make(tmp_path, payload).structured("x", SCHEMA, name="ticket")
+def test_anthropic_structured_closes_every_object_and_keeps_optional_properties(
+    tmp_path: Path,
+) -> None:
+    seen: list[httpx.Request] = []
+    schema = {
+        "type": "object",
+        "properties": {
+            "items": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"name": {"type": "string"}, "note": {"type": "string"}},
+                    "required": ["name"],
+                },
+            },
+        },
+        "required": [],
+    }
+    payload = body("anthropic_structured.json")
+    payload["content"][1]["text"] = '{"items": [{"name": "a"}]}'
+    answer = make(tmp_path, payload, seen).structured("List.", schema)
+    assert answer.data == {"items": [{"name": "a"}]}
+    sent = json.loads(seen[0].content)["output_config"]["format"]["schema"]
+    item = sent["properties"]["items"]["items"]
+    assert sent["additionalProperties"] is False and sent["required"] == []
+    assert item["additionalProperties"] is False and item["required"] == ["name"]
+
+
+def test_anthropic_structured_reads_the_first_text_block_after_thinking(tmp_path: Path) -> None:
+    payload = body("anthropic_structured.json")  # a thinking block comes first
+    payload["content"].append({"type": "text", "text": "not part of the answer"})
+    answer = make(tmp_path, payload).structured(
+        "x",
+        SCHEMA
+        | {
+            "properties": {"label": {"type": "string"}, "score": {"type": "number"}},
+            "required": ["label"],
+        },
+    )
+    assert answer.data == {"label": "bug", "score": 0.9}
+
+
+def test_anthropic_a_structured_answer_with_no_text_can_be_retried(tmp_path: Path) -> None:
+    payload = body("anthropic_structured.json")
+    payload["content"] = payload["content"][:1]  # thinking only
+    with pytest.raises(DriverError, match="no text") as error:
+        make(tmp_path, payload).structured("x", SCHEMA)
     assert error.value.retryable is True
+
+
+def test_anthropic_complete_with_tools_never_forces_a_tool(tmp_path: Path) -> None:
+    seen: list[httpx.Request] = []
+    tool = {
+        "name": "weather",
+        "description": "The weather.",
+        "parameters": {
+            "type": "object",
+            "properties": {"city": {"type": "string"}},
+            "required": ["city"],
+        },
+    }
+    make(tmp_path, body("anthropic_message.json"), seen).complete("x", tools=[tool])
+    sent = json.loads(seen[0].content)
+    assert [t["name"] for t in sent["tools"]] == ["weather"]
+    assert sent.get("tool_choice", {"type": "auto"}) == {"type": "auto"}
 
 
 @pytest.mark.parametrize(

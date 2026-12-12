@@ -96,6 +96,24 @@ def _strict(node: dict[str, Any]) -> None:
         _strict(node["items"])
 
 
+def closed(schema: dict[str, Any]) -> dict[str, Any]:
+    """A copy for Anthropic's JSON outputs: every object gets `additionalProperties: false`,
+    which Anthropic requires; `required` stays as given, so optional properties stay
+    optional. The input is not changed."""
+    result = copy.deepcopy(schema)
+    _close(result)
+    return result
+
+
+def _close(node: dict[str, Any]) -> None:
+    if node.get("type") == "object":
+        for sub in node.get("properties", {}).values():
+            _close(sub)
+        node["additionalProperties"] = False
+    elif node.get("type") == "array" and isinstance(node.get("items"), dict):
+        _close(node["items"])
+
+
 def validate(value: Any, schema: dict[str, Any]) -> list[str]:
     """The errors of `value` against `schema`, each with its place: `$.labels[2]: expected
     string`. Empty when it fits. An object may hold only the schema's properties."""

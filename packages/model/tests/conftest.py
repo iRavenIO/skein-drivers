@@ -4,7 +4,6 @@ transport, builds the response bodies of its API, and reads a request in neutral
 
 from __future__ import annotations
 
-import copy
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -210,7 +209,7 @@ class AnthropicProvider(Provider):
     name = "anthropic"
     model_class = AnthropicModel
     reported_model = "claude-test-2026-01-01"
-    garbage_message = "no 'result' tool call"
+    garbage_message = "not JSON"
 
     def sdk_client(self, http: Any) -> Any:
         return anthropic.Anthropic(api_key=KEY, max_retries=0, http_client=http)
@@ -222,8 +221,8 @@ class AnthropicProvider(Provider):
         return body
 
     def answer(self, value: dict[str, Any], tokens: tuple[int, int] = (30, 9)) -> dict[str, Any]:
-        body = load("anthropic_tool_use.json")
-        body["content"][1]["input"] = copy.deepcopy(value)
+        body = load("anthropic_structured.json")
+        body["content"][1]["text"] = json.dumps(value)
         body["usage"].update(input_tokens=tokens[0], output_tokens=tokens[1])
         return body
 
@@ -234,8 +233,8 @@ class AnthropicProvider(Provider):
         return load("anthropic_refusal.json")
 
     def cut_answer(self) -> dict[str, Any]:
-        body = load("anthropic_tool_use.json")
-        body["content"][1]["input"] = {}
+        body = load("anthropic_structured.json")
+        body["content"][1]["text"] = '{"label": "b'
         body["stop_reason"] = "max_tokens"
         return body
 
