@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-This repository holds the first real drivers of [Skein](https://github.com/iRavenIO/Skein): `files`, `model` (OpenAI, then Anthropic) and `search`. It is built: version 0.1.0 of `skein-drivers-files`, `skein-drivers-model` and `skein-drivers-search` (see [CHANGELOG.md](CHANGELOG.md) and `tasks/STATUS.md`). The next work is in `../Steps`.
+This repository holds the first real drivers of [Skein](https://github.com/iRavenIO/Skein): `files`, `model` (OpenAI, Anthropic, MiniMax), `speech` (OpenAI, MiniMax) and `search`. It is built: version 0.1.0 of `skein-drivers-files` and `skein-drivers-search`, and version 0.2.0 of `skein-drivers-model` (OpenAI, Anthropic and MiniMax: images, tools, embeddings, and the `speech` driver; see [CHANGELOG.md](CHANGELOG.md), [docs/providers.md](docs/providers.md) and `tasks/STATUS.md`). What comes next is not planned: stop and ask before starting it.
 
 ## Where this fits
 
@@ -9,7 +9,7 @@ Across repositories (order of work, shared rules, prerequisites): see [../AGENTS
 ## Start here
 
 1. Check that `../Core/tasks/STATUS.md` is fully ticked. If not, finish the core first.
-2. Read `README.md`, `CONTRIBUTING.md`, then `docs/layout.md`, `docs/files.md`, `docs/model.md`, `docs/search.md`. Then, in the core, `docs/04-feature-language.md`, `docs/08-drivers.md`, `docs/10-security.md`, `docs/17-settings-and-services.md`, `docs/18-interface-and-packages.md`, `docs/19-large-sources.md` and `docs/20-language-0.2.1.md`. The docs are the specification.
+2. Read `README.md`, `CONTRIBUTING.md`, then `docs/layout.md`, `docs/files.md`, `docs/providers.md`, `docs/model.md`, `docs/speech.md`, `docs/search.md`. Then, in the core, `docs/04-feature-language.md`, `docs/08-drivers.md`, `docs/10-security.md`, `docs/17-settings-and-services.md`, `docs/18-interface-and-packages.md`, `docs/19-large-sources.md` and `docs/20-language-0.2.1.md`. The docs are the specification.
 3. Read `tasks/README.md`. Follow its rules exactly.
 4. Open `tasks/STATUS.md`, take the first unchecked task, do it.
 5. Repeat until every task is checked.

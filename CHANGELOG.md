@@ -1,10 +1,10 @@
 # Changelog
 
-Every package has its own version; this repository tags them as `files-v0.1.0`, `model-v0.1.0` and `search-v0.1.0`. All three are built for the core's version 0.2.1 (interface 0).
+Every package has its own version; this repository tags them as `files-v0.1.0`, `model-v0.1.0`, `model-v0.2.0` and `search-v0.1.0`. All are built for the core's version 0.2.1 (interface 0); `skein-drivers-model` 0.2.0 needs the core's `Driver.features` (core commit `ae71127`, after 0.2.1).
 
-## Unreleased
+## 0.2.0
 
-### skein-drivers-model
+### skein-drivers-model 0.2.0
 
 - Features: `Model.features` and `Speech.features` list the optional features; each implementation lists the ones its provider offers, and a call that needs a missing one fails before any request (core: `Driver.features`, lint rule `L027`).
 - Images as input: `images` (paths of image files) on `complete` and `structured`, for OpenAI, Anthropic and MiniMax. Type from the bytes, the providers' limits checked before any request.

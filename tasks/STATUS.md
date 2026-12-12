@@ -70,4 +70,4 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 ## Stage 11 · Finish
 
-- [ ] T11.1 · Version 0.2.0
+- [x] T11.1 · Version 0.2.0
