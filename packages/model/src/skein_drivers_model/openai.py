@@ -16,7 +16,7 @@ from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
 from skein_drivers_model.common import BaseConfig, ProviderModel, ProviderSpeech, SpeechConfig
-from skein_drivers_model.contract import Completion, ToolCall
+from skein_drivers_model.contract import Completion, Embeddings, ToolCall
 from skein_drivers_model.media import OPENAI_AUDIO, OPENAI_IMAGES, Image, ImageLimits, load_audio
 from skein_drivers_model.schema import strict
 from skein_drivers_model.speech import Transcript
@@ -24,6 +24,7 @@ from skein_drivers_model.speech import Transcript
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Transcription models OpenAI lists as deprecated: they take `language`, not `languages`
 # (docs/providers.md · OpenAI · Speech to text).
+MAX_EMBED_TEXTS = 2048  # docs/providers.md · OpenAI · Embeddings
 SINGULAR_LANGUAGE = frozenset(
     {"whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe-diarize"}
 )
@@ -216,13 +217,18 @@ class OpenAIModel(ChatCompletionsModel):
     """Chat models of OpenAI, or of any server that speaks its Chat Completions API."""
 
     provider = "openai"
-    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature", "tools"})
+    features: ClassVar[frozenset[str]] = frozenset(
+        {"structured", "images", "temperature", "tools", "embeddings"}
+    )
 
     class Config(BaseConfig):
         base_url: str = setting(
             "", doc="Another endpoint (a proxy, a compatible server). Empty: the SDK default."
         )
         organization: str = setting("", doc="The OpenAI organization. Empty: none.")
+        embedding_model: str = setting(
+            "", doc="The model of embed, for example text-embedding-3-small. Empty: no embed."
+        )
 
     config: Config  # the core sets it before a capability runs
 
@@ -236,6 +242,43 @@ class OpenAIModel(ChatCompletionsModel):
             timeout=config.timeout_s,
             max_retries=0,
         )
+
+    def embed(self, texts: list[str]) -> Embeddings:
+        model = self.config.embedding_model
+        if not model:
+            raise DriverError(
+                "openai: set embedding_model in the binding's settings to embed", retryable=False
+            )
+        self._check_texts(texts, MAX_EMBED_TEXTS)
+        started = time.monotonic()
+        client = self._client()
+        response = sdk_call(
+            self.provider,
+            model,
+            self._secrets(),
+            lambda: client.embeddings.create(model=model, input=list(texts)),
+        )
+        ordered = sorted(response.data, key=lambda item: item.index)
+        tokens = int(getattr(response.usage, "prompt_tokens", 0) or 0)
+        answer = Embeddings(
+            vectors=[list(item.embedding) for item in ordered],
+            model=str(response.model or model),
+            input_tokens=tokens,
+        )
+        if self.log is not None:
+            self.log.info(
+                "model call",
+                provider=self.provider,
+                model=answer.model,
+                capability="embed",
+                texts=len(texts),
+                input_tokens=tokens,
+                duration_ms=round((time.monotonic() - started) * 1000),
+            )
+        if self.metrics is not None:
+            self.metrics.add("model_calls", 1)
+            self.metrics.add("model_input_tokens", tokens)
+        return answer
 
 
 def _messages(

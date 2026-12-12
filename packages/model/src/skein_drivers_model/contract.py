@@ -29,12 +29,23 @@ class Completion:
     calls: list[ToolCall] = field(default_factory=list)  # the tools the model called
 
 
+@dataclass(frozen=True)
+class Embeddings:
+    """The vectors of `embed`, one per text, in order."""
+
+    vectors: list[list[float]]
+    model: str
+    input_tokens: int
+
+
 class Model(Driver):
     """Ask a chat model."""
 
     # The optional features this contract knows (docs/model.md · Features). A fake has them
     # all; each implementation lists the ones its provider offers.
-    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature", "tools"})
+    features: ClassVar[frozenset[str]] = frozenset(
+        {"structured", "images", "temperature", "tools", "embeddings"}
+    )
 
     @capability(idempotent=True)
     def complete(
@@ -63,4 +74,9 @@ class Model(Driver):
         images: list[str] | None = None,
     ) -> Completion:
         """Answer a prompt with JSON that matches a schema. `images`: paths of image files."""
+        raise NotImplementedError
+
+    @capability(idempotent=True)
+    def embed(self, texts: list[str]) -> Embeddings:
+        """One vector per text, in order. Only some providers offer it (feature `embeddings`)."""
         raise NotImplementedError

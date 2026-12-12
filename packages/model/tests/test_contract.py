@@ -54,7 +54,11 @@ def project(tmp_path: Path) -> Path:
 
 def test_the_capabilities_are_idempotent_and_not_read_only() -> None:
     flags = {c.name: (c.read_only, c.idempotent) for c in Model.contract().capabilities}
-    assert flags == {"complete": (False, True), "structured": (False, True)}
+    assert flags == {
+        "complete": (False, True),
+        "structured": (False, True),
+        "embed": (False, True),
+    }
 
 
 def test_a_step_that_declares_only_model_is_safe(project: Path) -> None:

@@ -22,9 +22,16 @@ Answer a prompt with JSON that matches a schema. `images`: paths of image files.
 - Flags: idempotent
 - A step that uses it is safe: yes
 
+### `embed(texts: 'list[str]') -> 'Embeddings'`
+
+One vector per text, in order. Only some providers offer it (feature `embeddings`).
+
+- Flags: idempotent
+- A step that uses it is safe: yes
+
 ## Implementations
 
-Features this contract knows: `images`, `structured`, `temperature`, `tools`
+Features this contract knows: `embeddings`, `images`, `structured`, `temperature`, `tools`
 
 None in this package.
 
@@ -44,6 +51,10 @@ answers:
     $sequence:
       - {text: '{"label": "bug"}', data: {label: bug}, model: fake, input_tokens: 10, output_tokens: 3, stop_reason: stop}
       - {text: '{"label": "billing"}', data: {label: billing}, model: fake, input_tokens: 12, output_tokens: 3, stop_reason: stop}
+  embed:
+    vectors: [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]]
+    model: fake
+    input_tokens: 4
 ```
 
 ## Notes

@@ -17,7 +17,7 @@ from skein_drivers_model.anthropic import AnthropicModel
 from skein_drivers_model.minimax import MiniMaxModel
 from skein_drivers_model.openai import OpenAIModel
 
-ALL = frozenset({"structured", "images", "temperature", "tools"})
+ALL = frozenset({"structured", "images", "temperature", "tools", "embeddings"})
 
 
 def test_the_contract_knows_the_features_of_the_docs() -> None:
@@ -28,7 +28,7 @@ def test_the_contract_knows_the_features_of_the_docs() -> None:
     ("implementation", "features"),
     [
         (OpenAIModel, ALL),
-        (AnthropicModel, ALL),
+        (AnthropicModel, ALL - {"embeddings"}),
         (MiniMaxModel, frozenset({"structured", "images", "tools"})),
     ],
 )

@@ -12,7 +12,7 @@ from skein import Settings, setting
 from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
-from skein_drivers_model.contract import Completion, Model, ToolCall
+from skein_drivers_model.contract import Completion, Embeddings, Model, ToolCall
 from skein_drivers_model.media import Image, ImageLimits, load_images
 from skein_drivers_model.schema import check_schema, require_object, validate
 from skein_drivers_model.speech import Speech, Transcript
@@ -51,10 +51,27 @@ class ProviderModel(Model):
     def _secrets(self) -> list[str]:
         return [self.config.api_key]
 
-    def _require(self, feature: str, what: str) -> None:
+    def _require(self, feature: str, what: str, verb: str = "take") -> None:
         """Fail before any request when the provider does not offer `feature`."""
         if feature not in self.features:
-            raise DriverError(f"{self.provider} does not take {what}", retryable=False)
+            raise DriverError(f"{self.provider} does not {verb} {what}", retryable=False)
+
+    def embed(self, texts: list[str]) -> Embeddings:
+        """For a provider without embeddings: fail before any request."""
+        self._require("embeddings", "embeddings", "offer")
+        raise NotImplementedError  # a provider with the feature overrides `embed`
+
+    def _check_texts(self, texts: list[str], limit: int) -> None:
+        """The texts of `embed`: at least one, at most `limit`, none empty."""
+        if not texts:
+            raise DriverError(f"{self.provider}: embed needs at least one text", retryable=False)
+        if len(texts) > limit:
+            raise DriverError(
+                f"{self.provider}: {len(texts)} texts; at most {limit} per call", retryable=False
+            )
+        for number, text in enumerate(texts, 1):
+            if not isinstance(text, str) or not text:
+                raise DriverError(f"{self.provider}: text {number} is empty", retryable=False)
 
     def _images(self, paths: list[str] | None, limits: ImageLimits) -> list[Image]:
         """The checked images of a call (docs/model.md · Images); none without paths."""
