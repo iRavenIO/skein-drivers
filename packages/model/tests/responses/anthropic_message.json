@@ -1,0 +1,10 @@
+{
+  "id": "msg_test_1",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-test-2026-01-01",
+  "content": [{"type": "text", "text": "Hello there."}],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 12, "output_tokens": 4}
+}

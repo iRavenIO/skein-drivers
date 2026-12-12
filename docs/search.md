@@ -57,7 +57,7 @@ No dependency beyond the core. BM25 over words, built for corpora of up to a few
 | `passages.jsonl` | one passage per line: `source`, `start`, `stop`, `text` |
 | `terms.json` | the document frequency of every term, the number of passages, the mean passage length, the settings used |
 
-and returns the path of that folder. Words are found with the regular expression `\w+` on the lower-case text; nothing else is removed (no stop words, no stemming), so the result does not depend on a language.
+and returns the path of that folder. A step that passes the index on as a `File` output through the core's result cache must return **both** files: the cache keeps files, not folders, and a hit brings the files back side by side. Words are found with the regular expression `\w+` on the lower-case text; nothing else is removed (no stop words, no stemming), so the result does not depend on a language.
 
 ### Query
 
@@ -89,6 +89,15 @@ The settings in use are written in `terms.json`; `query` on an index built with 
 
 - `self.log.debug` per call: `op`, the number of documents and passages for `build`; `k` and the number of results for `query`. The text of a query and of the documents is never logged.
 - Metrics: `search_passages_indexed`, `search_queries`.
+
+### Details of the implementation
+
+- Paragraphs are packed in order, also across a heading; the heading added in front is the one in force where the passage starts. `passage_chars` limits the passage's own text, not the added heading line.
+- A heading is a line that is one to six `#`, a space or tab, and text. A cut inside a long paragraph is at the last `.`, `!` or `?` followed by a space or tab, or at the last line break; at the limit when there is none, which can fall inside a word.
+- The stored and returned `text` of a passage is the passage with its added heading; `start` and `stop` give the own text in the document.
+- Every distinct word of a query counts once. IDF is `ln(1 + (N - df + 0.5) / (df + 0.5))`.
+- Relative paths are relative to the project root. `build` returns the index path in the form of `out_dir`. It writes into a temporary folder and moves it to `out_dir/search`, so there is never a half-written index there.
+- The same list of documents gives byte for byte the same index. Memory grows with the number of distinct terms, not with the size of the documents.
 
 ## Later
 

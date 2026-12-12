@@ -24,6 +24,8 @@ Drivers/
     │   │   ├── __init__.py     # Files, LocalFiles, RowWriter, batched, __version__
     │   │   ├── contract.py
     │   │   ├── formats.py      # format detection, readers and writers per format
+    │   │   ├── clone.py        # a copy-on-write clone of a file
+    │   │   ├── indexing.py     # one-read indexing: records, offsets, snapshot, hash
     │   │   └── local.py        # LocalFiles(Files)
     │   ├── fixtures/files.yaml
     │   └── tests/
@@ -35,6 +37,7 @@ Drivers/
     │   │   ├── contract.py
     │   │   ├── schema.py       # check_schema, strict, validate
     │   │   ├── errors.py       # status code -> DriverError, shared by providers
+    │   │   ├── common.py       # BaseConfig and ProviderModel: what the providers share
     │   │   ├── openai.py       # OpenAIModel(Model)
     │   │   └── anthropic.py    # AnthropicModel(Model)
     │   ├── fixtures/model.yaml
@@ -77,7 +80,7 @@ CI checks out both repositories side by side (`actions/checkout` with `repositor
 - Python 3.11 or newer, typed, `mypy --strict` on `packages/*/src`, not strict on tests.
 - A package imports `skein` and its own dependencies only. **A driver package never imports another driver package**, and a driver never calls another driver.
 - A provider SDK is imported only inside its module (`openai.py`, `anthropic.py`), so the contract works without it.
-- Tests never use the network. HTTP is mocked with `httpx.MockTransport` passed to the SDK client. Tests that talk to a real provider are marked `live`, are deselected by default (`-m "not live"` in `pytest` options) and run only when the key's variable is set.
+- Tests never use the network. HTTP is mocked with `httpx2.MockTransport` (the HTTP package the OpenAI and Anthropic SDKs import) passed to the SDK client. Tests that talk to a real provider are marked `live`, are deselected by default (`-m "not live"` in `pytest` options) and run only when the key's variable is set.
 - Every implementation passes the core's `contract_suite` for its contract, and so does a fake of it.
 - Lock against public PyPI only: `UV_INDEX_URL=https://pypi.org/simple uv lock`.
 

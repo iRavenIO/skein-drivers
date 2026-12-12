@@ -163,7 +163,7 @@ One read of the file, from start to end, that does three things at once:
    - json, yaml: always write a JSONL copy, one item per line (`json.dumps(item, ensure_ascii=False)`), and index that copy.
 3. **Writes the offsets file** `<name>.idx` into `out_dir`: little-endian `uint64`, the byte offset where each record starts in the snapshot (or the original), then one more: the end offset. A csv/tsv file's header line is not a record; its column names go into `header`.
 
-Returns `{"source", "index", "count", "format", "size", "mtime_ns", "sha256", "header", "snapshot"}`; `source` and `index` are paths relative to the run root when inside `out_dir`; `sha256` is of the original, computed during the same read; `size` and `mtime_ns` are of `source`.
+Returns `{"source", "index", "count", "format", "size", "mtime_ns", "sha256", "header", "snapshot"}`; `source` and `index` are `out_dir/<name>` in the form `out_dir` was given (see the details below); `sha256` is of the original, computed during the same read; `size` and `mtime_ns` are of `source`.
 
 | Situation | Result |
 |---|---|
@@ -174,6 +174,14 @@ Returns `{"source", "index", "count", "format", "size", "mtime_ns", "sha256", "h
 | the same file indexed twice into the same `out_dir` | the same result (idempotent): existing files are replaced atomically |
 
 Memory stays flat: the offsets are written as they are found, never kept in a list.
+
+Details of the implementation:
+
+- csv, tsv, jsonl: a blank line is not a record. A copy leaves it out; a clone is replaced by a copy at the first blank line; with `snapshot = false` the blank line stays in the original and `slice` skips it. A text file keeps every line.
+- The line formats must be UTF-8 (the offsets are bytes, and the core reads `Rows` as UTF-8): another `encoding` setting is a `DriverError`. JSON and YAML follow `encoding` and are written as UTF-8 JSONL.
+- `source` and `index` come back in the form of the arguments: a relative `out_dir` gives relative paths (to the `root` setting), an absolute one absolute paths. A step passes `ctx.workdir` to get paths that the core's reader can open. With `snapshot = false` `source` is `path` as given.
+- A csv or tsv snapshot keeps the header line; the first offset is where the first record starts. The core's own `skein.rows.index` leaves the header out of its copy. Both readers use only the offsets, so each reads the other's `Rows`.
+- Line numbers in errors are physical lines of the original.
 
 ### `slice`
 

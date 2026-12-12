@@ -1,0 +1,65 @@
+# Driver `model`
+
+Ask a chat model.
+
+Package `skein-drivers-model` · interface 0
+
+## Capabilities
+
+### `complete(prompt: 'str', system: 'str' = '', history: 'list[dict[str, str]] | None' = None, max_tokens: 'int' = 0, temperature: 'float | None' = None) -> 'Completion'`
+
+Answer a prompt in text.
+
+- Flags: idempotent
+- A step that uses it is safe: yes
+
+### `structured(prompt: 'str', schema: 'dict[str, Any]', system: 'str' = '', name: 'str' = 'result', max_tokens: 'int' = 0) -> 'Completion'`
+
+Answer a prompt with JSON that matches a schema.
+
+- Flags: idempotent
+- A step that uses it is safe: yes
+
+## Implementations
+
+None in this package.
+
+## Example fake script
+
+```yaml
+# A fake script for the Model contract: scripted answers, no I/O.
+answers:
+  complete:
+    text: "Hello from the fake."
+    data: null
+    model: fake
+    input_tokens: 10
+    output_tokens: 5
+    stop_reason: stop
+  structured:
+    $sequence:
+      - {text: '{"label": "bug"}', data: {label: bug}, model: fake, input_tokens: 10, output_tokens: 3, stop_reason: stop}
+      - {text: '{"label": "billing"}', data: {label: billing}, model: fake, input_tokens: 12, output_tokens: 3, stop_reason: stop}
+```
+
+## Notes
+
+## How to use
+
+```toml
+# skein.toml
+[drivers.model]
+use = "skein_drivers_model.openai:OpenAIModel"     # or skein_drivers_model.anthropic:AnthropicModel
+```
+
+```yaml
+# config/drivers/model.yaml
+model: "<the model name>"
+max_tokens: 1024
+```
+
+```console
+export SKEIN_DRIVERS__MODEL__API_KEY=...     # the key is a secret: only from the environment
+```
+
+Schemas, errors, log and metrics: [docs/model.md](../docs/model.md).

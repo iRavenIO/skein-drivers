@@ -41,7 +41,7 @@ def main(argv: list[str]) -> int:
         ("LocalExample", f"Local{camel}"),
         ("Example", camel),
         ("driver-example", f"driver-{name}"),
-        ("example.yaml", f"{name}.yaml"),
+        ("example.yaml", f"{camel.lower()}.yaml"),
         ("example_calls", f"{name}_calls"),
         ("example =", f"{name} ="),
         ("local_example", f"local_{name}"),
@@ -53,7 +53,8 @@ def main(argv: list[str]) -> int:
                 text = text.replace(old, new)
             path.write_text(text, encoding="utf-8")
     (target / "src" / "skein_drivers_example").rename(target / "src" / f"skein_drivers_{name}")
-    (target / "fixtures" / "example.yaml").rename(target / "fixtures" / f"{name}.yaml")
+    # the fixture is named after the contract class in lower case (core docs/18, L023)
+    (target / "fixtures" / "example.yaml").rename(target / "fixtures" / f"{camel.lower()}.yaml")
     (target / "tests" / "test_example.py").rename(target / "tests" / f"test_{name}.py")
     print(f"created {target.relative_to(ROOT)}; next: CONTRIBUTING.md, step 3")
     return 0

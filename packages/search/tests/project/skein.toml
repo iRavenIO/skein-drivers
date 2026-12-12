@@ -1,0 +1,8 @@
+[skein]
+features = "features/"
+
+[use]
+steps = ["steps/"]
+
+[drivers.search]
+use = "skein_drivers_search.local:LocalSearch"

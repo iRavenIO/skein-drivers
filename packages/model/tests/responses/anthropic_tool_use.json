@@ -1,0 +1,13 @@
+{
+  "id": "msg_test_2",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-test-2026-01-01",
+  "content": [
+    {"type": "text", "text": "Here is the answer."},
+    {"type": "tool_use", "id": "toolu_test_1", "name": "result", "input": {"label": "bug", "score": 0.9}}
+  ],
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 30, "output_tokens": 9}
+}

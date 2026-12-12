@@ -1,0 +1,58 @@
+[project]
+name = "skein-drivers-workspace"
+version = "0.0.0"
+description = "The uv workspace of the Skein driver packages. Not a package, never published."
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff", "mypy", "types-PyYAML", "skein-drivers-files", "skein-drivers-model[openai,anthropic]", "skein-drivers-search"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+skein = { path = "../Core", editable = true }
+skein-drivers-files = { workspace = true }
+skein-drivers-model = { workspace = true }
+skein-drivers-search = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["skein_drivers_files", "skein_drivers_model", "skein_drivers_search", "skein_drivers_example"]
+
+[tool.mypy]
+python_version = "3.11"
+explicit_package_bases = true
+mypy_path = ["packages/files/src", "packages/model/src", "packages/search/src", "templates/driver/src"]
+
+[[tool.mypy.overrides]]
+module = ["ijson", "ijson.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = [
+  "skein_drivers_example", "skein_drivers_example.*",
+  "skein_drivers_files", "skein_drivers_files.*",
+  "skein_drivers_model", "skein_drivers_model.*",
+  "skein_drivers_search", "skein_drivers_search.*",
+]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "templates", "tests"]
+addopts = "-m 'not live and not slow' --import-mode=importlib"
+pythonpath = ["templates/driver/src"]
+markers = [
+  "live: talks to a real provider; needs a key in the environment",
+  "slow: takes minutes; run by hand with -m slow",
+]
