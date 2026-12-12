@@ -15,7 +15,7 @@ from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
 from skein_drivers_model.common import BaseConfig, ProviderModel
-from skein_drivers_model.contract import Completion
+from skein_drivers_model.contract import Completion, ToolCall
 from skein_drivers_model.media import ANTHROPIC_IMAGES, Image
 
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -27,7 +27,7 @@ class AnthropicModel(ProviderModel):
     """Claude models through Anthropic's Messages API."""
 
     provider = "anthropic"
-    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature"})
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature", "tools"})
 
     class Config(BaseConfig):
         """The settings of every provider; Anthropic has no `base_url` or `organization`."""
@@ -49,15 +49,30 @@ class AnthropicModel(ProviderModel):
         max_tokens: int = 0,
         temperature: float | None = None,
         images: list[str] | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> Completion:
+        offered = self._tools(tools)
         loaded = self._images(images, ANTHROPIC_IMAGES)
         arguments = self._arguments(prompt, system, history, max_tokens, temperature, loaded)
+        if offered:
+            arguments["tools"] = [
+                {
+                    "name": t["name"],
+                    "description": t["description"],
+                    "input_schema": t["parameters"],
+                }
+                for t in offered
+            ]
         started = time.monotonic()
         response = self._request(arguments)
         model = str(response.model or self.config.model)
         stop = _stop(response)
         if stop == "refusal":
             raise errors.refused(self.provider, model, _text(response), self._secrets())
+        calls: list[ToolCall] = []
+        if offered:
+            raw = [(b.name, b.input) for b in response.content if b.type == "tool_use"]
+            calls = self._tool_calls(raw, offered, model)
         completion = Completion(
             text=_text(response),
             data=None,
@@ -65,6 +80,7 @@ class AnthropicModel(ProviderModel):
             input_tokens=int(getattr(response.usage, "input_tokens", 0) or 0),
             output_tokens=int(getattr(response.usage, "output_tokens", 0) or 0),
             stop_reason=stop,
+            calls=calls,
         )
         self._record("complete", started, completion, prompt, system, len(loaded))
         return completion

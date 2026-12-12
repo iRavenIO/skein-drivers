@@ -12,12 +12,12 @@ from skein.sdk.driver import DriverError
 from skein.sdk.fakes import fake
 from skein.testing import driver_for_test
 
-from skein_drivers_model import Model
+from skein_drivers_model import Model, ToolCall
 from skein_drivers_model.anthropic import AnthropicModel
 from skein_drivers_model.minimax import MiniMaxModel
 from skein_drivers_model.openai import OpenAIModel
 
-ALL = frozenset({"structured", "images", "temperature"})
+ALL = frozenset({"structured", "images", "temperature", "tools"})
 
 
 def test_the_contract_knows_the_features_of_the_docs() -> None:
@@ -29,7 +29,7 @@ def test_the_contract_knows_the_features_of_the_docs() -> None:
     [
         (OpenAIModel, ALL),
         (AnthropicModel, ALL),
-        (MiniMaxModel, frozenset({"structured", "images"})),
+        (MiniMaxModel, frozenset({"structured", "images", "tools"})),
     ],
 )
 def test_each_implementation_offers_what_the_docs_say(
@@ -57,12 +57,17 @@ def test_a_missing_feature_fails_before_any_request(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("implementation", [Model, OpenAIModel, AnthropicModel, MiniMaxModel])
-@pytest.mark.parametrize("capability", ["complete", "structured"])
-def test_images_is_the_last_parameter_and_optional(
-    implementation: type[Model], capability: str
+@pytest.mark.parametrize(
+    ("capability", "last"), [("complete", ["images", "tools"]), ("structured", ["images"])]
+)
+def test_the_new_parameters_come_last_and_are_optional(
+    implementation: type[Model], capability: str, last: list[str]
 ) -> None:
-    last = list(inspect.signature(getattr(implementation, capability)).parameters.values())[-1]
-    assert (last.name, last.default) == ("images", None)
+    """New inputs are optional parameters at the end (T8.2 images, T10.1 tools), so every call
+    of 0.1.0 still works."""
+    parameters = list(inspect.signature(getattr(implementation, capability)).parameters.values())
+    tail = parameters[-len(last) :]
+    assert [(p.name, p.default) for p in tail] == [(name, None) for name in last]
 
 
 def test_a_fake_takes_images(tmp_path: Path) -> None:
@@ -81,3 +86,20 @@ def test_a_fake_takes_images(tmp_path: Path) -> None:
     )
     assert model.complete("What is this?", images=["cat.png"]).text == "a cat"
     assert model.calls[-1][1]["images"] == ["cat.png"]
+
+
+def test_a_fake_answers_tool_calls_and_old_scripts_still_build() -> None:
+    answer = {
+        "text": "",
+        "data": None,
+        "model": "fake",
+        "input_tokens": 1,
+        "output_tokens": 1,
+        "stop_reason": "stop",
+    }
+    calls = [{"name": "weather", "arguments": {"city": "Paris"}}]
+    model: Any = fake(
+        Model, answers={"complete": {"$sequence": [{**answer, "calls": calls}, answer]}}
+    )
+    assert model.complete("x", tools=[]).calls == [ToolCall("weather", {"city": "Paris"})]
+    assert model.complete("x").calls == []  # a mapping without calls, as in 0.1.0 scripts

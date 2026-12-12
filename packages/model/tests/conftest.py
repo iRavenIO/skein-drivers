@@ -109,6 +109,15 @@ class Provider:
         """The parts of the new user turn in order: an image as its data URL, a text as it is."""
         raise NotImplementedError
 
+    def tool_calls(self, *calls: tuple[str, Any], text: str = "") -> dict[str, Any]:
+        """An answer that calls tools: (name, arguments) pairs; arguments as a dict, or as raw
+        text where the provider sends JSON text."""
+        raise NotImplementedError
+
+    def sent_tools(self, request: httpx.Request) -> list[tuple[str, str, Any]]:
+        """The tools a request offered: (name, description, parameters)."""
+        raise NotImplementedError
+
 
 class OpenAIProvider(Provider):
     name = "openai"
@@ -170,6 +179,32 @@ class OpenAIProvider(Provider):
             return [content]
         return [p["image_url"]["url"] if p["type"] == "image_url" else p["text"] for p in content]
 
+    def tool_calls(self, *calls: tuple[str, Any], text: str = "") -> dict[str, Any]:
+        body = self.text(text)
+        choice = body["choices"][0]
+        choice["finish_reason"] = "tool_calls"
+        choice["message"]["content"] = text or None
+        choice["message"]["tool_calls"] = [
+            {
+                "id": f"call_{n}",
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "arguments": arguments if isinstance(arguments, str) else json.dumps(arguments),
+                },
+            }
+            for n, (name, arguments) in enumerate(calls)
+        ]
+        return body
+
+    def sent_tools(self, request: httpx.Request) -> list[tuple[str, str, Any]]:
+        tools = json.loads(request.content).get("tools", [])
+        assert all(tool["type"] == "function" for tool in tools)
+        return [
+            (t["function"]["name"], t["function"]["description"], t["function"]["parameters"])
+            for t in tools
+        ]
+
 
 class AnthropicProvider(Provider):
     name = "anthropic"
@@ -223,6 +258,19 @@ class AnthropicProvider(Provider):
             sent.get("temperature"),
             _key(request),
         )
+
+    def tool_calls(self, *calls: tuple[str, Any], text: str = "") -> dict[str, Any]:
+        body = self.text(text)
+        body["content"] = ([{"type": "text", "text": text}] if text else []) + [
+            {"type": "tool_use", "id": f"toolu_{n}", "name": name, "input": arguments}
+            for n, (name, arguments) in enumerate(calls)
+        ]
+        body["stop_reason"] = "tool_use"
+        return body
+
+    def sent_tools(self, request: httpx.Request) -> list[tuple[str, str, Any]]:
+        tools = json.loads(request.content).get("tools", [])
+        return [(t["name"], t["description"], t["input_schema"]) for t in tools]
 
     def last_turn(self, request: httpx.Request) -> list[str]:
         content = json.loads(request.content)["messages"][-1]["content"]

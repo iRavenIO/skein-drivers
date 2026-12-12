@@ -16,7 +16,7 @@ from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
 from skein_drivers_model.common import BaseConfig, ProviderModel, ProviderSpeech, SpeechConfig
-from skein_drivers_model.contract import Completion
+from skein_drivers_model.contract import Completion, ToolCall
 from skein_drivers_model.media import OPENAI_AUDIO, OPENAI_IMAGES, Image, ImageLimits, load_audio
 from skein_drivers_model.schema import strict
 from skein_drivers_model.speech import Transcript
@@ -66,11 +66,21 @@ class ChatCompletionsModel(ProviderModel):
         max_tokens: int = 0,
         temperature: float | None = None,
         images: list[str] | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> Completion:
+        offered = self._tools(tools)
         loaded = self._images(images, self.image_limits)
         messages = _messages(prompt, system, history, loaded)
         return self._call(
-            "complete", prompt, system, messages, max_tokens, temperature, None, len(loaded)
+            "complete",
+            prompt,
+            system,
+            messages,
+            max_tokens,
+            temperature,
+            None,
+            len(loaded),
+            offered,
         )
 
     def structured(
@@ -107,6 +117,7 @@ class ChatCompletionsModel(ProviderModel):
         temperature: float | None,
         structured: tuple[str, dict[str, Any]] | None,  # the name and the schema
         images: int = 0,
+        tools: list[dict[str, Any]] | None = None,
     ) -> Completion:
         config = self.config
         arguments: dict[str, Any] = {"model": config.model, "messages": messages}
@@ -117,6 +128,8 @@ class ChatCompletionsModel(ProviderModel):
             arguments["temperature"] = chosen
         if structured is not None:
             self._ask_for_answer(arguments, *structured)
+        if tools:
+            arguments["tools"] = [{"type": "function", "function": tool} for tool in tools]
         self._extend(arguments)
         started = time.monotonic()
         response = self._request(arguments)
@@ -129,8 +142,15 @@ class ChatCompletionsModel(ProviderModel):
         stop = self._stop(str(choice.finish_reason or "stop"))
         usage = response.usage
         data = None
+        calls: list[ToolCall] = []
         if structured is None:
             text = message.content or ""
+            if tools:
+                raw = [
+                    (call.function.name, call.function.arguments)
+                    for call in getattr(message, "tool_calls", None) or []
+                ]
+                calls = self._tool_calls(raw, tools, model)
         else:
             found = self._answer_text(message, structured[0])
             if found is None:
@@ -148,6 +168,7 @@ class ChatCompletionsModel(ProviderModel):
             input_tokens=int(getattr(usage, "prompt_tokens", 0) or 0),
             output_tokens=int(getattr(usage, "completion_tokens", 0) or 0),
             stop_reason=stop,
+            calls=calls,
         )
         self._record(capability, started, completion, prompt, system, images)
         return completion
@@ -174,8 +195,9 @@ class ChatCompletionsModel(ProviderModel):
         return str(message.content or "")
 
     def _stop(self, reason: str) -> str:
-        """The stop reason in the contract's words; OpenAI's pass as they are."""
-        return reason
+        """The stop reason in the contract's words: `tool_calls` is `stop`; the others pass
+        as they are."""
+        return "stop" if reason == "tool_calls" else reason
 
     def _check(self, response: Any, model: str) -> None:
         """Raise on an answer that is an error although its status is 200."""
@@ -194,7 +216,7 @@ class OpenAIModel(ChatCompletionsModel):
     """Chat models of OpenAI, or of any server that speaks its Chat Completions API."""
 
     provider = "openai"
-    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature"})
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature", "tools"})
 
     class Config(BaseConfig):
         base_url: str = setting(

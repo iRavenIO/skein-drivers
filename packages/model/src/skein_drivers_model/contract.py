@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from skein import Driver, capability
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """A call of one of the tools offered to `complete`."""
+
+    name: str
+    arguments: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -18,6 +26,7 @@ class Completion:
     input_tokens: int
     output_tokens: int
     stop_reason: str  # "stop", "length", or the provider's own value
+    calls: list[ToolCall] = field(default_factory=list)  # the tools the model called
 
 
 class Model(Driver):
@@ -25,7 +34,7 @@ class Model(Driver):
 
     # The optional features this contract knows (docs/model.md · Features). A fake has them
     # all; each implementation lists the ones its provider offers.
-    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature"})
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "temperature", "tools"})
 
     @capability(idempotent=True)
     def complete(
@@ -36,8 +45,11 @@ class Model(Driver):
         max_tokens: int = 0,
         temperature: float | None = None,
         images: list[str] | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> Completion:
-        """Answer a prompt in text. `images`: paths of image files that go with the prompt."""
+        """Answer a prompt in text. `images`: paths of image files that go with the prompt.
+        `tools`: functions the model may call, `{name, description, parameters}`; the calls it
+        chose are in `calls`."""
         raise NotImplementedError
 
     @capability(idempotent=True)

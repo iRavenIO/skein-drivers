@@ -6,9 +6,11 @@ Package `skein-drivers-model` · interface 0
 
 ## Capabilities
 
-### `complete(prompt: 'str', system: 'str' = '', history: 'list[dict[str, str]] | None' = None, max_tokens: 'int' = 0, temperature: 'float | None' = None, images: 'list[str] | None' = None) -> 'Completion'`
+### `complete(prompt: 'str', system: 'str' = '', history: 'list[dict[str, str]] | None' = None, max_tokens: 'int' = 0, temperature: 'float | None' = None, images: 'list[str] | None' = None, tools: 'list[dict[str, Any]] | None' = None) -> 'Completion'`
 
 Answer a prompt in text. `images`: paths of image files that go with the prompt.
+`tools`: functions the model may call, `{name, description, parameters}`; the calls it
+chose are in `calls`.
 
 - Flags: idempotent
 - A step that uses it is safe: yes
@@ -22,7 +24,7 @@ Answer a prompt with JSON that matches a schema. `images`: paths of image files.
 
 ## Implementations
 
-Features this contract knows: `images`, `structured`, `temperature`
+Features this contract knows: `images`, `structured`, `temperature`, `tools`
 
 None in this package.
 

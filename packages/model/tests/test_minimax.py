@@ -27,7 +27,7 @@ def never(request: httpx.Request) -> httpx.Response:
 
 
 def test_the_features_of_the_docs() -> None:
-    assert MiniMaxModel.features == frozenset({"structured", "images"})
+    assert MiniMaxModel.features == frozenset({"structured", "images", "tools"})
 
 
 def test_a_temperature_fails_before_any_request(minimax: Any, tmp_path: Path) -> None:

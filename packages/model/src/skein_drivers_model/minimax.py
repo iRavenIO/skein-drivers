@@ -30,7 +30,7 @@ class MiniMaxModel(ChatCompletionsModel):
     """MiniMax's chat models (MiniMax-M4 and others) through its OpenAI-compatible endpoint."""
 
     provider = "minimax"
-    features: ClassVar[frozenset[str]] = frozenset({"structured", "images"})
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images", "tools"})
     image_limits: ClassVar[ImageLimits] = MINIMAX_IMAGES
 
     class Config(BaseConfig):
@@ -89,9 +89,6 @@ class MiniMaxModel(ChatCompletionsModel):
             if function is not None and function.name == name:
                 return str(function.arguments or "")
         return None
-
-    def _stop(self, reason: str) -> str:
-        return "stop" if reason == "tool_calls" else reason
 
     def _check(self, response: Any, model: str) -> None:
         """A `base_resp` error or blocked content, although the status is 200."""

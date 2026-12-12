@@ -4,6 +4,7 @@ checks of a structured answer. It imports no provider SDK."""
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any
 
@@ -11,10 +12,12 @@ from skein import Settings, setting
 from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
-from skein_drivers_model.contract import Completion, Model
+from skein_drivers_model.contract import Completion, Model, ToolCall
 from skein_drivers_model.media import Image, ImageLimits, load_images
 from skein_drivers_model.schema import check_schema, require_object, validate
 from skein_drivers_model.speech import Speech, Transcript
+
+_TOOL_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
 class BaseConfig(Settings):
@@ -58,6 +61,71 @@ class ProviderModel(Model):
         if paths:
             self._require("images", "images")
         return load_images(paths, limits, self.provider)
+
+    def _tools(self, tools: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+        """The checked tools of a call (docs/model.md · Tools); none without tools."""
+        if not tools:
+            return []
+        self._require("tools", "tools")
+        names: set[str] = set()
+        checked: list[dict[str, Any]] = []
+        for tool in tools:
+            if not isinstance(tool, dict) or not isinstance(tool.get("name"), str):
+                raise self._bad_tool("a tool is {name, description, parameters}")
+            name = tool["name"]
+            if not _TOOL_NAME.fullmatch(name):
+                raise self._bad_tool(
+                    f"the tool name {name!r} must be 1 to 64 letters, digits, - or _"
+                )
+            if name in names:
+                raise self._bad_tool(f"the tool name {name!r} is given twice")
+            names.add(name)
+            parameters = tool.get("parameters")
+            if not isinstance(parameters, dict):
+                raise self._bad_tool(f"the tool {name!r} has no parameters schema")
+            try:
+                check_schema(parameters)
+                require_object(parameters)
+            except ValueError as error:
+                raise self._bad_tool(f"the tool {name!r}: {error}") from None
+            checked.append(
+                {
+                    "name": name,
+                    "description": str(tool.get("description", "")),
+                    "parameters": parameters,
+                }
+            )
+        return checked
+
+    def _bad_tool(self, message: str) -> DriverError:
+        return DriverError(f"{self.provider}: {message}", retryable=False)
+
+    def _tool_calls(
+        self, raw: list[tuple[str, Any]], tools: list[dict[str, Any]], model: str
+    ) -> list[ToolCall]:
+        """The calls of an answer, each checked against its tool: (name, arguments as JSON text
+        or as an object). A call that cannot be used is `retryable=True`."""
+        offered = {tool["name"]: tool["parameters"] for tool in tools}
+        calls: list[ToolCall] = []
+        for name, arguments in raw:
+            if name not in offered:
+                raise errors.unusable(self.provider, model, f"a tool that was not offered: {name}")
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments or "{}")
+                except json.JSONDecodeError as error:
+                    raise errors.unusable(
+                        self.provider, model, f"the arguments of {name} are not JSON ({error.msg})"
+                    ) from None
+            problems = validate(arguments, offered[name])
+            if problems:
+                raise errors.unusable(
+                    self.provider,
+                    model,
+                    f"the arguments of {name} do not fit: " + "; ".join(problems),
+                )
+            calls.append(ToolCall(name, arguments))
+        return calls
 
     # ---- the answer --------------------------------------------------------------------
 

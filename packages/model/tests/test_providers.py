@@ -15,7 +15,7 @@ import pytest
 from skein.sdk.driver import DriverError
 from skein.testing import driver_for_test
 
-from skein_drivers_model import Completion
+from skein_drivers_model import Completion, ToolCall
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -380,3 +380,105 @@ def test_the_number_of_images_is_logged(provider: Any, tmp_path: Path) -> None:
     model = provider.make(tmp_path, returns(provider.text()))
     model.complete("x", images=_images(tmp_path))
     assert model.log.records[0]["fields"]["images"] == 2
+
+
+# ---- tools (T10.1) ------------------------------------------------------------------------
+
+WEATHER = {
+    "name": "weather",
+    "description": "The weather in a city.",
+    "parameters": {
+        "type": "object",
+        "properties": {"city": {"type": "string"}},
+        "required": ["city"],
+    },
+}
+TIME = {
+    "name": "time",
+    "description": "The time in a city.",
+    "parameters": {"type": "object", "properties": {"city": {"type": "string"}}},
+}
+
+
+def test_tools_are_offered_and_the_calls_come_back(provider: Any, tmp_path: Path) -> None:
+    provider.needs("tools")
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(provider.sent_tools(request))
+        body = provider.tool_calls(("weather", {"city": "Paris"}), ("time", {"city": "Rome"}))
+        return httpx.Response(200, json=body)
+
+    answer = provider.make(tmp_path, handler).complete("Weather in Paris?", tools=[WEATHER, TIME])
+    assert answer.calls == [
+        ToolCall("weather", {"city": "Paris"}),
+        ToolCall("time", {"city": "Rome"}),
+    ]
+    assert answer.stop_reason == "stop" and answer.data is None
+    assert seen == [
+        [
+            ("weather", "The weather in a city.", WEATHER["parameters"]),
+            ("time", "The time in a city.", TIME["parameters"]),
+        ]
+    ]
+
+
+def test_without_tools_there_are_no_calls(provider: Any, tmp_path: Path) -> None:
+    seen: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(provider.sent_tools(request))
+        return httpx.Response(200, json=provider.text())
+
+    answer = provider.make(tmp_path, handler).complete("hi")
+    assert answer.calls == [] and seen == [[]]
+
+
+def test_a_text_answer_to_tools_has_no_calls(provider: Any, tmp_path: Path) -> None:
+    provider.needs("tools")
+    model = provider.make(tmp_path, returns(provider.text("It is sunny.")))
+    answer = model.complete("Weather?", tools=[WEATHER])
+    assert (answer.text, answer.calls) == ("It is sunny.", [])
+
+
+def test_bad_tools_fail_before_any_request(provider: Any, tmp_path: Path) -> None:
+    provider.needs("tools")
+
+    def never(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("no request expected")
+
+    model = provider.make(tmp_path, never)
+    bad = [
+        [WEATHER, WEATHER],
+        [{**WEATHER, "name": "has space"}],
+        [{**WEATHER, "parameters": {"type": "string"}}],
+        [{**WEATHER, "parameters": {"type": "object", "properties": {"a": {"pattern": "x"}}}}],
+        [{"name": "weather"}],
+    ]
+    for tools in bad:
+        with pytest.raises(DriverError, match="tool") as error:
+            model.complete("x", tools=tools)
+        assert error.value.retryable is False, tools
+
+
+def test_a_call_that_does_not_fit_can_be_retried(provider: Any, tmp_path: Path) -> None:
+    provider.needs("tools")
+    cases = [
+        (provider.tool_calls(("weather", {"town": "Paris"})), r"\$\.city: required"),
+        (provider.tool_calls(("news", {"city": "Paris"})), "a tool that was not offered: news"),
+    ]
+    for body, message in cases:
+        model = provider.make(tmp_path, returns(body))
+        with pytest.raises(DriverError, match=message) as error:
+            model.complete("x", tools=[WEATHER])
+        assert error.value.retryable is True
+
+
+def test_arguments_that_are_not_json_can_be_retried(provider: Any, tmp_path: Path) -> None:
+    provider.needs("tools")
+    if provider.name == "anthropic":
+        pytest.skip("Anthropic sends the arguments as an object, never as text")
+    model = provider.make(tmp_path, returns(provider.tool_calls(("weather", "{city: Paris"))))
+    with pytest.raises(DriverError, match="not JSON") as error:
+        model.complete("x", tools=[WEATHER])
+    assert error.value.retryable is True
