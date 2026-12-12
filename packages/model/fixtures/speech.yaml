@@ -1,3 +1,4 @@
 # A fake script for the Speech contract: scripted answers, no I/O.
 answers:
   transcribe: {text: "Hello, I cannot log in.", language: en, duration_s: 3.2, model: fake}
+  speak: {path: speech.mp3, bytes: 1024, format: mp3, model: fake}

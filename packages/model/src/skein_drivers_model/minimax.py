@@ -20,10 +20,13 @@ from skein_drivers_model import errors
 from skein_drivers_model.common import BaseConfig, ProviderSpeech, SpeechConfig
 from skein_drivers_model.media import MINIMAX_AUDIO, MINIMAX_IMAGES, ImageLimits, load_audio
 from skein_drivers_model.openai import ChatCompletionsModel
-from skein_drivers_model.speech import Transcript
+from skein_drivers_model.speech import Spoken, Transcript
 
 # `base_resp.status_code` values a later try can fix: unknown, timeout, rate limit, internal.
 RETRYABLE_CODES = frozenset({1000, 1001, 1002, 1013})
+# Text to speech (docs/providers.md · MiniMax · Text to speech): "less than 10,000 characters"
+MAX_SPEAK_CHARACTERS = 9_999
+SPEAK_FORMATS = frozenset({"mp3", "pcm", "flac", "wav", "pcmu_raw", "pcmu_wav", "opus"})
 
 
 class MiniMaxModel(ChatCompletionsModel):
@@ -127,11 +130,15 @@ class MiniMaxSpeech(ProviderSpeech):
     """Speech to text with MiniMax's ASR (`asr-1.0`), over plain HTTPS."""
 
     provider = "minimax"
-    features: ClassVar[frozenset[str]] = frozenset({"transcribe"})
+    features: ClassVar[frozenset[str]] = frozenset({"transcribe", "speak"})
 
     class Config(SpeechConfig):
         model: str = setting("asr-1.0", doc="The transcription model; asr-1.0 is the only one.")
         base_url: str = setting("https://api.minimax.io", doc="MiniMax's API endpoint.")
+        speak_model: str = setting(
+            "", doc="The model of speak, for example speech-2.8-hd. Empty: no speak."
+        )
+        voice: str = setting("", doc="The voice id of speak when the call gives none.")
 
     config: Config  # the core sets it before a capability runs
 
@@ -166,13 +173,51 @@ class MiniMaxSpeech(ProviderSpeech):
         self._record(started, transcript, len(file.data))
         return transcript
 
+    def speak(self, text: str, target: str, voice: str = "", format: str = "mp3") -> Spoken:
+        model, chosen = self._speak_checks(
+            text, target, voice, format, MAX_SPEAK_CHARACTERS, SPEAK_FORMATS
+        )
+        config = self.config
+        started = time.monotonic()
+        body = self._post(
+            f"{config.base_url.rstrip('/')}/v1/t2a_v2",
+            {"Authorization": f"Bearer {config.api_key}"},
+            json={
+                "model": model,
+                "text": text,
+                "stream": False,
+                "output_format": "hex",
+                "voice_setting": {"voice_id": chosen},
+                "audio_setting": {"format": format},
+            },
+        )
+        _check_base(body, model, self._secrets())
+        data = body.get("data") if isinstance(body, dict) else None
+        audio = data.get("audio") if isinstance(data, dict) else None
+        try:
+            sound = bytes.fromhex(audio) if isinstance(audio, str) and audio else b""
+        except ValueError:
+            sound = b""
+        if not sound:
+            raise errors.unusable(self.provider, model, "the answer has no audio")
+        self._write(target, sound)
+        spoken = Spoken(path=target, bytes=len(sound), format=format, model=model)
+        self._record_speak(started, spoken, len(text))
+        return spoken
+
     def _post(
-        self, url: str, headers: dict[str, str], data: dict[str, str], files: dict[str, Any]
+        self,
+        url: str,
+        headers: dict[str, str],
+        data: dict[str, str] | None = None,
+        files: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
     ) -> Any:
-        model, secrets = self.config.model, self._secrets()
+        model = str(((json or {}).get("model")) or self.config.model)
+        secrets = self._secrets()
         try:
             with self._http() as client:
-                response = client.post(url, headers=headers, data=data, files=files)
+                response = client.post(url, headers=headers, data=data, files=files, json=json)
         except httpx2.TimeoutException:
             raise errors.timeout(self.provider, model) from None
         except httpx2.TransportError as error:
@@ -197,3 +242,14 @@ def _message(response: httpx2.Response) -> str:
     if isinstance(error, dict) and error.get("message"):
         return str(error["message"])
     return response.text
+
+
+def _check_base(body: Any, model: str, secrets: list[str]) -> None:
+    """A `base_resp` error in an answer whose status is 200."""
+    base = body.get("base_resp") if isinstance(body, dict) else None
+    code = int(base.get("status_code") or 0) if isinstance(base, dict) else 0
+    if code:
+        message = errors.clean(str(base.get("status_msg") or ""), secrets)  # type: ignore[union-attr]
+        raise DriverError(
+            f"minimax {model}: status {code}: {message}", retryable=code in RETRYABLE_CODES
+        )

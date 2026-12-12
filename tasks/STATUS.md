@@ -65,7 +65,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 
 - [x] T10.1 · Tool calling
 - [x] T10.2 · Embeddings
-- [ ] T10.3 · Text to speech
+- [x] T10.3 · Text to speech
 - [ ] T10.4 · Live tests, docs
 
 ## Stage 11 · Finish

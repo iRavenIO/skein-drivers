@@ -16,9 +16,9 @@ TestFakeSpeech = contract_suite(Speech, lambda: fake(Speech, from_yaml=FIXTURE))
 
 
 def test_the_contract_of_the_docs() -> None:
-    assert Speech.features == frozenset({"transcribe", "prompt"})
+    assert Speech.features == frozenset({"transcribe", "prompt", "speak"})
     definition = Speech.contract()
-    [transcribe] = definition.capabilities
+    transcribe = next(c for c in definition.capabilities if c.name == "transcribe")
     assert transcribe.name == "transcribe"
     assert transcribe.idempotent and not transcribe.read_only
 

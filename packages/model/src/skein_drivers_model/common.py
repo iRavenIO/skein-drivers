@@ -4,8 +4,11 @@ checks of a structured answer. It imports no provider SDK."""
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
+from collections.abc import Collection
+from pathlib import Path
 from typing import Any
 
 from skein import Settings, setting
@@ -15,7 +18,7 @@ from skein_drivers_model import errors
 from skein_drivers_model.contract import Completion, Embeddings, Model, ToolCall
 from skein_drivers_model.media import Image, ImageLimits, load_images
 from skein_drivers_model.schema import check_schema, require_object, validate
-from skein_drivers_model.speech import Speech, Transcript
+from skein_drivers_model.speech import Speech, Spoken, Transcript
 
 _TOOL_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
@@ -240,3 +243,68 @@ class ProviderSpeech(Speech):
         if self.metrics is not None:
             self.metrics.add("speech_calls", 1)
             self.metrics.add("speech_audio_seconds", transcript.duration_s)
+
+    # ---- text to speech (docs/speech.md · Text to speech) -------------------------------
+
+    def _speak_checks(
+        self,
+        text: str,
+        target: str,
+        voice: str,
+        format: str,
+        limit: int,
+        formats: Collection[str],
+        voices: Collection[str] = (),
+    ) -> tuple[str, str]:
+        """The model and the voice of a `speak` call, after every check before a request."""
+        model = str(getattr(self.config, "speak_model", "") or "")
+        if not model:
+            raise self._bad("set speak_model in the binding's settings to speak")
+        chosen = voice or str(getattr(self.config, "voice", "") or "")
+        if not chosen:
+            raise self._bad("speak needs a voice: give one, or set voice in the settings")
+        if voices and chosen not in voices:
+            raise self._bad(
+                f"the voice {chosen}: {self.provider} takes {', '.join(sorted(voices))}"
+            )
+        if format not in formats:
+            raise self._bad(
+                f"the format {format}: {self.provider} takes {', '.join(sorted(formats))}"
+            )
+        if not text:
+            raise self._bad("speak was given no text")
+        if len(text) > limit:
+            raise self._bad(
+                f"the text is {len(text)} characters; {self.provider} takes at most {limit}"
+            )
+        if not Path(target).parent.is_dir():
+            raise self._bad(f"the folder of {target} does not exist")
+        return model, chosen
+
+    def _bad(self, message: str) -> DriverError:
+        return DriverError(f"{self.provider}: {message}", retryable=False)
+
+    def _write(self, target: str, data: bytes) -> None:
+        """Write `target` by atomic replacement: a failed write leaves the old file."""
+        path = Path(target)
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.part")
+        try:
+            temporary.write_bytes(data)
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def _record_speak(self, started: float, spoken: Spoken, characters: int) -> None:
+        if self.log is not None:
+            self.log.info(
+                "speech call",
+                provider=self.provider,
+                model=spoken.model,
+                capability="speak",
+                characters=characters,
+                bytes=spoken.bytes,
+                duration_ms=round((time.monotonic() - started) * 1000),
+            )
+        if self.metrics is not None:
+            self.metrics.add("speech_calls", 1)
+            self.metrics.add("speech_characters", characters)

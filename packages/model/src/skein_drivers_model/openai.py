@@ -19,12 +19,32 @@ from skein_drivers_model.common import BaseConfig, ProviderModel, ProviderSpeech
 from skein_drivers_model.contract import Completion, Embeddings, ToolCall
 from skein_drivers_model.media import OPENAI_AUDIO, OPENAI_IMAGES, Image, ImageLimits, load_audio
 from skein_drivers_model.schema import strict
-from skein_drivers_model.speech import Transcript
+from skein_drivers_model.speech import Spoken, Transcript
 
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 # Transcription models OpenAI lists as deprecated: they take `language`, not `languages`
 # (docs/providers.md · OpenAI · Speech to text).
 MAX_EMBED_TEXTS = 2048  # docs/providers.md · OpenAI · Embeddings
+# Text to speech (docs/providers.md · OpenAI · Text to speech; the endpoint shuts down 2027-01-06)
+MAX_SPEAK_CHARACTERS = 4096
+SPEAK_FORMATS = frozenset({"mp3", "opus", "aac", "flac", "wav", "pcm"})
+VOICES = frozenset(
+    {
+        "alloy",
+        "ash",
+        "ballad",
+        "coral",
+        "echo",
+        "fable",
+        "nova",
+        "onyx",
+        "sage",
+        "shimmer",
+        "verse",
+        "marin",
+        "cedar",
+    }
+)
 SINGULAR_LANGUAGE = frozenset(
     {"whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe-diarize"}
 )
@@ -313,11 +333,15 @@ class OpenAISpeech(ProviderSpeech):
     """Speech to text with OpenAI's transcription models (`gpt-transcribe` and others)."""
 
     provider = "openai"
-    features: ClassVar[frozenset[str]] = frozenset({"transcribe", "prompt"})
+    features: ClassVar[frozenset[str]] = frozenset({"transcribe", "prompt", "speak"})
 
     class Config(SpeechConfig):
         base_url: str = setting("", doc="Another endpoint. Empty: the SDK default.")
         organization: str = setting("", doc="The OpenAI organization. Empty: none.")
+        speak_model: str = setting(
+            "", doc="The model of speak, for example gpt-4o-mini-tts. Empty: no speak."
+        )
+        voice: str = setting("", doc="The voice of speak when the call gives none.")
 
     config: Config  # the core sets it before a capability runs
 
@@ -370,3 +394,23 @@ class OpenAISpeech(ProviderSpeech):
         )
         self._record(started, transcript, len(file.data))
         return transcript
+
+    def speak(self, text: str, target: str, voice: str = "", format: str = "mp3") -> Spoken:
+        model, chosen = self._speak_checks(
+            text, target, voice, format, MAX_SPEAK_CHARACTERS, SPEAK_FORMATS, VOICES
+        )
+        started = time.monotonic()
+        client = self._client()
+        response = sdk_call(
+            self.provider,
+            model,
+            self._secrets(),
+            lambda: client.audio.speech.create(
+                model=model, input=text, voice=chosen, response_format=format
+            ),
+        )
+        data = bytes(response.content)
+        self._write(target, data)
+        spoken = Spoken(path=target, bytes=len(data), format=format, model=model)
+        self._record_speak(started, spoken, len(text))
+        return spoken

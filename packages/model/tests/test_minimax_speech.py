@@ -50,7 +50,7 @@ def error_body(status: int, message: str) -> dict[str, Any]:
 
 
 def test_the_features_and_settings_of_the_docs() -> None:
-    assert MiniMaxSpeech.features == frozenset({"transcribe"})
+    assert MiniMaxSpeech.features == frozenset({"transcribe", "speak"})
     defs = {d.name: d for d in MiniMaxSpeech.settings()}
     assert defs["model"].default == "asr-1.0" and not defs["model"].required
     assert defs["base_url"].default == "https://api.minimax.io"

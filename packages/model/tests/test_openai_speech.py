@@ -59,7 +59,7 @@ def answer(body: dict[str, Any]) -> Handler:
 
 
 def test_the_features_of_the_docs() -> None:
-    assert OpenAISpeech.features == frozenset({"transcribe", "prompt"})
+    assert OpenAISpeech.features == frozenset({"transcribe", "prompt", "speak"})
 
 
 def test_a_transcription_with_a_hint_and_a_prompt(tmp_path: Path) -> None:
