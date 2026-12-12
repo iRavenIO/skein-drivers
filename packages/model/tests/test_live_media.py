@@ -1,4 +1,5 @@
-"""Live calls with images and audio to the real APIs (T8.8). Deselected by default; run with
+"""Live calls with images and audio to the real APIs (T8.8), and MiniMax's structured answer
+(T9.2). Deselected by default; run with
 `-m live`. Each test is skipped unless the variables of its binding are set:
 
 | Test | Variables |
@@ -66,3 +67,14 @@ def test_live_a_transcription(tmp_path: Path, cls: type, prefix: str, needed: li
     speech = binding(tmp_path, cls, prefix, "SPEECH", needed)
     result = speech.transcribe(str(MEDIA / "silence.wav"), language="en")
     assert isinstance(result.text, str) and result.model
+
+
+def test_live_a_structured_answer_on_minimax(tmp_path: Path) -> None:
+    model = binding(tmp_path, MiniMaxModel, "MINIMAX", "MODEL", ["API_KEY", "MODEL"])
+    schema = {
+        "type": "object",
+        "properties": {"label": {"type": "string", "enum": ["bug", "billing"]}},
+        "required": ["label"],
+    }
+    answer = model.structured("Classify: my invoice shows the wrong amount.", schema)
+    assert answer.data["label"] in ("bug", "billing")

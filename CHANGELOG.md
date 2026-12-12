@@ -8,7 +8,7 @@ Every package has its own version; this repository tags them as `files-v0.1.0`, 
 
 - Features: `Model.features` and `Speech.features` list the optional features; each implementation lists the ones its provider offers, and a call that needs a missing one fails before any request (core: `Driver.features`, lint rule `L027`).
 - Images as input: `images` (paths of image files) on `complete` and `structured`, for OpenAI, Anthropic and MiniMax. Type from the bytes, the providers' limits checked before any request.
-- `MiniMaxModel`: MiniMax's chat models through its OpenAI-compatible endpoint (text and images; no temperature).
+- `MiniMaxModel`: MiniMax's chat models through its OpenAI-compatible endpoint: text, structured answers (one tool call) and images; no temperature.
 - The `speech` driver: `Speech.transcribe` with `OpenAISpeech` and `MiniMaxSpeech`.
 - New extra `minimax`.
 

@@ -59,7 +59,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 ## Stage 9 · MiniMax: structured answers
 
 - [x] T9.1 · `structured` on MiniMax
-- [ ] T9.2 · A live test, docs
+- [x] T9.2 · A live test, docs
 
 ## Stage 10 · Tool calling, embeddings, text to speech
 
