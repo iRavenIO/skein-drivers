@@ -15,7 +15,7 @@ package = false
 members = ["packages/*"]
 
 [tool.uv.sources]
-skein = { path = "../Core", editable = true }
+skein = { git = "https://github.com/iRavenIO/Skein", branch = "main" }
 skein-drivers-files = { workspace = true }
 skein-drivers-model = { workspace = true }
 skein-drivers-search = { workspace = true }

@@ -1,4 +1,4 @@
-"""uv.lock must point at public PyPI only."""
+"""uv.lock must point at public PyPI only, or at the public iRavenIO repositories."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Any
 LOCK = Path(__file__).resolve().parents[1] / "uv.lock"
 PUBLIC_INDEX = "https://pypi.org/simple"
 PUBLIC_FILES = "https://files.pythonhosted.org/"
+PUBLIC_GIT = "https://github.com/iRavenIO/"
 
 
 def _packages() -> list[dict[str, Any]]:
@@ -21,6 +22,8 @@ def test_every_registry_is_public_pypi() -> None:
         source = package["source"]
         if "registry" in source:
             assert source["registry"] == PUBLIC_INDEX, package["name"]
+        elif "git" in source:
+            assert source["git"].startswith(PUBLIC_GIT), package["name"]
         else:
             assert set(source) <= {"editable", "virtual", "directory"}, package["name"]
 
