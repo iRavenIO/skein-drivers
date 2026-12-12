@@ -1,0 +1,46 @@
+{
+  "id": "066b366b8e8beeafd3b8b49f89e00648",
+  "choices": [
+    {
+      "finish_reason": "tool_calls",
+      "index": 0,
+      "message": {
+        "content": "",
+        "reasoning_content": "I should call the function result.",
+        "role": "assistant",
+        "name": "MiniMax AI",
+        "audio_content": "",
+        "tool_calls": [
+          {
+            "id": "call_function_y7ipauye40nx_1",
+            "type": "function",
+            "function": {
+              "name": "result",
+              "arguments": "{\"label\": \"bug\"}"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "created": 1780220779,
+  "model": "MiniMax-M4",
+  "object": "chat.completion",
+  "usage": {
+    "total_tokens": 39,
+    "total_characters": 0,
+    "prompt_tokens": 30,
+    "completion_tokens": 9,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "input_sensitive": false,
+  "output_sensitive": false,
+  "input_sensitive_type": 0,
+  "output_sensitive_type": 0,
+  "base_resp": {
+    "status_code": 0,
+    "status_msg": ""
+  }
+}

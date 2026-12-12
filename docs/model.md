@@ -74,7 +74,7 @@ Not every provider offers everything. Each implementation says what it offers in
 
 | Feature | Meaning | OpenAI | Anthropic | MiniMax |
 |---|---|---|---|---|
-| `structured` | `structured` answers | yes | yes | yes (Stage 9) |
+| `structured` | `structured` answers | yes | yes | yes (one tool call) |
 | `images` | `images` on `complete` and `structured` | yes | yes | yes |
 | `temperature` | a `temperature` other than `None` | yes | yes | no: fixed at 1 |
 
@@ -159,7 +159,7 @@ MiniMax's OpenAI-compatible Chat Completions endpoint, through the OpenAI SDK (M
 - The token limit goes as `max_completion_tokens`, and `reasoning_split: true` goes in the body, so the thinking stays out of `content` on every model.
 - `content` is the answer; `reasoning_content` is dropped (not logged, not returned).
 - A body with `base_resp.status_code` other than 0 is an error even with HTTP 200: `1000`, `1001`, `1002` and `1013` are `retryable=True`, every other code `retryable=False`. `input_sensitive` or `output_sensitive` with an empty answer is a refusal (`retryable=False`).
-- `structured` (Stage 9): MiniMax has no `response_format` and no forced tool choice. The driver offers one function tool named `name` with `parameters = schema`, and the system prompt says to answer by calling it. The arguments of that call are the answer, checked like every other answer; no call, or arguments that are not JSON or do not fit, is `retryable=True`.
+- `structured`: MiniMax has no `response_format` and no forced tool choice. The driver offers one function tool named `name` with `parameters = schema`, and the system prompt gets the sentence "Answer only by calling the function <name>." (a system message of its own when the call gives none). MiniMax's `finish_reason` `tool_calls` is `stop`. The arguments of that call are the answer, checked like every other answer; no call, or arguments that are not JSON or do not fit, is `retryable=True`.
 
 There is no default model for any provider: model names change, and a run should say which one it used. A missing `model` is plan problem `C003`.
 

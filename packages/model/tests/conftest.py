@@ -257,6 +257,23 @@ class MiniMaxProvider(OpenAIProvider):
     def refusal(self) -> dict[str, Any]:
         return load("minimax_blocked.json")
 
+    garbage_message = "no 'result' tool call"
+
+    def answer(self, value: dict[str, Any], tokens: tuple[int, int] = (30, 9)) -> dict[str, Any]:
+        body = load("minimax_tool_call.json")
+        body["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = json.dumps(value)
+        body["usage"].update(prompt_tokens=tokens[0], completion_tokens=tokens[1])
+        return body
+
+    def garbage(self) -> dict[str, Any]:
+        return self.text("I would say it is a bug.")
+
+    def cut_answer(self) -> dict[str, Any]:
+        body = load("minimax_tool_call.json")
+        body["choices"][0]["finish_reason"] = "length"
+        body["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = '{"label": "bu'
+        return body
+
     def error(self, status: int, message: str = "Something went wrong.") -> httpx.Response:
         body = load("minimax_error.json")
         body["error"]["message"] = message

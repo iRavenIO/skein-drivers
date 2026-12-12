@@ -26,7 +26,11 @@ def test_the_contract_knows_the_features_of_the_docs() -> None:
 
 @pytest.mark.parametrize(
     ("implementation", "features"),
-    [(OpenAIModel, ALL), (AnthropicModel, ALL), (MiniMaxModel, frozenset({"images"}))],
+    [
+        (OpenAIModel, ALL),
+        (AnthropicModel, ALL),
+        (MiniMaxModel, frozenset({"structured", "images"})),
+    ],
 )
 def test_each_implementation_offers_what_the_docs_say(
     implementation: type[Model], features: frozenset[str]

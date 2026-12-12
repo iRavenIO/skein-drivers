@@ -30,7 +30,7 @@ class MiniMaxModel(ChatCompletionsModel):
     """MiniMax's chat models (MiniMax-M4 and others) through its OpenAI-compatible endpoint."""
 
     provider = "minimax"
-    features: ClassVar[frozenset[str]] = frozenset({"images"})
+    features: ClassVar[frozenset[str]] = frozenset({"structured", "images"})
     image_limits: ClassVar[ImageLimits] = MINIMAX_IMAGES
 
     class Config(BaseConfig):
@@ -65,6 +65,33 @@ class MiniMaxModel(ChatCompletionsModel):
         if self.config.reasoning_effort:
             arguments["reasoning_effort"] = self.config.reasoning_effort
         arguments["extra_body"] = body
+
+    def _ask_for_answer(self, arguments: dict[str, Any], name: str, schema: dict[str, Any]) -> None:
+        """MiniMax has no `response_format` and no forced tool choice: offer one function named
+        `name` and tell the model to answer by calling it."""
+        arguments["tools"] = [
+            {
+                "type": "function",
+                "function": {"name": name, "description": "Give the answer.", "parameters": schema},
+            }
+        ]
+        rule = f"Answer only by calling the function {name}."
+        messages = arguments["messages"]
+        if messages and messages[0]["role"] == "system":
+            messages[0] = {"role": "system", "content": f"{messages[0]['content']}\n\n{rule}"}
+        else:
+            messages.insert(0, {"role": "system", "content": rule})
+
+    def _answer_text(self, message: Any, name: str) -> str | None:
+        """The arguments of the first call to `name`, as JSON text."""
+        for call in getattr(message, "tool_calls", None) or []:
+            function = getattr(call, "function", None)
+            if function is not None and function.name == name:
+                return str(function.arguments or "")
+        return None
+
+    def _stop(self, reason: str) -> str:
+        return "stop" if reason == "tool_calls" else reason
 
     def _check(self, response: Any, model: str) -> None:
         """A `base_resp` error or blocked content, although the status is 200."""

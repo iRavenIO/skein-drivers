@@ -89,14 +89,10 @@ class ChatCompletionsModel(ProviderModel):
                 f"{self.provider}: the name {name!r} must be 1 to 64 letters, digits, - or _",
                 retryable=False,
             )
-        format = {
-            "type": "json_schema",
-            "json_schema": {"name": name, "schema": strict(schema), "strict": True},
-        }
         loaded = self._images(images, self.image_limits)
         messages = _messages(prompt, system, None, loaded)
         return self._call(
-            "structured", prompt, system, messages, max_tokens, None, (format, schema), len(loaded)
+            "structured", prompt, system, messages, max_tokens, None, (name, schema), len(loaded)
         )
 
     # ---- the request -------------------------------------------------------------------
@@ -109,7 +105,7 @@ class ChatCompletionsModel(ProviderModel):
         messages: list[dict[str, Any]],
         max_tokens: int,
         temperature: float | None,
-        structured: tuple[dict[str, Any], dict[str, Any]] | None,
+        structured: tuple[str, dict[str, Any]] | None,  # the name and the schema
         images: int = 0,
     ) -> Completion:
         config = self.config
@@ -120,7 +116,7 @@ class ChatCompletionsModel(ProviderModel):
             self._require("temperature", "a temperature")
             arguments["temperature"] = chosen
         if structured is not None:
-            arguments["response_format"] = structured[0]
+            self._ask_for_answer(arguments, *structured)
         self._extend(arguments)
         started = time.monotonic()
         response = self._request(arguments)
@@ -130,11 +126,20 @@ class ChatCompletionsModel(ProviderModel):
         self._check(response, model)
         if getattr(message, "refusal", None):
             raise errors.refused(self.provider, model, str(message.refusal), self._secrets())
-        text = message.content or ""
-        stop = str(choice.finish_reason or "stop")
+        stop = self._stop(str(choice.finish_reason or "stop"))
         usage = response.usage
         data = None
-        if structured is not None:
+        if structured is None:
+            text = message.content or ""
+        else:
+            found = self._answer_text(message, structured[0])
+            if found is None:
+                if stop == "length":
+                    raise errors.truncated(self.provider, model)
+                raise errors.unusable(
+                    self.provider, model, f"the answer has no {structured[0]!r} tool call"
+                )
+            text = found
             data = self._structured_answer(text, structured[1], model, stop)
         completion = Completion(
             text=text,
@@ -156,6 +161,21 @@ class ChatCompletionsModel(ProviderModel):
 
     def _extend(self, arguments: dict[str, Any]) -> None:
         """Add what the provider needs beyond the Chat Completions arguments."""
+
+    def _ask_for_answer(self, arguments: dict[str, Any], name: str, schema: dict[str, Any]) -> None:
+        """Ask for a structured answer: OpenAI's strict `json_schema` response format."""
+        arguments["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": name, "schema": strict(schema), "strict": True},
+        }
+
+    def _answer_text(self, message: Any, name: str) -> str | None:
+        """The JSON text of a structured answer, or None when there is none."""
+        return str(message.content or "")
+
+    def _stop(self, reason: str) -> str:
+        """The stop reason in the contract's words; OpenAI's pass as they are."""
+        return reason
 
     def _check(self, response: Any, model: str) -> None:
         """Raise on an answer that is an error although its status is 200."""

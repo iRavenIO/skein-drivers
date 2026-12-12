@@ -27,7 +27,7 @@ def never(request: httpx.Request) -> httpx.Response:
 
 
 def test_the_features_of_the_docs() -> None:
-    assert MiniMaxModel.features == frozenset({"images"})
+    assert MiniMaxModel.features == frozenset({"structured", "images"})
 
 
 def test_a_temperature_fails_before_any_request(minimax: Any, tmp_path: Path) -> None:
@@ -38,10 +38,62 @@ def test_a_temperature_fails_before_any_request(minimax: Any, tmp_path: Path) ->
         minimax.make(tmp_path, never, temperature=0.3).complete("x")
 
 
-def test_structured_fails_before_any_request_until_stage_9(minimax: Any, tmp_path: Path) -> None:
-    with pytest.raises(DriverError, match="minimax does not take structured answers") as error:
-        minimax.make(tmp_path, never).structured("x", SCHEMA)
-    assert error.value.retryable is False
+def test_structured_offers_one_tool_and_reads_its_arguments(minimax: Any, tmp_path: Path) -> None:
+    sent: list[dict[str, Any]] = []
+    body = load("minimax_tool_call.json")
+    body["choices"][0]["message"]["tool_calls"][0]["function"]["name"] = "classification"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json=body)
+
+    model = minimax.make(tmp_path, handler)
+    answer = model.structured(
+        "Classify this.", SCHEMA, system="You label tickets.", name="classification"
+    )
+    assert answer.data == {"label": "bug"} and answer.text == '{"label": "bug"}'
+    assert answer.stop_reason == "stop"  # MiniMax's `tool_calls`
+    [request] = sent
+    tool = {"name": "classification", "description": "Give the answer.", "parameters": SCHEMA}
+    assert request["tools"] == [{"type": "function", "function": tool}]
+    assert "tool_choice" not in request and "response_format" not in request
+    system = request["messages"][0]
+    assert system["role"] == "system" and system["content"].startswith("You label tickets.")
+    assert "calling the function classification" in system["content"]
+
+
+def test_structured_without_a_system_prompt_still_asks_for_the_tool(
+    minimax: Any, tmp_path: Path
+) -> None:
+    sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json=minimax.answer({"label": "bug"}))
+
+    minimax.make(tmp_path, handler).structured("Classify this.", SCHEMA)
+    assert sent[0]["messages"][0] == {
+        "role": "system",
+        "content": "Answer only by calling the function result.",
+    }
+
+
+def test_a_call_to_another_tool_cannot_be_used(minimax: Any, tmp_path: Path) -> None:
+    body = load("minimax_tool_call.json")
+    body["choices"][0]["message"]["tool_calls"][0]["function"]["name"] = "other"
+    model = minimax.make(tmp_path, lambda r: httpx.Response(200, json=body))
+    with pytest.raises(DriverError, match="no 'result' tool call") as error:
+        model.structured("x", SCHEMA)
+    assert error.value.retryable is True
+
+
+def test_arguments_that_are_not_json_can_be_retried(minimax: Any, tmp_path: Path) -> None:
+    body = load("minimax_tool_call.json")
+    body["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"] = "{label: bug"
+    model = minimax.make(tmp_path, lambda r: httpx.Response(200, json=body))
+    with pytest.raises(DriverError, match="not JSON") as error:
+        model.structured("x", SCHEMA)
+    assert error.value.retryable is True
 
 
 def test_the_body_it_sends(minimax: Any, tmp_path: Path) -> None:
