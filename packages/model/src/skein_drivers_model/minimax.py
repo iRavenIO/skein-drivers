@@ -1,21 +1,26 @@
 """MiniMax: `MiniMaxModel` on MiniMax's OpenAI-compatible Chat Completions endpoint
-(docs/model.md · Settings · MiniMax).
+(docs/model.md · Settings · MiniMax), and `MiniMaxSpeech` on its speech-to-text API
+(docs/speech.md · Settings · MiniMax).
 
-MiniMax has no Python SDK of its own; its docs call this endpoint with the OpenAI SDK, so this
-module uses it. Install it with `skein-drivers-model[minimax]`."""
+MiniMax has no Python SDK of its own. Its docs call the chat endpoint with the OpenAI SDK, so
+`MiniMaxModel` uses it; speech is plain HTTPS with `httpx2`, the HTTP package the OpenAI SDK
+already installs. Install both with `skein-drivers-model[minimax]`."""
 
 from __future__ import annotations
 
+import time
 from typing import Any, ClassVar
 
+import httpx2
 import openai
 from skein import setting
 from skein.sdk.driver import DriverError
 
 from skein_drivers_model import errors
-from skein_drivers_model.common import BaseConfig
-from skein_drivers_model.media import MINIMAX_IMAGES, ImageLimits
+from skein_drivers_model.common import BaseConfig, ProviderSpeech, SpeechConfig
+from skein_drivers_model.media import MINIMAX_AUDIO, MINIMAX_IMAGES, ImageLimits, load_audio
 from skein_drivers_model.openai import ChatCompletionsModel
+from skein_drivers_model.speech import Transcript
 
 # `base_resp.status_code` values a later try can fix: unknown, timeout, rate limit, internal.
 RETRYABLE_CODES = frozenset({1000, 1001, 1002, 1013})
@@ -92,3 +97,79 @@ def _field(value: Any, name: str) -> Any:
         extra = getattr(value, "model_extra", None) or {}
         found = extra.get(name)
     return found
+
+
+class MiniMaxSpeech(ProviderSpeech):
+    """Speech to text with MiniMax's ASR (`asr-1.0`), over plain HTTPS."""
+
+    provider = "minimax"
+    features: ClassVar[frozenset[str]] = frozenset({"transcribe"})
+
+    class Config(SpeechConfig):
+        model: str = setting("asr-1.0", doc="The transcription model; asr-1.0 is the only one.")
+        base_url: str = setting("https://api.minimax.io", doc="MiniMax's API endpoint.")
+
+    config: Config  # the core sets it before a capability runs
+
+    def _http(self) -> httpx2.Client:
+        """The HTTP client of one request."""
+        return httpx2.Client(timeout=self.config.timeout_s)
+
+    def transcribe(self, audio: str, language: str = "", prompt: str = "") -> Transcript:
+        if prompt:
+            self._require("prompt", "a transcription prompt")
+        file = load_audio(audio, MINIMAX_AUDIO, self.provider)
+        config = self.config
+        headers = {"Authorization": f"Bearer {config.api_key}"}
+        if language:
+            headers["language"] = language
+        started = time.monotonic()
+        body = self._post(
+            f"{config.base_url.rstrip('/')}/v1/speech_to_text",
+            headers,
+            {"model": config.model, "response_format": "json"},
+            {"file": (file.name, file.data)},
+        )
+        text = body.get("text") if isinstance(body, dict) else None
+        if not isinstance(text, str):
+            raise errors.unusable(self.provider, config.model, "the answer has no text")
+        transcript = Transcript(
+            text=text,
+            language=language,  # MiniMax reports no language
+            duration_s=float(body.get("duration") or 0.0),
+            model=config.model,
+        )
+        self._record(started, transcript, len(file.data))
+        return transcript
+
+    def _post(
+        self, url: str, headers: dict[str, str], data: dict[str, str], files: dict[str, Any]
+    ) -> Any:
+        model, secrets = self.config.model, self._secrets()
+        try:
+            with self._http() as client:
+                response = client.post(url, headers=headers, data=data, files=files)
+        except httpx2.TimeoutException:
+            raise errors.timeout(self.provider, model) from None
+        except httpx2.TransportError as error:
+            raise errors.connection(self.provider, model, str(error), secrets) from None
+        if response.status_code >= 400:
+            raise errors.from_status(
+                self.provider, model, response.status_code, _message(response), secrets
+            )
+        try:
+            return response.json()
+        except ValueError:
+            raise errors.unusable(self.provider, model, "the answer is not JSON") from None
+
+
+def _message(response: httpx2.Response) -> str:
+    """The message of MiniMax's error body, or the body as text."""
+    try:
+        body = response.json()
+    except ValueError:
+        return response.text
+    error = body.get("error") if isinstance(body, dict) else None
+    if isinstance(error, dict) and error.get("message"):
+        return str(error["message"])
+    return response.text

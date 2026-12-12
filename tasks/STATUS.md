@@ -53,7 +53,7 @@ Tick a task only when it is done ([README.md](README.md#working-rules)).
 - [x] T8.4 · `MiniMaxModel`: text and images
 - [x] T8.5 · The `Speech` contract and its fake
 - [x] T8.6 · `OpenAISpeech`
-- [ ] T8.7 · `MiniMaxSpeech`
+- [x] T8.7 · `MiniMaxSpeech`
 - [ ] T8.8 · A feature, live tests, docs
 
 ## Stage 9 · MiniMax: structured answers
