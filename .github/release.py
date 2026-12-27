@@ -104,18 +104,32 @@ def same(file: dict[str, Any], name: str, data: bytes) -> bool:
         return contents(name, answer.read()) == contents(name, data)
 
 
+def needs(path: Path) -> set[str]:
+    """The packages of Skein that a package file asks for, without those of an extra."""
+    page = email.message_from_bytes(metadata(members(path.name, path.read_bytes())))
+    lines = [line for line in page.get_all("Requires-Dist") or [] if "extra ==" not in line]
+    names = {re.split(r"[\s;\[<>=!~]", line)[0] for line in lines}
+    return {name for name in names if name.startswith("skein-")}
+
+
 def choose(new: int) -> None:
-    """PyPI lets an account make 4 projects in 24 hours: keep the first ones of order.txt."""
+    """PyPI lets an account make 4 projects in 24 hours: keep the first ones of order.txt. A
+    package waits until those that it needs are there, or are published with it."""
+    there: set[str] = set()
     for name in (ROOT / ".github" / "order.txt").read_text(encoding="utf-8").split():
+        files = list(DIST.glob(f"{name.replace('-', '_')}-*"))
         if released(name):
+            there.add(name)
             continue
-        new -= 1
-        if new < 0:
-            print(f"later: {name}")
-            for path in DIST.glob(f"{name.replace('-', '_')}-*"):
-                path.unlink()
-        else:
+        missing = {n for path in files for n in needs(path) if n not in there and not released(n)}
+        if new > 0 and not missing:
+            new -= 1
+            there.add(name)
             print(f"new: {name}")
+            continue
+        print(f"later: {name}" + (f", it needs {', '.join(sorted(missing))}" if missing else ""))
+        for path in files:
+            path.unlink()
 
 
 def check() -> None:

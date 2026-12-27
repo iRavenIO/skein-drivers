@@ -2,6 +2,13 @@
 
 Every package has its own version. The packages of 0.4.0 and later are built for interface 1 of the core, those before for interface 0. The first public tag of this repository is `0.5.0`. Older versions have no tag here.
 
+## 0.5.3
+
+27 December 2026. No package changed.
+
+- PyPI takes four new projects a day. A tag now publishes first what other packages need: `files`, `model`, `search` and `openapi`. A package waits until what it needs from Skein is on PyPI, so that every published package can be installed.
+- Until a package is on PyPI, install it from this repository: `pip install "skein-drivers-files @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/files"`.
+
 ## 0.5.2
 
 27 December 2026. The first version on PyPI. Every package has a new patch version: its page lists every setting with its default, what each call does, the limits, and the faults that people meet.
