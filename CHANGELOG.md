@@ -2,7 +2,7 @@
 
 Every package has its own version. The packages of 0.4.0 and later are built for interface 1 of the core, those before for interface 0. The first public tag of this repository is `0.5.0`. Older versions have no tag here.
 
-## 0.5.1
+## 0.5.2
 
 27 December 2026. The first version on PyPI. Every package has a new patch version: its page lists every setting with its default, what each call does, the limits, and the faults that people meet.
 

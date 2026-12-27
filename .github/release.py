@@ -1,6 +1,7 @@
 """Build the packages of this repository, and look at PyPI before they are published.
 
     python .github/release.py build <tag>    # into dist/
+    python .github/release.py choose <n>     # keep at most n packages in dist/ that PyPI lacks
     python .github/release.py check          # what PyPI has, after `build`
 
 It needs Python 3.11, and `uv` to build. It uploads nothing.
@@ -103,6 +104,20 @@ def same(file: dict[str, Any], name: str, data: bytes) -> bool:
         return contents(name, answer.read()) == contents(name, data)
 
 
+def choose(new: int) -> None:
+    """PyPI lets an account make 4 projects in 24 hours: keep the first ones of order.txt."""
+    for name in (ROOT / ".github" / "order.txt").read_text(encoding="utf-8").split():
+        if released(name):
+            continue
+        new -= 1
+        if new < 0:
+            print(f"later: {name}")
+            for path in DIST.glob(f"{name.replace('-', '_')}-*"):
+                path.unlink()
+        else:
+            print(f"new: {name}")
+
+
 def check() -> None:
     built: set[str] = set()
     needed: set[str] = set()
@@ -111,6 +126,8 @@ def check() -> None:
         page = email.message_from_bytes(metadata(members(path.name, data)))
         built.add(page["Name"])
         for line in page.get_all("Requires-Dist") or []:
+            if "extra ==" in line:
+                continue
             name = line.split(";")[0].split("[")[0].split(">")[0].split("=")[0].split("<")[0]
             if name.strip().startswith("skein-"):
                 needed.add(name.strip())
@@ -132,6 +149,8 @@ def check() -> None:
 if __name__ == "__main__":
     if sys.argv[1:2] == ["build"] and len(sys.argv) == 3:
         build(sys.argv[2])
+    elif sys.argv[1:2] == ["choose"] and len(sys.argv) == 3:
+        choose(int(sys.argv[2]))
     elif sys.argv[1:] == ["check"]:
         check()
     else:
