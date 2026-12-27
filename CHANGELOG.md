@@ -8,7 +8,7 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 - The drivers that use `skein-drivers-openapi` ask for 0.8.1, because of the token after a redirect.
 - [docs/questions.md](docs/questions.md) answers the questions that people ask.
-- GitHub runs the tests on a push and on a pull request. A tag publishes the packages.
+- A version tag starts the tests on GitHub, and then publishes the packages.
 
 ### skein-drivers-argo-cd 0.1.1
 
