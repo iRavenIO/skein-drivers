@@ -206,3 +206,5 @@ Start with the page of the driver you need, in the column "Docs" of [the package
 ## License
 
 Apache 2.0
+
+The iRaven raven mark was drawn for iRaven. © iRaven. It is not covered by the Apache licence of the code.
