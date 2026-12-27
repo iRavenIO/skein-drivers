@@ -68,6 +68,8 @@ id,status
 
 ## Install
 
+The first release on PyPI is being prepared. Until it is there, write the address behind the name, as in `uv add "skein-drivers-files @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/files"`.
+
 You need Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). Add the package of one driver to your project. It brings the core, `skein-core`:
 
 ```console
