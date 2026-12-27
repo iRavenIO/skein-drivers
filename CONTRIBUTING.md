@@ -28,7 +28,7 @@ A driver is how a Skein step reaches the outside world. Each driver is one packa
    uv run skein docs packages/* --out wiki/
    make check
    ```
-10. **Open a pull request.** Run `make check` first: it is the gate. GitHub runs it again only before a version is published. Fill in the template.
+10. **Open a pull request.** Run `make check` first: it is the gate. GitHub runs it again on the pull request. Fill in the template.
 
 ## Versions and the interface
 

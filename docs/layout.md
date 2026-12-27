@@ -285,7 +285,7 @@ No source may be a path outside this repository: uv reads these sources when a p
 
 To build against a change of the core that is on its `main`: `uv lock --upgrade-package skein-core`. To try an unmerged change of `../Core` for a moment: `uv pip install -e ../Core`, then `uv run --no-sync …`; never commit a path source.
 
-`.github/workflows/ci.yml` runs `make check` on a push to `main` and on a pull request, on Python 3.11, 3.12 and 3.13. `.github/workflows/release.yml` publishes on a tag, after the same tests.
+`.github/workflows/ci.yml` runs `make check` on a pull request, on Python 3.11, 3.12 and 3.13. `.github/workflows/release.yml` publishes on a tag, after the same tests.
 
 ## Rules
 
