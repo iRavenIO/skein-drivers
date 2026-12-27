@@ -449,3 +449,19 @@ def test_the_partial_file_of_a_download_is_private(tmp_path: Path, old: int | No
     assert seen == [0o600]
     assert target.stat().st_mode & 0o777 == (old or 0o644)
     assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".") and p.is_file()] == []
+
+
+@pytest.mark.parametrize("key", ["q", "repository"])
+@pytest.mark.parametrize(
+    "name", ["list_search", "list_search_assets", "list_search_assets_download"]
+)
+def test_params_do_not_override_an_argument(tmp_path: Path, name: str, key: str) -> None:
+    given = {"to": "out", "q": "a", "repository": "r", "params": {key: "other"}}
+    if name != "list_search_assets_download":
+        del given["to"]
+    with service(lambda asked: said({"items": []})) as web:
+        for driver in (make(tmp_path, web.url), ScriptedNexus(empty=True)):
+            with pytest.raises(DriverError, match=f"params holds {key}") as error:
+                driver.precheck(name, given)
+            assert error.value.data == {"sent": False}
+    assert web.asked == []

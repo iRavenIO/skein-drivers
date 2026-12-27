@@ -12,4 +12,4 @@ Package `skein-drivers-gitlab` · group `skein.triggers` · interface 1
 
 Every installed writer is asked for the `START` lines of a project.
 
-Install: `uv add "skein-drivers-gitlab @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/gitlab"`
+Install: `uv add skein-drivers-gitlab`

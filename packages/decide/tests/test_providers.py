@@ -4,6 +4,7 @@ the real services."""
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -357,3 +358,38 @@ def test_openai_answers_are_matched_by_name(tmp_path: Path) -> None:
     driver = make(OpenAIDecide, tmp_path, lambda _: httpx.Response(200, json=body))
     found = driver.decide("s", {"a": Question("yes_no"), "b": Question("yes_no")})
     assert (found["a"].answer, found["b"].answer) == ("yes", "no")
+
+
+def test_a_key_with_a_line_break_is_in_no_message(tmp_path: Path) -> None:
+    key = "sk-hidden-0123456789\n"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        # What the HTTP library says of such a key: the line break is written as two characters.
+        raise httpx.LocalProtocolError(f"Illegal header value {f'Bearer {key}'.encode()!r}")
+
+    environ = {"SKEIN_DRIVERS__DECIDE__API_KEY": key}
+    driver: Any = driver_for_test(TypeSafeDecide, tmp_path, {"model": "m"}, environ)
+    driver._http = lambda: httpx.Client(transport=httpx.MockTransport(handler))
+    with pytest.raises(DriverError, match="cannot connect") as error:
+        driver.decide("s", QUESTIONS)
+    assert "hidden" not in error.value.message
+
+
+def test_the_log_of_a_call_has_no_whole_address(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    base = "http://decide.invalid/hidden-path"
+    driver = make(TypeSafeDecide, tmp_path, lambda request: httpx.Response(401), base_url=base)
+    with pytest.raises(DriverError):
+        driver.decide("s", QUESTIONS)
+    assert "HTTP Request: POST http://decide.invalid" in caplog.text
+    assert "hidden" not in caplog.text
+
+
+def test_a_base_url_that_is_no_address(tmp_path: Path) -> None:
+    base = "http://me:hid/den@decide.invalid"
+    driver = make(TypeSafeDecide, tmp_path, lambda request: httpx.Response(200), base_url=base)
+    with pytest.raises(DriverError, match="base_url is not an address") as error:
+        driver.decide("s", QUESTIONS)
+    assert "hid" not in error.value.message and error.value.kind == "invalid_request"

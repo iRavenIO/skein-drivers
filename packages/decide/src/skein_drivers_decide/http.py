@@ -13,6 +13,7 @@ import httpx2 as httpx
 from skein import ModelRefusal, Settings, setting
 from skein.sdk.driver import DriverError
 
+from skein_drivers_decide import logs
 from skein_drivers_decide.contract import Answer, Decide, Decision, Question, options, question
 
 _KINDS = {401: "auth", 403: "auth", 408: "timeout", 429: "rate_limit"}
@@ -130,15 +131,23 @@ class ProviderDecide(Decide):
 
     def _clean(self, text: str) -> str:
         """The text on one line, without the key, cut to a short length."""
-        line = " ".join(text.replace(self.config.api_key, "***").split())
+        key = self.config.api_key
+        # An HTTP library may quote a header with the line break of a key written out.
+        for form in (key, repr(key)[1:-1], key.strip()):
+            if form:
+                text = text.replace(form, "***")
+        line = " ".join(text.split())
         return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
 
     def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         address = (self.config.base_url or self.url).rstrip("/") + self.path
         headers = {"Authorization": f"Bearer {self.config.api_key}"}
         try:
-            with self._http() as client:
+            with self._http() as client, logs.quiet():
                 response = client.post(address, json=body, headers=headers)
+        except httpx.InvalidURL:  # its words may quote a part of the password
+            text = f"{self._name()}: base_url is not an address"
+            raise DriverError(text, kind="invalid_request", data={"sent": False}) from None
         except httpx.TimeoutException:
             raise DriverError(f"{self._name()}: the request timed out", kind="timeout") from None
         except httpx.HTTPError as error:

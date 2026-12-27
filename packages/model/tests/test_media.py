@@ -1,4 +1,4 @@
-"""T8.2: reading and checking image files before any request (docs/model.md · Images)."""
+"""Reading and checking image files before any request (docs/model.md · Images)."""
 
 from __future__ import annotations
 

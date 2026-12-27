@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
@@ -26,6 +27,11 @@ VERSION = "0.1.0"
 # The most entries that one search gives, over all its pages. Asking for more is refused.
 LIMIT = 10_000
 BESIDE = ("components", "rules", "users")
+# What stands beside the entries on the pages read so far; None: no pages are joined. Each
+# thread has its own.
+PAGES: ContextVar[dict[str, dict[str, Any]] | None] = ContextVar(
+    "skein_drivers_sonarqube_pages", default=None
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -72,8 +78,6 @@ class SonarQubeApi(SonarQube, OpenApiDriver):
         "POST /api/user_tokens/generate": ("token",),
         "GET /api/settings/generate_secret_key": ("secretKey",),
     }
-    # What stands beside the entries on the pages read so far; None: no pages are joined.
-    _beside: dict[str, dict[str, Any]] | None = None
 
     def _paging_of(self, name: str, given: Mapping[str, Any]) -> Paging | None:
         return LISTS.get(name)
@@ -84,13 +88,16 @@ class SonarQubeApi(SonarQube, OpenApiDriver):
         if operation["method"] == "POST":
             return super()._operation(name, {"body": sent})
         paging = LISTS.get(name)
-        self._beside = {} if paging is not None and paging.param not in sent else None
+        beside: dict[str, dict[str, Any]] | None = None
+        if paging is not None and paging.param not in sent:
+            beside = {}
+        token = PAGES.set(beside)
         try:
             found = super()._operation(
                 name, {key: sent.get(key) for key in operation.get("params", {})}
             )
         finally:
-            beside, self._beside = self._beside, None
+            PAGES.reset(token)
         if paging is not None and not isinstance(found, dict):
             raise DriverError(f"{name}: the answer is not a search result", kind="unavailable")
         if paging is None or beside is None:
@@ -109,11 +116,11 @@ class SonarQubeApi(SonarQube, OpenApiDriver):
     def _data(self, response: httpx.Response) -> Any:
         """Each page has its own `components`, `rules` and `users`: keep them all, each once."""
         data = super()._data(response)
-        if self._beside is not None and isinstance(data, dict):
+        if (beside := PAGES.get()) is not None and isinstance(data, dict):
             for name in BESIDE:
                 for entry in data.get(name) or []:
                     key = entry.get("key") or entry.get("login") or json.dumps(entry)
-                    self._beside.setdefault(name, {})[key] = entry
+                    beside.setdefault(name, {})[key] = entry
         return data
 
 

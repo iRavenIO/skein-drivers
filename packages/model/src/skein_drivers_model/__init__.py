@@ -5,7 +5,7 @@ from skein_drivers_model.contract import Completion, Embeddings, Model, ToolCall
 from skein_drivers_model.speech import Segment, Speech, Spoken, Transcript
 
 SKEIN_INTERFACE = 1
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 
 __all__ = [
     "Completion",

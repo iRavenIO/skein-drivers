@@ -1,4 +1,4 @@
-"""T8.7: `MiniMaxSpeech` (docs/speech.md · Settings · MiniMax), plain HTTPS on a mocked
+"""`MiniMaxSpeech` (docs/speech.md · Settings · MiniMax), plain HTTPS on a mocked
 transport."""
 
 from __future__ import annotations

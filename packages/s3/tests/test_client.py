@@ -171,3 +171,15 @@ def test_the_source_plugin(store: Any, bucket: str) -> None:
 def test_the_plugin_is_registered() -> None:
     [entry] = entry_points(group="skein.sources", name="s3")
     assert entry.load() is S3Source
+
+
+@pytest.mark.parametrize("name", ["ACCESS_KEY_ID", "SESSION_TOKEN"])
+def test_a_key_with_a_line_break_is_in_no_message(tmp_path: Path, name: str) -> None:
+    environ = {**ENVIRON, "SKEIN_DRIVERS__FILES__SESSION_TOKEN": "test-token-0123456789"}
+    environ[f"SKEIN_DRIVERS__FILES__{name}"] = "hidden-value-4711\n"
+    settings = {"endpoint_url": "http://127.0.0.1:9", "region": "us-east-1"}
+    driver = driver_for_test(S3TemporaryFiles, root=tmp_path, settings=settings, environ=environ)
+    with pytest.raises(DriverError) as error:
+        driver.read("s3://plain/a.txt", "text")
+    assert "hidden-value-4711" not in str(error.value)
+    assert name.lower() in error.value.message and error.value.kind == "auth"

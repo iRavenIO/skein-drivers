@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-example
@@ -65,11 +65,11 @@ Do not install this package. Copy it with `uv run python scripts/new.py driver <
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_example/](src/skein_drivers_example/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_example/](https://github.com/iRavenIO/skein-drivers/blob/main/templates/driver/src/skein_drivers_example/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/templates/driver/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/templates/driver/tests/README.md) | the tests |
 
-It needs the core (`skein`) only.
+It needs `skein-core` only.
 
 ## Test it
 
@@ -83,4 +83,4 @@ uv run pytest templates/driver -q
 
 ## Documents
 
-Step 9 of [CONTRIBUTING.md](../../CONTRIBUTING.md) writes the page of its capabilities and settings, [driver-example](../../wiki/driver-example.md).
+Step 9 of [CONTRIBUTING.md](https://github.com/iRavenIO/skein-drivers/blob/main/CONTRIBUTING.md) writes the page of its capabilities and settings, [driver-example](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-example.md).

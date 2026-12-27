@@ -1,4 +1,4 @@
-"""A flow that indexes documents once and answers five questions from them (T6.4)."""
+"""A flow that indexes documents once and answers five questions from them."""
 
 from __future__ import annotations
 

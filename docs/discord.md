@@ -58,7 +58,7 @@ A `GET` is `read_only`, a `PUT` and a `DELETE` are `idempotent`, with these exce
 
 | Capability | Why |
 |---|---|
-| `create_pin`, `deprecated_create_pin` | pinning posts a notice in the channel; we are not sure that it does so only once |
+| `create_pin`, `deprecated_create_pin` | pinning posts a notice in the channel; it is not certain that it does so only once |
 | `join_thread`, `add_thread_member`, `add_group_dm_user` | the same for a thread and a group |
 | `sync_guild_template` | it copies the server as it is now, which can differ the second time |
 | `create_or_join_lobby` | it creates a lobby when there is none, and one can end between two calls |

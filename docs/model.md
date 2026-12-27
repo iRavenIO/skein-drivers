@@ -196,8 +196,8 @@ A repeated call may be billed again: set `call_retries: 1` when that matters mor
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `api_key` | — (secret, required) | |
-| `model` | — (required) | the model name |
+| `api_key` | none (secret, required) | |
+| `model` | none (required) | the model name |
 | `base_url` | `""` | another endpoint (a proxy, a compatible server); empty means the SDK default |
 | `embedding_model` | `""` | the model of `embed`; empty means no `embed` |
 | `profile` | `""` | a known server, which gives `base_url` and `structured_mode` ([below](#profiles)) |
@@ -322,14 +322,16 @@ MiniMax's OpenAI-compatible Chat Completions endpoint, through the OpenAI SDK (M
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `api_key` | — (secret, required) | |
-| `model` | — (required) | for example `MiniMax-M4` |
+| `api_key` | none (secret, required) | |
+| `model` | none (required) | for example `MiniMax-M4` |
 | `base_url` | `https://api.minimax.io/v1` | |
 | `max_tokens` | `32768` | when the call gives `0`. Higher than the others: MiniMax's current models always think, and the thinking counts toward the limit |
 | `reasoning_effort` | `""` | `low`, `medium`, `high`, `xhigh` or `max`; empty sends nothing (the provider's default) |
 | `temperature` | `None` | must stay `None`: MiniMax ignores it, so a value is an error (`DriverError(retryable=False)` on the first call) |
 | `timeout_s` | `120.0` | per request |
 | `log_prompts` | `false` | |
+| `on_unsupported` | `drop` | as for OpenAI |
+| `extra_params` | `{}` | fields sent as given in the body ([below](#extra_params)) |
 
 - The token limit goes as `max_completion_tokens`, and `reasoning_split: true` goes in the body, so the thinking stays out of `content` on every model.
 - `content` is the answer; `reasoning_content` is dropped (not logged, not returned).
@@ -413,13 +415,13 @@ The core's `fake()` already builds a dataclass return value from a mapping.
 
 ## Details of the implementation
 
-- **Checked before any request** (kind `invalid_request`, in the contract's `precheck`): the schema (the subset above, and an object at the top, because both providers take only that), the `name` (1 to 64 letters, digits, `-` or `_`), and each `history` turn (`user` or `assistant`, with text).
+- **Checked before any request** (kind `invalid_request`, in the contract's `precheck`): the schema (the subset above, and an object at the top, because the providers take only that), the `name` (1 to 64 letters, digits, `-` or `_`), and each `history` turn (`user` or `assistant`, with text).
 - **Token limit.** OpenAI: `max_completion_tokens` (its current models refuse `max_tokens`); with `base_url` set, `max_tokens`, which compatible servers still expect. Anthropic: `max_tokens`.
 - **Temperature.** Sent only when the call or the setting gives one. For Anthropic it goes in the request body (`extra_body`), because the typed `create()` of current SDKs has no such parameter.
 - **`stop_reason`.** OpenAI: the choice's `finish_reason` as it is; with `content_filter` a text that was cut short is returned, and an answer without text, or a structured one, is a `refusal`. Anthropic: `end_turn`, `stop_sequence` and `tool_use` give `stop`, `max_tokens` gives `length`, any other value passes through. A refusal (OpenAI's `message.refusal`, Anthropic's `stop_reason` `refusal`) is an error whatever the reason.
 - **A structured answer that is not there.** Anthropic without a text block, OpenAI or Anthropic with text that is not JSON, and any answer that does not fit the schema (extra properties included) are `retryable=True`. A cut answer (`length`) is not.
 - **Statuses.** Retryable: 429, every 5xx, 408, 409 and 425. Not retryable: every other status.
-- **Shared code.** `errors.py` builds the errors, `common.py` holds `BaseConfig`, the checks above, the feature check, the log record and the metrics, and `media.py` reads and checks image and audio files, so `openai.py`, `anthropic.py` and `minimax.py` only talk to their API.
+- **Shared code.** `errors.py` builds the errors, `common.py` holds `BaseConfig`, the checks above, the feature check, the log record and the metrics, and `media.py` reads and checks image and audio files, so `openai.py`, `anthropic.py`, `gemini.py` and `minimax.py` only talk to their API.
 - **Tests** mock the SDKs' HTTP package (`httpx2`) with `MockTransport`; the tests every provider must pass are written once and run for every provider (`tests/test_providers.py`). A shared test that needs a feature runs only for the providers that have it, and a provider without it has a test that its call fails as described under [Features](#features).
 
 ## Not in this package

@@ -46,8 +46,10 @@ class StatusError(DriverError):
 def clean(text: str, secrets: Iterable[str] = ()) -> str:
     """`text` on one line, without any of `secrets`, cut to a short length."""
     for secret in secrets:
-        if secret:
-            text = text.replace(secret, "***")
+        # An HTTP library may quote a header with the line break of a key written out.
+        for form in (secret, repr(secret)[1:-1], secret.strip()) if secret else ():
+            if form:
+                text = text.replace(form, "***")
     one_line = " ".join(text.split())
     return one_line if len(one_line) <= MAX_MESSAGE else one_line[:MAX_MESSAGE] + "..."
 

@@ -108,7 +108,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_slack.driver:ScriptedSlack"
 ```
 
-Install: `uv add "skein-drivers-slack @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/slack"`
+Install: `uv add skein-drivers-slack`
 
 No settings.
 
@@ -121,7 +121,7 @@ Calls Slack.
 use = "skein_drivers_slack.driver:SlackApi"
 ```
 
-Install: `uv add "skein-drivers-slack @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/slack"`
+Install: `uv add skein-drivers-slack`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

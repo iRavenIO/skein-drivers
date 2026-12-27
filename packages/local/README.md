@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-local
@@ -73,32 +73,65 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-local[ollama] @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/local"
+uv add "skein-drivers-local[ollama]"
 ```
 
 The runner `transformers` has an extra of its own name.
 
 ## Settings
 
-They stand in `skein.toml`, as above, or in `config/services/<name>.yaml`. The service gets only the variables that its setting `env` names, for example `env = ["OLLAMA_HOST", "HF_TOKEN:secret"]` ([more](../../docs/local.md#variables-of-the-environment)). All settings: [the table](../../docs/local.md#settings).
+They stand in the table of the service in `skein.toml`, in `config/services/<name>.yaml`, or in variables `SKEIN_SERVICES__<NAME>__<SETTING>`. The service gets only the variables that `env` names, for example `env = ["OLLAMA_HOST", "HF_TOKEN:secret"]`.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `runner` | the one that fits `source` | what loads the model. Set `runner` or `source` |
+| `model` | required | the name of the model, as its source writes it |
+| `revision` | `""` | which version of the model. Empty is the newest one, which can change between two runs. Set it to make a run repeatable |
+| `source` | the runner's own | where the model comes from |
+| `cache_dir` | the usual folder of the runner | where models are kept: a whole path, or one that starts with `~/`. It must be outside the run store, so that the next run finds the model |
+| `port` | `18080` | where the server listens. Two services at the same time need two ports |
+| `bind` | `127.0.0.1` | the address it listens on. In a container: `0.0.0.0` |
+| `device` | the runner's default | where the model runs |
+| `driver` | `{}` | more settings of the driver that talks to the model, such as `max_tokens`. Not `model`, `base_url` or `api_key`: the service gives the first two, and the server wants no key |
+| `ollama_host` | `OLLAMA_HOST`, else `127.0.0.1:11434` | for the runner `ollama`: where an Ollama may run already. It wins over the variable, which the service gets only when `env` names it |
+| `env` | `[]` | the [variables](https://github.com/iRavenIO/skein-drivers/blob/main/docs/local.md#variables-of-the-environment) that the service gets, by name |
+
+With `bind = "0.0.0.0"` everybody who reaches the port can use the model: the server asks for no key.
+
+## Methods
+
+The package registers no driver. `skein_drivers_local:ModelServer` is a service: it starts a model server with the run, stops it after the run, and binds the driver `model` (runner `ollama`) or `forecast` (runner `transformers`) to it.
+
+## Limits
+
+- The `ollama` address is plain HTTP without a path. Give any other address to the `model` driver as `base_url`.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `set runner: ...` | Set `runner` to `ollama` or `transformers`. |
+| `model is empty` | Set `model`. |
+| `runs on this machine but at Ollama` | Choose a model that runs locally. |
+| The first start times out | Raise `ready_timeout`: the first start downloads the model. |
 
 ## The two runners
 
 | Runner | Models | It also needs |
 |---|---|---|
 | `ollama` | text and vision | [Ollama](https://ollama.com/download) on the machine that runs the service |
-| `transformers` | Timestral, for time series | [Mistral's package](../../docs/local.md#timestral) |
+| `transformers` | Timestral, for time series | [Mistral's package](https://github.com/iRavenIO/skein-drivers/blob/main/docs/local.md#timestral) |
 
 The lines of a flow talk to a model through the driver `model` or `forecast`.
 
-This package ships no model: the service downloads it. **The licence of Timestral has a condition about your company's revenue**: read [the licence](../../docs/local.md#the-licence-of-timestral) before you use it.
+This package ships no model: the service downloads it. **The licence of Timestral has a condition about your company's revenue**: read [the licence](https://github.com/iRavenIO/skein-drivers/blob/main/docs/local.md#the-licence-of-timestral) before you use it.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_local/](src/skein_drivers_local/README.md) | the code |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_local/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/local/src/skein_drivers_local/README.md) | the code |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/local/tests/README.md) | the tests |
 
 It needs the core (`skein`) 0.9.2 or newer. What a runner needs is in its extra. `library = true` under `[tool.skein]` in `pyproject.toml` tells `skein lint` that this package registers no driver.
 
@@ -110,9 +143,9 @@ uv run pytest packages/local -q
 
 ## Not finished
 
-- No real Ollama and no real weights were tried: the tests use stand-ins and a tiny model.
+- It was not tested with a real Ollama or real model weights.
 - `transformers` knows Timestral only.
 
 ## Documents
 
-[docs/local.md](../../docs/local.md) explains the service in full, also [how to try a flow without the model](../../docs/local.md#try-a-flow-without-the-model). The package registers no driver, so it has no page in the [wiki](../../wiki/Home.md).
+[docs/local.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/local.md) explains the service in full, also [how to try a flow without the model](https://github.com/iRavenIO/skein-drivers/blob/main/docs/local.md#try-a-flow-without-the-model). The package registers no driver, so it has no page in the [wiki](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/Home.md).

@@ -124,7 +124,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_youtrack.driver:ScriptedYouTrack"
 ```
 
-Install: `uv add "skein-drivers-youtrack @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/youtrack"`
+Install: `uv add skein-drivers-youtrack`
 
 No settings.
 
@@ -137,7 +137,7 @@ Calls YouTrack, in the cloud or on one's own server.
 use = "skein_drivers_youtrack.driver:YouTrackApi"
 ```
 
-Install: `uv add "skein-drivers-youtrack @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/youtrack"`
+Install: `uv add skein-drivers-youtrack`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

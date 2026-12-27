@@ -58,7 +58,7 @@ Talks to a server over stdio or over streamable HTTP.
 use = "skein_drivers_mcp.driver:McpClient"
 ```
 
-Install: `uv add "skein-drivers-mcp @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/mcp"`
+Install: `uv add skein-drivers-mcp`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -68,6 +68,7 @@ Install: `uv add "skein-drivers-mcp @ git+https://github.com/iRavenIO/skein-driv
 | `env` | list[str] | [] | no | The variables the command gets, by name; NAME:secret is masked in the answers. | `env` | `SKEIN_DRIVERS__MCP__ENV` |
 | `headers` | str \| None | null | yes | Headers for a server with a `url`, one on each line: Authorization: Bearer <token>. | none: environment only | `SKEIN_DRIVERS__MCP__HEADERS` |
 | `timeout` | float | 60.0 | no | Seconds to wait for one answer of the server. | `timeout` | `SKEIN_DRIVERS__MCP__TIMEOUT` |
+| `max_answer_mb` | int | 64 | no | An answer over HTTP above this many MB is refused, so that it does not fill the memory. | `max_answer_mb` | `SKEIN_DRIVERS__MCP__MAX_ANSWER_MB` |
 
 ## Example fake script
 

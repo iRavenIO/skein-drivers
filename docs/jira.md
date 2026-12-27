@@ -125,7 +125,7 @@ One operation is not safe to repeat and has no flag. The raw calls refuse its pa
 
 ## Tried live
 
-On 23 December 2026, on a public site without a token, only reading: a JQL search and lists of more than one page, a list to its end, an issue that does not exist, and a call that needs a token. With a token, and any change, nothing was tried: there was no site for tests.
+On 23 December 2026, on a public site without a token, only reading: a JQL search and lists of more than one page, a list to its end, an issue that does not exist, and a call that needs a token. With a token, and any change, nothing was tried.
 
 ```console
 uv run pytest packages/jira -m live -q      # SKEIN_JIRA_TEST_URL, SKEIN_JIRA_TEST_EMAIL and SKEIN_JIRA_TEST_TOKEN: your site

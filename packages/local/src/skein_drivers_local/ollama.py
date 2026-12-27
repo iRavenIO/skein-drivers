@@ -205,7 +205,8 @@ class _Api:
 
     def answers(self) -> bool:
         try:
-            return "version" in self.get("/api/version", LOOK_S)
+            found: object = self.get("/api/version", LOOK_S)
+            return isinstance(found, dict) and "version" in found
         except (OSError, http.client.HTTPException, ValueError):
             return False
 

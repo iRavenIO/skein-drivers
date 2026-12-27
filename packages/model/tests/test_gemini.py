@@ -1,4 +1,4 @@
-"""What only `GeminiModel` does (T12.9). The tests every provider passes are in
+"""What only `GeminiModel` does. The tests every provider passes are in
 test_providers.py; nobody has run this class against the real API."""
 
 from __future__ import annotations
@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx as httpx1
 import httpx2 as httpx
 import pytest
 from skein import ModelRefusal
@@ -141,3 +142,25 @@ def test_the_client_has_the_timeout_and_no_retries(tmp_path: Path) -> None:
     model = driver_for_test(GeminiModel, tmp_path, {"model": "m", "timeout_s": 7.0}, environ)
     options = model._client()._api_client._http_options
     assert options.timeout == 7000 and options.retry_options.attempts == 1
+
+
+def test_a_redirect_to_another_host_does_not_get_the_key(tmp_path: Path) -> None:
+    environ = {"SKEIN_DRIVERS__MODEL__API_KEY": "k-of-test"}
+    settings = {"model": "gemini-test"}
+    model = driver_for_test(GeminiModel, root=tmp_path, settings=settings, environ=environ)
+    sdk = model._client()  # it closes its client when it goes
+    client = sdk._api_client._httpx_client
+    seen: list[tuple[str, str | None]] = []
+
+    def answer(request: Any) -> Any:
+        seen.append((request.url.host, request.headers.get("x-goog-api-key")))
+        place = {"one.invalid": "/b", "two.invalid": ""}[request.url.host]
+        if request.url.path == "/b":
+            place = "https://two.invalid/c"
+        library = httpx if isinstance(client, httpx.Client) else httpx1
+        return library.Response(307 if place else 200, headers={"Location": place} if place else {})
+
+    transport = httpx if isinstance(client, httpx.Client) else httpx1
+    client._mounts, client._transport = {}, transport.MockTransport(answer)
+    client.post("https://one.invalid/a", headers={"x-goog-api-key": "k-of-test"})
+    assert seen == [("one.invalid", "k-of-test")] * 2 + [("two.invalid", None)]

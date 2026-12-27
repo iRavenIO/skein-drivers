@@ -20,8 +20,9 @@ from skein_drivers_openapi import (
     ScriptedOpenApi,
 )
 from skein_drivers_openapi.errors import unsent
+from skein_drivers_openapi.methods import RAW
 from skein_drivers_openapi.paging import entries
-from skein_drivers_openapi.values import normal_path
+from skein_drivers_openapi.values import normal_path, raw_path
 
 VERSION = "0.1.0"
 # The addresses that carry a token of their own, so the bot's token is not sent with them.
@@ -105,6 +106,23 @@ class DiscordApi(Discord, OpenApiDriver):
         ),
     }
 
+    def precheck(self, capability: str, params: dict[str, Any]) -> None:
+        """A raw path that the call would refuse is refused here too."""
+        super().precheck(capability, params)
+        if capability in RAW:
+            try:
+                self._check_raw(RAW[capability], params["path"])
+            except DriverError as error:
+                raise unsent(self._clean(str(error))) from None
+
+    def _check_raw(self, method: str, path: str) -> None:
+        self._tell_path(path)
+        if method not in ("GET", "HEAD") and SLACK.search(normal_path(path)[0].partition("?")[0]):
+            raise unsent("this webhook cannot be told to mention nobody: use execute_webhook")
+        raw_path(path)
+        if any(char.isascii() and not char.isprintable() for char in path):
+            raise unsent(f"{path!r} holds a character no address may have")
+
     def _tell_given(self, capability: str, params: Mapping[str, Any]) -> None:
         super()._tell_given(capability, params)
         for name in ("webhook_token", "interaction_token"):
@@ -185,9 +203,10 @@ class DiscordApi(Discord, OpenApiDriver):
 
     def _raw(self, method: str, given: Mapping[str, Any]) -> Any:
         path = given["path"]
-        if method not in ("GET", "HEAD") and SLACK.search(normal_path(path)[0].partition("?")[0]):
-            self._tell_path(path)
-            raise unsent("this webhook cannot be told to mention nobody: use execute_webhook")
+        try:
+            self._check_raw(method, path)
+        except DriverError as error:
+            raise unsent(self._clean(str(error))) from None
         if given.get("body") is not None:
             given = {**given, "body": _quiet(method, path, given["body"])}
         return super()._raw(method, given)

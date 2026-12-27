@@ -1,4 +1,4 @@
-"""T8.8: a flow that sends an image to `model` and a recording to `speech`, on fakes and on
+"""A flow that sends an image to `model` and a recording to `speech`, on fakes and on
 OpenAIModel with a mocked API. The engine passes paths; the drivers read the files in the job."""
 
 from __future__ import annotations

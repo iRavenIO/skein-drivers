@@ -6,6 +6,7 @@ The written specification of the drivers: one document for each driver, and docu
 
 | File | What it is |
 |---|---|
+| [questions.md](questions.md) | Questions that people ask, each with a short answer |
 | [files.md](files.md) | The `files` driver |
 | [model.md](model.md) | The `model` driver |
 | [speech.md](speech.md) | The `speech` driver, in the same package as `model` |
@@ -51,7 +52,7 @@ The written specification of the drivers: one document for each driver, and docu
 | [layout.md](layout.md) | Repository layout, packaging and checks |
 | [foreign-files.md](foreign-files.md) | The files that came from others, and their licences |
 | [logo/](logo/README.md) | The logo, for light and for dark |
-| [DECISIONS.md](DECISIONS.md) | Decisions made during implementation: question, decision, task |
+| [DECISIONS.md](DECISIONS.md) | Decisions: the question and the answer with its reason |
 
 ## How to use it
 
@@ -73,8 +74,8 @@ grep -n "structured_mode" docs/*.md
 
 ## Test
 
-No test reads these files as a whole. The code they describe is tested with:
+`tests/test_indexes.py` checks that the table above names every document, and `tests/test_driver_settings.py` reads the TOML blocks. The code that the documents describe is tested with:
 
 ```console
-uv run pytest packages/files -q
+uv run pytest packages/files tests/test_indexes.py tests/test_driver_settings.py -q
 ```

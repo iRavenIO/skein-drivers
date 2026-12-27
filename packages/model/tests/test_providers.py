@@ -387,7 +387,7 @@ def test_log_prompts_adds_a_debug_record(provider: Any, tmp_path: Path) -> None:
     assert provider.key not in json.dumps(model.log.records)
 
 
-# ---- images (T8.3) ------------------------------------------------------------------------
+# ---- images ------------------------------------------------------------------------
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 8
@@ -467,7 +467,7 @@ def test_the_number_of_images_is_logged(provider: Any, tmp_path: Path) -> None:
     assert model.log.records[0]["fields"]["images"] == 2
 
 
-# ---- tools (T10.1) ------------------------------------------------------------------------
+# ---- tools ------------------------------------------------------------------------
 
 WEATHER = {
     "name": "weather",

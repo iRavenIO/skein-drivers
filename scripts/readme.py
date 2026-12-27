@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HOME = "/home/ada/project"  # stands for the folder of the run, which is another one each time
 COLUMNS = 80  # of the terminal that the commands run in
 FILES = "## The files of this flow"
+LOGO_URL = "https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo"
 # The headings of every package, in this order. HERE stands between the two groups.
 BEFORE = ("The files of this flow", "Install", "Settings")
 HERE = "What is here"
@@ -48,12 +49,12 @@ START = re.compile(
 )
 
 
-def logo(up: str) -> str:
-    """The one picture a page may have. `up` leads from its folder to the root."""
+def logo() -> str:
+    """The one picture a page may have. Its addresses are full, for PyPI."""
     return (
         "<picture>\n"
-        f'  <source media="(prefers-color-scheme: dark)" srcset="{up}docs/logo/skein-white.svg">\n'
-        f'  <img src="{up}docs/logo/skein-ink.svg" alt="Skein" width="168">\n'
+        f'  <source media="(prefers-color-scheme: dark)" srcset="{LOGO_URL}/skein-white.svg">\n'
+        f'  <img src="{LOGO_URL}/skein-ink.svg" alt="Skein" width="168">\n'
         "</picture>\n"
     )
 
@@ -67,11 +68,11 @@ class Readme:
     files: dict[str, str]  # path -> content, the flow too
 
 
-def read(text: str, up: str) -> Readme:
+def read(text: str) -> Readme:
     """The parts of a README. A ValueError says which rule of the order it breaks."""
-    if not text.startswith(logo(up)):
+    if not text.startswith(logo()):
         raise ValueError("it does not begin with the logo")
-    found = START.match(text, len(logo(up)))
+    found = START.match(text, len(logo()))
     if found is None:
         raise ValueError("after the logo: a title, one sentence, a flow, and its output as text")
     if not found["sentence"].endswith(".") or re.search(r"[.!?] +[A-Z`\[*]", found["sentence"]):
@@ -199,7 +200,7 @@ def main(folders: list[str]) -> int:
         path = (ROOT / folder / "README.md").resolve()
         text = path.read_text(encoding="utf-8")
         try:
-            readme = read(text, "../" * (len(path.relative_to(ROOT).parts) - 1))
+            readme = read(text)
             output = run(readme, path.parent)
         except ValueError as error:
             print(f"{path.relative_to(ROOT)}: {error}", file=sys.stderr)

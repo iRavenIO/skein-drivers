@@ -6055,7 +6055,7 @@ Calls Jira Cloud.
 use = "skein_drivers_jira.driver:JiraApi"
 ```
 
-Install: `uv add "skein-drivers-jira @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/jira"`
+Install: `uv add skein-drivers-jira`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -6081,7 +6081,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_jira.driver:ScriptedJira"
 ```
 
-Install: `uv add "skein-drivers-jira @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/jira"`
+Install: `uv add skein-drivers-jira`
 
 No settings.
 

@@ -2,7 +2,7 @@
 
 Package `skein-drivers-decide`, import `skein_drivers_decide`. A decision model reads a state (a text or a JSON object) and typed questions with fixed options. It returns a probability for every option, not text.
 
-**Not tested live.** There was no key that works for any of these services: on 22 December 2026 TypeSafe refused the one we had (status 401), and the driver reported that as `auth`. `packages/decide/tests/test_live_decide.py` runs with `SKEIN_LIVE_<SERVICE>_KEY` and `SKEIN_LIVE_<SERVICE>_MODEL` in the environment, for example `SKEIN_LIVE_TYPESAFE_KEY`. The request and the answer of each one come from its docs, read on 22 December 2026 (see [Providers](#providers)), and the tests use answers in that form.
+**Not tested live.** No service has answered the driver yet. `packages/decide/tests/test_live_decide.py` runs with `SKEIN_LIVE_<SERVICE>_KEY` and `SKEIN_LIVE_<SERVICE>_MODEL` in the environment, for example `SKEIN_LIVE_TYPESAFE_KEY`. The request and the answer of each one come from its docs, read on 22 December 2026 (see [Providers](#providers)), and the tests use answers in that form.
 
 ## The contract
 

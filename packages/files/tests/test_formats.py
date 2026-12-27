@@ -1,4 +1,4 @@
-"""The formats, on open streams (T2.2)."""
+"""The formats, on open streams."""
 
 from __future__ import annotations
 

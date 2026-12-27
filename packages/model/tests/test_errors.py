@@ -66,3 +66,11 @@ def test_every_provider_passes_the_kind_and_the_wait_on(provider: Any, tmp_path:
     with pytest.raises(DriverError) as error:
         provider.make(tmp_path, handler).complete("x")
     assert (error.value.kind, error.value.retry_after_s) == ("rate_limit", 7.0)
+
+
+@pytest.mark.parametrize("key", ["sk-hidden-0123\n", "sk-hidden\n0123"])
+def test_a_key_with_a_line_break_is_still_masked(key: str) -> None:
+    # What the HTTP library says of such a key: the line break is written as two characters.
+    said = f"Illegal header value {f'Bearer {key}'.encode()!r}"
+    error = errors.connection("p", "m", said, [key])
+    assert "hidden" not in error.message and "0123" not in error.message

@@ -1,11 +1,13 @@
-"""T10.3: `Speech.speak` for OpenAI and MiniMax (docs/speech.md · Text to speech)."""
+"""`Speech.speak` for OpenAI and MiniMax (docs/speech.md · Text to speech)."""
 
 from __future__ import annotations
 
 import json
+import os
+import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx2 as httpx
 import openai
@@ -14,6 +16,7 @@ from skein.sdk.driver import DriverError
 from skein.testing import driver_for_test, fake
 
 from skein_drivers_model import Speech, Spoken
+from skein_drivers_model.common import ProviderSpeech
 from skein_drivers_model.minimax import MiniMaxSpeech
 from skein_drivers_model.openai import OpenAISpeech
 
@@ -231,3 +234,26 @@ def test_a_fake_speaks_from_the_script() -> None:
     script = Path(__file__).parent.parent / "fixtures" / "speech.yaml"
     speech: Any = fake(Speech, from_yaml=script)
     assert isinstance(speech.speak("Hi", "hi.mp3"), Spoken)
+
+
+def test_two_threads_write_one_target(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both have written their part before either puts it in place."""
+    both, replace, failed = threading.Barrier(2), os.replace, []
+
+    def together(source: str, target: str) -> None:
+        both.wait(5)
+        replace(source, target)
+
+    def write() -> None:
+        try:
+            ProviderSpeech._write(cast(Any, None), str(tmp_path / "a.mp3"), b"sound")
+        except OSError as error:
+            failed.append(error)
+
+    monkeypatch.setattr(os, "replace", together)
+    threads = [threading.Thread(target=write) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert failed == [] and (tmp_path / "a.mp3").read_bytes() == b"sound"

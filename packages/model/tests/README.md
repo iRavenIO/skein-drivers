@@ -23,6 +23,7 @@ The tests of [`skein-drivers-model`](../README.md). They check the contract, its
 | [test_media_feature.py](test_media_feature.py) | A flow with an image and a recording |
 | [test_embeddings.py](test_embeddings.py) | `Model.embed` |
 | [test_errors.py](test_errors.py) | The kind of every provider error |
+| [test_logs.py](test_logs.py) | What the log of the HTTP libraries says |
 | [test_features.py](test_features.py) | Which optional features each implementation offers |
 | [test_feature.py](test_feature.py) | A flow that classifies a text |
 | [test_schema.py](test_schema.py) | The schema subset |

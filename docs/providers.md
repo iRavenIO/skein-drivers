@@ -1,6 +1,6 @@
 # What the providers offer
 
-The facts the `model` and `speech` drivers rely on, taken from each provider's official API documentation. Every fact has its source; all pages were read on **12 December 2026**. A feature that is not on this page is not built. When a provider changes its API, change this page first, then the code.
+The facts the `model` and `speech` drivers rely on, taken from each provider's official API documentation. Every fact has its source; all pages were read on **12 December 2026**. The drivers build no feature that this page does not name.
 
 ## Summary
 

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-decide
@@ -74,17 +74,12 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-decide @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/decide"
+uv add skein-drivers-decide
 ```
 
 ## Settings
 
-```yaml
-# config/drivers/decide.yaml
-model: "jev-latest"
-```
-
-`use` names the class of a service, and `model` one of its models. There is no default for the model:
+`use` names the class of a service, and `model` one of its models:
 
 | Service | `use` |
 |---|---|
@@ -93,15 +88,40 @@ model: "jev-latest"
 | Perplexity | `skein_drivers_decide.typesafe:PerplexityDecide` |
 | OpenAI | `skein_drivers_decide.openai:OpenAIDecide` |
 
-The key comes from the environment: `SKEIN_DRIVERS__DECIDE__API_KEY`.
+Write settings in `config/drivers/decide.yaml`, or as variables such as `SKEIN_DRIVERS__DECIDE__TIMEOUT_S`. Secrets come only from the environment.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `api_key` (secret) | required | The key of the service: `SKEIN_DRIVERS__DECIDE__API_KEY`. |
+| `model` | required | The model name. |
+| `base_url` | empty | Another address. Empty: the address of the service. |
+| `timeout_s` | 30.0 | Seconds before a request gives up. |
+
+## Methods
+
+| Capability | What it does |
+|---|---|
+| `decide(state, questions)` | Answers every question about `state` (a text or an object), by the name of the question. A mapping with the fields of a `Question` is a question too. |
+
+## Limits
+
+- It has not been tested against a live service.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `status 401` | Check the key. |
+| `the request timed out` | Raise `timeout_s`. |
+| `has no usable probabilities` | The model answered in another form. Choose a model that the service offers for decisions. |
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_decide/](src/skein_drivers_decide/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_decide/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/decide/src/skein_drivers_decide/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/decide/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/decide/tests/README.md) | the tests |
 
 It needs the core (`skein`) and `httpx2`.
 
@@ -113,8 +133,8 @@ uv run pytest packages/decide -q
 
 ## Not finished
 
-- **No service has answered it live yet.** There was [no key that works](../../docs/decide.md).
+Nothing beyond [Limits](#limits).
 
 ## Documents
 
-[docs/decide.md](../../docs/decide.md) explains the driver in full. [driver-decide](../../wiki/driver-decide.md) is the generated page of its capabilities and settings.
+[docs/decide.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/decide.md) explains the driver in full. [driver-decide](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-decide.md) is the generated page of its capabilities and settings.

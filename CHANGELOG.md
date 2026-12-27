@@ -1,6 +1,185 @@
 # Changelog
 
-Every package has its own version. The packages of 0.4.0 and later are built for interface 1 of the core, those before for interface 0. The first public tag of this repository is `0.5.0`. The tags of older versions are in the private repository where the work began.
+Every package has its own version. The packages of 0.4.0 and later are built for interface 1 of the core, those before for interface 0. The first public tag of this repository is `0.5.0`. Older versions have no tag here.
+
+## 0.5.1
+
+27 December 2026. The first version on PyPI. Every package has a new patch version: its page lists every setting with its default, what each call does, the limits, and the faults that people meet.
+
+- The drivers that use `skein-drivers-openapi` ask for 0.8.1, because of the token after a redirect.
+- [docs/questions.md](docs/questions.md) answers the questions that people ask.
+- GitHub runs the tests on a push and on a pull request. A tag publishes the packages.
+
+### skein-drivers-argo-cd 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-argo-workflows 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-artifactory 0.1.1
+
+- Calls in several threads do not mix their state.
+
+### skein-drivers-azure-devops 0.1.1
+
+- Calls in several threads do not mix their state.
+
+### skein-drivers-bitbucket 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-confluence 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-decide 0.1.3
+
+- A key with a line break, and the query of an address, no longer appear in an error text or in the log.
+- A `base_url` that is no address gives a `DriverError`.
+
+### skein-drivers-discord 0.1.1
+
+- The check before a call refuses the raw paths that the call refuses.
+
+### skein-drivers-email 0.1.2
+
+- A server that repeats the login in its refusal no longer puts the encoded password into the error text.
+- `security: starttls` without a login greets the server again after `STARTTLS`.
+- A login outside ASCII gives a `DriverError` of the kind `auth`.
+
+### skein-drivers-files 0.3.3
+
+- Its page is complete.
+
+### skein-drivers-forecast 0.2.2
+
+- A text no longer shows the name, the password or the query of `base_url`.
+
+### skein-drivers-gitea 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-github 0.1.2
+
+- Two flows for `workflow_run_failed` no longer start each other.
+
+### skein-drivers-gitlab 0.1.2
+
+- Its page is complete.
+
+### skein-drivers-graphql 0.1.2
+
+- Its page is complete.
+
+### skein-drivers-http 0.1.2
+
+- `api("GET", ..., body=...)` is refused. The body was dropped without a word.
+
+### skein-drivers-jenkins 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-jira 0.1.2
+
+- Its page is complete.
+
+### skein-drivers-linear 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-local 0.1.2
+
+- A negative `Content-Length` gives status 400, and a NaN of the model status 500.
+
+### skein-drivers-mattermost 0.1.1
+
+- A post to a webhook no longer carries the token when `base_url` ends in `/api` or `/api/chat`.
+- A relative file to send is found below the project folder.
+
+### skein-drivers-mcp 0.1.2
+
+- `max_answer_mb`, default 64, limits an answer over HTTP.
+- The log of the HTTP library no longer has the address of a server.
+- The address of a redirect is shown without a name, a password, a query or a fragment.
+
+### skein-drivers-model 0.4.2
+
+- A key with a line break, and the query of an address, no longer appear in an error text or in the log.
+- Two threads that write the same sound file do not mix their bytes.
+- `GeminiModel` does not send the key to another host after a redirect.
+
+### skein-drivers-nexus 0.1.1
+
+- `params` that would override `q` or `repository` are refused.
+
+### skein-drivers-notion 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-oci 0.1.1
+
+- Calls in several threads do not mix their state.
+
+### skein-drivers-openapi 0.8.1
+
+- After a redirect to another host, the next page of a list no longer carries the token to that host.
+- An address in an error text or in the log of a driver has no query, no name and no password.
+- The mark that allows a download into a file ends with its call.
+
+### skein-drivers-queue 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-s3 0.1.3
+
+- A key or a session token with a line break is refused, and is not in the error text.
+
+### skein-drivers-search 0.3.4
+
+- The place of a passage is right in a file with CRLF line endings.
+- An unknown encoding gives a `DriverError`. Two threads can write the same index.
+
+### skein-drivers-sentry 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-shell 0.1.2
+
+- A text that cannot be encoded is refused before the command starts.
+
+### skein-drivers-slack 0.1.2
+
+- The log of the HTTP library no longer has the address of an upload.
+
+### skein-drivers-snyk 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-sonarqube 0.1.1
+
+- Calls in several threads do not mix their state.
+
+### skein-drivers-sql 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-teams 0.1.1
+
+- Its page is complete.
+
+### skein-drivers-telegram 0.1.1
+
+- The size of a file is looked at before the file is read.
+
+### skein-drivers-vectors 0.1.3
+
+- Its page is complete.
+
+### skein-drivers-youtrack 0.1.1
+
+- Its page is complete.
 
 ## 0.5.0
 
@@ -206,21 +385,20 @@ Twenty new drivers, and two new packages with a contract each. Nothing was tried
 
 - New. Every operation in the OpenAPI description of Notion. Not tried against the service.
 
-## 0.5.0 (24 December 2026)
+## Before 0.5.0 (24 December 2026)
 
 Never tagged. `skein-drivers-openapi` is 0.2.0: its generator changed, and it needs Core 0.10.0. No other package changed its version.
 
 - `python -m skein_drivers_openapi.generate` writes through the core's `skein.look`. In a terminal it begins with `ok` or `failed`. A failure has two more lines: why, and what to do. A mistake in the arguments no longer prints the usage above it. The exit codes are the same. The drivers it made do not import `skein.look`.
 - `skein-drivers-openapi` depends on `skein>=0.10.0,<2`, the first core with `skein.look`. `github`, `gitlab`, `graphql`, `http`, `jira` and `slack` use this package, so they bring in that core too. The other packages work with the core they asked for before.
 - `uv.lock` names the core at 0.10.0. No driver had to change for it.
-- The wiki pages are those of core 0.10.0. Where a page said `pip install skein-drivers-files`, which is not on PyPI, it now names an install from a clone.
+- The wiki pages are those of core 0.10.0.
 - The outputs in the READMEs are those of the new core, which says how long a line took: `line 3: ok in 0.4 s`.
 - The README of every package has the same headings in one order, and a test holds it.
 - The logo of the new design is in `docs/logo/`, for a light and for a dark ground. The README of the repository and of each package begins with it.
 - Each of these READMEs then says in one sentence what it is, and shows the smallest flow that runs, its output and its files. The flows of drivers that need a service run on a fake. `skein-drivers-openapi` shows a description and what its generator says.
 - The tests run every one of these flows and compare the output with the page. `scripts/readme.py` writes a new output into a page. A package made with `scripts/new.py` has such a README too.
 - A test refuses a colour, a picture that is not the logo, a font, and a diagram with a look of its own.
-- `files`, `search` and `model` showed an install from PyPI, where no package is. They now show the one from GitHub. `s3` says that MinIO was tried.
 
 ### skein-drivers-openapi 0.2.0
 
@@ -230,7 +408,7 @@ Never tagged. `skein-drivers-openapi` is 0.2.0: its generator changed, and it ne
 
 ## 0.4.0
 
-Eleven new packages and new versions of the other seven. Nothing is published on PyPI: install from GitHub.
+Eleven new packages and new versions of the other seven.
 
 **Every package needs the core's 0.9.0**: it has `SKEIN_INTERFACE = 1` and depends on `skein>=0.9,<2`. Core 0.9.0 refuses a package of interface 0. No contract changed for it. `skein-drivers-github`, `skein-drivers-gitlab` and `skein-drivers-local` need 0.9.2.
 
@@ -335,7 +513,7 @@ Eleven new packages and new versions of the other seven. Nothing is published on
 
 The examples, the tests and the documents use the language of Skein 0.6: `FLOW:` and `flows/`. The packages did not change for it.
 
-Tried since then against a real service: MiniMax (`MiniMaxModel` with MiniMax-M4, M3 and M2.5: structured answers, images, tools; `MiniMaxSpeech`: `transcribe` and `speak`) and S3 with a local MinIO. MiniMax-M3 once called a red square pink; the other models said red. A live test for the decision services is new; no service has answered it yet.
+Tried since then against a real service: MiniMax (`MiniMaxModel` with MiniMax-M4, M3 and M2.5: structured answers, images, tools; `MiniMaxSpeech`: `transcribe` and `speak`) and S3 with a local MinIO. A live test for the decision services is new; no service has answered it yet.
 
 ### skein-drivers-search 0.3.1
 
@@ -439,4 +617,3 @@ Tried against a real service: `AnthropicModel` only. OpenAI, Gemini, MiniMax, th
 ### Repository
 
 - A uv workspace, `make check` (ruff, mypy, tests without network, `skein lint`, `skein docs --check`), the template and `scripts/new.py`.
-- Needs the core's pull request that lets a fake build `list[Passage]` (iRavenIO/Skein #9).

@@ -2408,7 +2408,7 @@ Calls Discord as a bot.
 use = "skein_drivers_discord.driver:DiscordApi"
 ```
 
-Install: `uv add "skein-drivers-discord @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/discord"`
+Install: `uv add skein-drivers-discord`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -2433,7 +2433,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_discord.driver:ScriptedDiscord"
 ```
 
-Install: `uv add "skein-drivers-discord @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/discord"`
+Install: `uv add skein-drivers-discord`
 
 No settings.
 

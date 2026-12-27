@@ -1,6 +1,6 @@
 [project]
 name = "skein-drivers-vectors"
-version = "0.1.2"
+version = "0.1.3"
 description = "Vectors in a SQLite file, and the nearest ones to a vector."
 readme = "README.md"
 license = "Apache-2.0"

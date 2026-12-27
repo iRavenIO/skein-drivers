@@ -2049,7 +2049,7 @@ Calls Azure DevOps.
 use = "skein_drivers_azure_devops.driver:AzureDevopsApi"
 ```
 
-Install: `uv add "skein-drivers-azure-devops @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/azure_devops"`
+Install: `uv add skein-drivers-azure-devops`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -2075,7 +2075,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_azure_devops.driver:ScriptedAzureDevops"
 ```
 
-Install: `uv add "skein-drivers-azure-devops @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/azure_devops"`
+Install: `uv add skein-drivers-azure-devops`
 
 No settings.
 

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-http
@@ -62,25 +62,69 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-http @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/http"
+uv add skein-drivers-http
 ```
 
 ## Settings
+
+Write settings in `config/drivers/http.yaml`, or as variables such as `SKEIN_DRIVERS__HTTP__TIMEOUT`. Secrets come only from the environment.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `base_url` | required | The address of the API. The path of a call comes after it. |
+| `token` (secret) | none | The token. With `basic`: `name:password`. |
+| `auth` | `bearer` | `bearer`, `basic`, `header:<name>` or `none` |
+| `ca_file` | none | A file with certificates that are trusted beside the public ones. |
+| `client_certificate` | none | A file with the client certificate. |
+| `client_key` (secret) | none | The key of `client_certificate`, as text. Empty: the key is in that file. |
+| `timeout` | 30.0 | Seconds without an answer before a request gives up. |
+| `max_answer_mb` | 64 | A larger answer is refused. |
+| `user_agent` | `skein-drivers-http/0.1.1` | The `User-Agent` header. |
+| `allowed_hosts` | `[]` | Other hosts that may be asked, as `name` or `name:port`. They never get the token. |
+
+The token variable is `SKEIN_DRIVERS__HTTP__TOKEN`.
 
 ```yaml
 # config/drivers/http.yaml
 base_url: "https://api.example.com/v1"
 ```
 
-`base_url` is the address of the API; the path of a call comes after it. The token comes from the environment: `SKEIN_DRIVERS__HTTP__TOKEN`. For a service without a token, set `auth` to `none`. All settings: [the table](../../docs/http.md#settings).
+## Methods
+
+Every method takes `path`, `params`, `headers` and `full`. `put`, `post`, `patch` and `delete` also take `body`.
+
+| Capability | What it does |
+|---|---|
+| `get(path)` | Reads what is at an address. Repeatable. |
+| `head(path)` | The status and the headers. Repeatable. |
+| `put(path, body=...)` | Puts data in place of what is there. |
+| `post(path, body=...)` | Sends data. |
+| `patch(path, body=...)` | Changes a part. |
+| `delete(path)` | Deletes what is there. |
+
+The core never repeats `put`, `delete`, `post` or `patch`.
+
+## Limits
+
+- One call is one request: it does not follow pages.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `auth bearer needs a token` | Set the token variable, or set `auth: none`. |
+| `cannot connect to <host>` | Check `base_url` and the network. For a certificate of your own authority, set `ca_file`. |
+| `no answer in time` | Raise `timeout`. |
+| `the token holds a character no header may have` | Remove the line break or other control character from the variable. |
+| `is neither the host of base_url nor one of allowed_hosts` | Add the host to `allowed_hosts`. |
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_http/](src/skein_drivers_http/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_http/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/http/src/skein_drivers_http/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/http/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/http/tests/README.md) | the tests |
 
 It needs the core (`skein`), `skein-drivers-openapi` (the runtime) and `httpx2`.
 
@@ -92,8 +136,8 @@ uv run pytest packages/http -q
 
 ## Not finished
 
-- A body is always sent as JSON. There are no forms and no files.
+- A body is always sent as JSON. There are no forms and no file uploads.
 
 ## Documents
 
-[docs/http.md](../../docs/http.md) explains the driver in full. [driver-http](../../wiki/driver-http.md) is the generated page of its capabilities and settings.
+[docs/http.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/http.md) explains the driver in full. [driver-http](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-http.md) is the generated page of its capabilities and settings.

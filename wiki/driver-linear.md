@@ -83,7 +83,7 @@ Calls Linear.
 use = "skein_drivers_linear.driver:LinearApi"
 ```
 
-Install: `uv add "skein-drivers-linear @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/linear"`
+Install: `uv add skein-drivers-linear`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -108,7 +108,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_linear.driver:ScriptedLinear"
 ```
 
-Install: `uv add "skein-drivers-linear @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/linear"`
+Install: `uv add skein-drivers-linear`
 
 No settings.
 

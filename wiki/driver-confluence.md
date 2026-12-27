@@ -2542,7 +2542,7 @@ Calls Confluence Cloud.
 use = "skein_drivers_confluence.driver:ConfluenceApi"
 ```
 
-Install: `uv add "skein-drivers-confluence @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/confluence"`
+Install: `uv add skein-drivers-confluence`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -2568,7 +2568,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_confluence.driver:ScriptedConfluence"
 ```
 
-Install: `uv add "skein-drivers-confluence @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/confluence"`
+Install: `uv add skein-drivers-confluence`
 
 No settings.
 

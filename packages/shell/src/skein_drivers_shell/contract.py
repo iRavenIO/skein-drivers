@@ -1,5 +1,6 @@
 """The contract: a command that may change something, and one that only reads. No I/O."""
 
+import os
 from typing import Any
 
 from skein import Driver, capability
@@ -43,5 +44,12 @@ class Shell(Driver):
             raise DriverError(text, kind="invalid_request")
         if any("\0" in text for text in [params["command"], *args]):
             raise DriverError("a zero character cannot be in a command", kind="invalid_request")
+        try:
+            for text in [params["command"], *args]:
+                os.fsencode(text)
+            (params["stdin"] or "").encode()
+        except UnicodeEncodeError:  # its text would show a part of the argument
+            text = "the command, args or stdin hold a character that cannot be written as UTF-8"
+            raise DriverError(text, kind="invalid_request") from None
         if params["timeout"] is not None and params["timeout"] <= 0:
             raise DriverError("timeout is above 0", kind="invalid_request")

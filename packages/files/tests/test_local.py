@@ -1,4 +1,4 @@
-"""LocalFiles (T2.3)."""
+"""LocalFiles."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ class TestLocalFilesContract(_Suite):  # type: ignore[valid-type, misc]
 
     # The suite's sample arguments are `{}` for a dict and "text" for a path: no `Rows` or
     # `Chunk`, and an `out_dir` that is a file. These three are tested in test_index.py,
-    # test_slice.py and test_read_range.py.
+    # test_slice.py.
     def test_index(self) -> None:
         pytest.skip("a sample path is not a folder to write a snapshot into")
 

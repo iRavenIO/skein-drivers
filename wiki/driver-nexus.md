@@ -129,7 +129,7 @@ Calls a Nexus Repository server.
 use = "skein_drivers_nexus.driver:NexusApi"
 ```
 
-Install: `uv add "skein-drivers-nexus @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/nexus"`
+Install: `uv add skein-drivers-nexus`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -154,7 +154,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_nexus.driver:ScriptedNexus"
 ```
 
-Install: `uv add "skein-drivers-nexus @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/nexus"`
+Install: `uv add skein-drivers-nexus`
 
 No settings.
 

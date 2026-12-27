@@ -1,4 +1,4 @@
-"""T10.2: `Model.embed` (docs/model.md · Embeddings)."""
+"""`Model.embed` (docs/model.md · Embeddings)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""`slice` and `read_range` of LocalFiles, and compatibility with the core's reader (T3.4)."""
+"""`slice` and `read_range` of LocalFiles, and compatibility with the core's reader."""
 
 from __future__ import annotations
 

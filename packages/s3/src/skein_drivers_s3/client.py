@@ -76,6 +76,11 @@ DEFAULTS = {
 def make_client(settings: Mapping[str, Any]) -> Any:
     """A client that sends each request once: the core tries a failed call again."""
     values = {**DEFAULTS, **settings}
+    for name in ("access_key_id", "secret_access_key", "session_token"):
+        # The SDK quotes a header it cannot send, and with it the key.
+        if not str(values.get(name) or "").isprintable():
+            text = f"{name} holds a line break or another control character"
+            raise DriverError(f"the S3 settings are wrong: {text}", kind="auth")
     config = Config(
         retries={"total_max_attempts": 1},
         connect_timeout=values["timeout_s"],

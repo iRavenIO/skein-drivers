@@ -199,7 +199,7 @@ Good to know:
 
 The file of the trigger writer was checked against GitLab's schema, and the flows were run with the variables of a CI job. It was not tried in a real pipeline.
 
-On 23 December 2026, on a public project of gitlab.com without a token: lists of more than one page (with keyset and with numbers), several values in one argument, a file, a project that does not exist, and GraphQL. With a token, on an instance of one's own, and the keyset pages that need a token (jobs, users, audit events, tags) were not tried: there was no token for tests.
+On 23 December 2026, on a public project of gitlab.com without a token: lists of more than one page (with keyset and with numbers), several values in one argument, a file, a project that does not exist, and GraphQL. With a token, on an instance of one's own, and the keyset pages that need a token (jobs, users, audit events, tags) were not tried.
 
 ```console
 uv run pytest packages/gitlab -m live -q      # SKEIN_GITLAB_TEST_URL and SKEIN_GITLAB_TEST_TOKEN: your instance

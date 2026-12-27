@@ -132,6 +132,9 @@ class Nexus(Driver):
     def precheck(self, capability: str, params: dict[str, Any]) -> None:
         if "continuationToken" in (params.get("params") or {}) and capability in NAMES:
             raise refused("continuationToken is the driver's: it follows the pages itself")
+        for name in ("q", "repository"):
+            if name in (params.get("params") or {}) and params.get(name) is not None:
+                raise refused(f"params holds {name}, which the argument {name} gives already")
         if capability == "delete_components" and params["id"] in ("", ".", ".."):
             raise refused(f"{params['id']!r} is not an id of a component")
         if capability == "create_components":

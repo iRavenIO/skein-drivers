@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-sonarqube
@@ -66,8 +66,10 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-sonarqube @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/sonarqube"
+uv add skein-drivers-sonarqube
 ```
+
+or `pip install skein-drivers-sonarqube`.
 
 ## Settings
 
@@ -75,13 +77,48 @@ uv add "skein-drivers-sonarqube @ git+https://github.com/iRavenIO/skein-drivers#
 
 For a test, `use = "skein_drivers_sonarqube:ScriptedSonarQube"` answers without the service.
 
+A setting goes in `config/drivers/sonarqube.yaml`.
+
+| Setting | What it is | Default |
+|---|---|---|
+| `base_url` | The address of the server; https://sonarcloud.io for SonarQube Cloud | none, needed |
+| `token` | Secret. The token. With `auth: basic`: `name:password` | none |
+| `auth` | `bearer`, `basic`, `header:<name>` or `none` | `bearer` |
+| `ca_file` | A file of certificates trusted beside the public ones | none |
+| `client_certificate` | A file with the client certificate | none |
+| `client_key` | Secret. The key of `client_certificate`, as text | none |
+| `timeout` | Seconds without an answer before a request gives up | `30.0` |
+| `max_answer_mb` | A larger answer is refused | `64` |
+| `user_agent` | The name the service sees in `User-Agent` | `skein-drivers-sonarqube/<version>` |
+| `page_size` | Entries of one page of a list. 0: as the service likes | `100` |
+| `max_pages` | Pages of one list at most | `100` |
+
+## What each call does
+
+| Call | What it does |
+|---|---|
+
+The raw calls `api_qualitygates_project_status`, `api_issues_search`, `api_measures_component`, `api_hotspots_search`, `api_ce_task`, `api_issues_add_comment`, `api_issues_do_transition`, `api_download`, `api_get`, `api_head`, `api_put`, `api_delete`, `api_post`, `api_patch` reach any other path below `base_url`.
+
+## When it fails
+
+| What you see | What to do |
+|---|---|
+| The step stops before any request and asks for a token | No token is set. Set the environment variable, or `auth: none` where the service needs none |
+| `auth` (401 or 403) | The token is wrong or has no right to do this |
+| `not_found` (404) | The thing is not there, or the token may not see it |
+| `rate_limit` (429) | Wait. The error carries the wait that the service asks for |
+| `unavailable` (5xx, or no connection) | Check `base_url` and the service. For a certificate of your own authority, set `ca_file` |
+| `timeout` | Raise `timeout` |
+| An answer is refused as too large | Raise `max_answer_mb`, or save the file with `api_download` |
+
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_sonarqube/](src/skein_drivers_sonarqube/README.md) | the code |
-| [fixtures/](fixtures/README.md) | the answers of the fake |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_sonarqube/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/sonarqube/src/skein_drivers_sonarqube/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/sonarqube/fixtures/README.md) | the answers of the fake |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/sonarqube/tests/README.md) | the tests |
 
 It needs the core (`skein`) and `skein-drivers-openapi`.
 
@@ -93,9 +130,9 @@ uv run pytest packages/sonarqube -q
 
 ## Not finished
 
-- It was not tried against a server.
+- It was not tried with a real service.
 - Version 2 of the Web API is reached with the raw calls only.
 
 ## Documents
 
-[docs/sonarqube.md](../../docs/sonarqube.md) explains the driver in full. [driver-sonarqube](../../wiki/driver-sonarqube.md) is the generated page of its capabilities and settings.
+[docs/sonarqube.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/sonarqube.md) explains the driver in full. [driver-sonarqube](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-sonarqube.md) is the generated page of its capabilities and settings.

@@ -14,6 +14,7 @@ from urllib.request import getproxies, proxy_bypass
 
 import httpx2 as httpx
 
+from skein_drivers_openapi import logs
 from skein_drivers_openapi.errors import unsent
 
 LOCAL = "http://localhost"  # what a request to a socket says it is for
@@ -97,7 +98,15 @@ def _why(error: Exception) -> str:
     return str(getattr(error, "strerror", None) or type(error).__name__)
 
 
-class _Client(httpx.Client):
+class _Quiet(httpx.Client):
+    """A client whose requests are logged without their whole address."""
+
+    def send(self, request: httpx.Request, **given: Any) -> httpx.Response:
+        with logs.quiet():
+            return super().send(request, **given)
+
+
+class _Client(_Quiet):
     """A client with a certificate, which goes to the scheme, host and port of `base_url` and to
     nothing else. It chooses before the patterns of the proxy variables do: `NO_PROXY` makes some
     that rank above a mount."""
@@ -136,9 +145,9 @@ def client(base_url: str, timeout: float, trusted: Trust) -> httpx.Client:
     given: dict[str, Any] = {"timeout": timeout, "follow_redirects": False}
     if path := socket_of(base_url):
         # With a transport of its own the client takes no proxy: every request is for the socket.
-        return httpx.Client(transport=httpx.HTTPTransport(uds=path), **given)
+        return _Quiet(transport=httpx.HTTPTransport(uds=path), **given)
     if trusted.others is not True:
         given["verify"] = trusted.others
     if trusted.own is None:
-        return httpx.Client(**given)
+        return _Quiet(**given)
     return _Client(httpx.URL(base_url), trusted.own, **given)

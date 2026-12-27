@@ -1,5 +1,5 @@
 """`scripts/new.py driver <name> --generated <description>` makes a package that lints and passes
-its own tests, and its fake works as a binding of a flow (T13.4)."""
+its own tests, and its fake works as a binding of a flow."""
 
 from __future__ import annotations
 
@@ -47,6 +47,8 @@ def test_a_generated_driver_lints_and_passes_its_tests(
     package = repository / "packages" / name
     source = package / "src" / f"skein_drivers_{name}"
     assert f"class {cls}(Driver)" in (source / "generated.py").read_text()
+    # The contract has `api_download`, which the runtime got with 0.8.0.
+    assert "skein-drivers-openapi>=0.8.1" in (package / "pyproject.toml").read_text()
     assert "url: https://shelf.example" in (package / "vendor" / "VERSION").read_text()
     assert '"add_book": "",' in (package / "tests" / "test_flags.py").read_text()
     for path in package.rglob("*"):  # nothing of the template is left
@@ -58,7 +60,7 @@ def test_a_generated_driver_lints_and_passes_its_tests(
     assert heading_fault(text) is None
     assert "uv add " in text and f"pytest packages/{name} -q" in text
     assert "Do not install" not in text and "templates/" not in text
-    page = read(text, "../../")
+    page = read(text)
     assert page.name == f"skein-drivers-{name.replace('_', '-')}"
     assert same(output := show(page, package), page.output), output
     bin_folder = Path(sys.executable).parent

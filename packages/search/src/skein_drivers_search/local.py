@@ -7,6 +7,7 @@ import contextlib
 import os
 import shutil
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,8 @@ from skein_drivers_search.contract import Passage, Search
 from skein_drivers_search.passages import split
 
 FOLDER = "search"
+
+_SWAP = threading.Lock()  # while an index is put in place
 
 
 class LocalSearch(Search):
@@ -68,7 +71,11 @@ class LocalSearch(Search):
                 kind="invalid_request",
             )
         try:
-            return target.read_text(encoding=self.config.encoding)
+            # not read_text: it turns CRLF into LF, and the offsets would not fit the file
+            return target.read_bytes().decode(self.config.encoding)
+        except LookupError:
+            text = f"the setting encoding is not one Python knows: {self.config.encoding}"
+            raise DriverError(text, kind="invalid_request") from None
         except FileNotFoundError:
             raise DriverError(f"{path}: no such file", kind="invalid_request") from None
         except (IsADirectoryError, NotADirectoryError):
@@ -121,13 +128,14 @@ class LocalSearch(Search):
         """Replace `target` by `work`: the old index is moved aside first, so there is never
         a half-written index at `target`."""
         old: Path | None = None
-        if target.exists():
-            old = target.with_name(f".{target.name}.old.{os.getpid()}")
-            shutil.rmtree(old, ignore_errors=True)  # of a build that stopped, with this pid
-            os.replace(target, old)
-        os.replace(work, target)
-        if old is not None:
-            shutil.rmtree(old, ignore_errors=True)
+        with _SWAP:  # two threads with one target would move each other's index
+            if target.exists():
+                old = target.with_name(f".{target.name}.old.{os.getpid()}")
+                shutil.rmtree(old, ignore_errors=True)  # of a build that stopped, with this pid
+                os.replace(target, old)
+            os.replace(work, target)
+            if old is not None:
+                shutil.rmtree(old, ignore_errors=True)
 
     def query(
         self, index: str, text: str, k: int = 5, under: str | list[str] | None = None

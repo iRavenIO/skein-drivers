@@ -3,7 +3,10 @@ fake (docs/slack.md)."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import logging
+import threading
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +33,31 @@ LISTS = {
     "conversations_replies": "messages",
     "conversations_list": "channels",
 }
+_quiet = threading.local()  # set while a file is uploaded
+
+
+class _NoTicket(logging.Filter):
+    """The libraries of HTTP log the address of a request and the headers of an answer, and who
+    has the address of an upload can send a file."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if getattr(_quiet, "on", False):
+            record.msg, record.args = "the upload of a file", ()
+        return True
+
+
+for _name in ("httpx2", "connection", "http11", "http2", "proxy", "socks"):
+    _full = _name if _name == "httpx2" else f"httpcore2.{_name}"
+    logging.getLogger(_full).addFilter(_NoTicket())
+
+
+@contextmanager
+def _unlogged() -> Iterator[None]:
+    _quiet.on = True
+    try:
+        yield
+    finally:
+        _quiet.on = False
 
 
 class SlackConfig(OpenApiConfig):
@@ -173,7 +201,7 @@ class SlackApi(Slack, OpenApiDriver):
             "User-Agent": self.config.user_agent,
             "Content-Type": "application/octet-stream",
         }
-        with self._client() as client:
+        with _unlogged(), self._client() as client:
             request = client.build_request("POST", url, content=data, headers=headers)
             response = self._try(client, request, shown)
         if response.status_code >= 300:

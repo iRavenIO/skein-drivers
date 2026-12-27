@@ -395,3 +395,11 @@ def test_over_a_unix_socket_no_other_host_is_reached(tmp_path: Path) -> None:
     with pytest.raises(DriverError) as error:
         http.get("https://files.example.com/x")
     assert error.value.data == {"sent": False} and "socket" in str(error.value)
+
+
+@pytest.mark.parametrize("method", ["GET", "head"])
+def test_api_takes_no_body_for_a_method_that_has_none(tmp_path: Path, method: str) -> None:
+    with service(always()) as web, pytest.raises(DriverError, match="body") as error:
+        make(tmp_path, web.url).api(method, "/x", body={"a": 1})
+    assert (error.value.kind, error.value.data) == ("invalid_request", {"sent": False})
+    assert web.asked == []

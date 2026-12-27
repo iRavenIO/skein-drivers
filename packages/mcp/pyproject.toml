@@ -1,6 +1,6 @@
 [project]
 name = "skein-drivers-mcp"
-version = "0.1.1"
+version = "0.1.2"
 description = "Use the tools of any MCP server from a Skein step."
 readme = "README.md"
 license = "Apache-2.0"

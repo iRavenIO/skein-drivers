@@ -26,9 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "templates" / "driver"
 GENERATED = ROOT / "templates" / "generated"
-INSTALL = """```console
-uv add "skein-drivers-{package} @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/{folder}"
-```"""  # noqa: E501
+INSTALL = "```console\nuv add skein-drivers-{package}\n```"
 TEST = "## Test it\n\n```console\nuv run pytest {} -q\n"  # in the README of the package
 FLAGS = {"read_only=True": "read_only", "idempotent=True": "idempotent", "": ""}
 
@@ -78,9 +76,10 @@ def _by_hand(target: Path, name: str, camel: str) -> None:
             (
                 "Do not install this package. Copy it with "
                 "`uv run python scripts/new.py driver <name>`.",
-                INSTALL.format(package=name.replace("_", "-"), folder=name),
+                INSTALL.format(package=name.replace("_", "-")),
             ),
             (TEST.format("templates/driver"), TEST.format(f"packages/{name}")),
+            ("blob/main/templates/driver/", f"blob/main/packages/{name}/"),
             ("drivers.example", f"drivers.{name}"),
             ("| [example] ", f"| [{name}] "),
             ("[example] echo", f"[{name}] echo"),
@@ -112,9 +111,10 @@ def _generated(target: Path, name: str, camel: str, description: Path, more: lis
             (
                 "Do not install this package. Make your own with "
                 "`uv run python scripts/new.py driver <name> --generated <description>`.",
-                INSTALL.format(package=name.replace("_", "-"), folder=name),
+                INSTALL.format(package=name.replace("_", "-")),
             ),
             (TEST.format("templates/generated"), TEST.format(f"packages/{name}")),
+            ("blob/main/templates/generated/", f"blob/main/packages/{name}/"),
             ("skein-drivers-bookshop", f"skein-drivers-{name.replace('_', '-')}"),
             ("bookshop.yaml", f"{camel.lower()}.yaml"),
             ("Bookshop", camel),

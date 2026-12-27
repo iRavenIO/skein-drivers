@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -219,3 +221,27 @@ def test_a_whole_answer_says_nothing(tmp_path: Path) -> None:
         driver = make(tmp_path, web.url)
         driver.queries_search_queries("org", "proj", "text")
     assert "there is more" not in str(driver.log.records)
+
+
+def test_a_call_during_a_list_does_not_change_its_api_version(tmp_path: Path) -> None:
+    there, go = threading.Event(), threading.Event()
+
+    def answer(asked: Any) -> Reply:
+        found: dict[str, Any] = {"value": []}
+        if "comments" in asked.path:
+            found = {"comments": [1]}
+            if "continuationToken" not in dict(asked.query):
+                there.set()
+                go.wait(5)
+                found["continuationToken"] = "t"
+        return Reply(200, json.dumps(found), {"Content-Type": "application/json"})
+
+    with service(answer) as web, ThreadPoolExecutor(1) as other:
+        driver = make(tmp_path, web.url)
+        slow = other.submit(driver.comments_get_comments, "org", "proj", 1)
+        assert there.wait(5)
+        driver.pipelines_list("org", "proj")
+        go.set()
+        slow.result(10)
+    versions = [dict(a.query)["api-version"] for a in web.asked if "comments" in a.path]
+    assert versions == ["7.1-preview.4", "7.1-preview.4"]

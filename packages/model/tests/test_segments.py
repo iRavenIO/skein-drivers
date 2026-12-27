@@ -1,4 +1,4 @@
-"""Timed segments of a transcription (T12.15)."""
+"""Timed segments of a transcription."""
 
 from __future__ import annotations
 

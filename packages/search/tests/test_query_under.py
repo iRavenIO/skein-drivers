@@ -1,4 +1,4 @@
-"""A query under a folder of the sources (T12.4)."""
+"""A query under a folder of the sources."""
 
 from __future__ import annotations
 

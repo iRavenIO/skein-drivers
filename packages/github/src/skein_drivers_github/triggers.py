@@ -14,6 +14,7 @@ from skein.sdk.triggers import EVERY_ID, ProjectInfo, StartLine, cron_of
 FOLDER = ".github/workflows"
 STEPS = "skein_steps_github"  # the package of the start steps
 SHORTEST = 300  # GitHub starts a schedule every 5 minutes at most
+FAILED = "workflow_run_failed"
 
 # A flow's path goes into YAML, into a pattern and into a shell line. Every character of this set
 # means itself in all of them; any other path is refused.
@@ -31,9 +32,10 @@ EVENTS = {
         "  pull_request:\n    types: [closed]\n",
         "    if: github.event.pull_request.merged == true\n",
     ),
-    # Every workflow but this one, which would start itself again when it fails.
-    "workflow_run_failed": (
-        '  workflow_run:\n    workflows: ["**", "!{name}"]\n    types: [completed]\n',
+    # Every workflow but those written for this event: one would start itself, or two of them
+    # each other, again and again.
+    FAILED: (
+        '  workflow_run:\n    workflows: ["**", {excluded}]\n    types: [completed]\n',
         "    if: >-\n"
         '      contains(fromJSON(\'["failure", "timed_out", "startup_failure"]\'),\n'
         "      github.event.workflow_run.conclusion)\n",
@@ -93,7 +95,14 @@ class GitHubActions:
         return _safe(start.flow) and named and _on(start, "UTC") is not None
 
     def write(self, starts: Sequence[StartLine], project: ProjectInfo) -> dict[str, str]:
-        return {_path(start.flow): _workflow(start, project) for start in starts}
+        handlers = sorted(
+            {
+                f"skein {start.flow}"
+                for start in starts
+                if start.step == FAILED and self.accepts(start)
+            }
+        )
+        return {_path(start.flow): _workflow(start, project, handlers) for start in starts}
 
     def listen(
         self, starts: Sequence[StartLine], on_event: Callable[[dict[str, Any]], None]
@@ -129,7 +138,7 @@ def _on(start: StartLine, timezone: str) -> tuple[str, str] | None:
     return f'  schedule:\n    - cron: "{cron}"\n{zone}', ""
 
 
-def _workflow(start: StartLine, project: ProjectInfo) -> str:
+def _workflow(start: StartLine, project: ProjectInfo, handlers: list[str]) -> str:
     if not _safe(start.flow):
         raise ValueError(f"the path {start.flow!r} cannot go into a workflow")
     found = _on(start, project.timezone)
@@ -140,7 +149,7 @@ def _workflow(start: StartLine, project: ProjectInfo) -> str:
     return WORKFLOW.format(
         flow=start.flow,
         name=name,
-        on=on.replace("{name}", name),
+        on=on.replace("{excluded}", ", ".join(f'"!{handler}"' for handler in handlers)),
         condition=condition,
         secrets="".join(_secret(variable) for variable in start.secrets if variable != TOKEN),
     )

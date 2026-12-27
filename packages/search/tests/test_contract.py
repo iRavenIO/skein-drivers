@@ -1,4 +1,4 @@
-"""The Search contract, its fake, and what the core does with a step that uses it (T6.1)."""
+"""The Search contract, its fake, and what the core does with a step that uses it."""
 
 from __future__ import annotations
 

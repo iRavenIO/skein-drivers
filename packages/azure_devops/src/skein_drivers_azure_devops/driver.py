@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import re
 from collections.abc import Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
@@ -39,6 +40,8 @@ TOPS = tuple(top for _, top in SKIPS)
 # What an answer, or an entry of its list, says when it does not hold everything.
 CUT = ("hasMore", "hasMoreCommits", "commentTruncated")
 REPORTING = ("reporting_work_item_", "work_item_revisions_discussions_")
+# The preview number of the operation that runs; each thread has its own.
+PREVIEW: ContextVar[int] = ContextVar("skein_drivers_azure_devops_preview", default=0)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -72,7 +75,6 @@ class AzureDevopsApi(AzureDevops, OpenApiDriver):
                 raise ValueError("api_version is a version of Azure DevOps, such as 7.1")
 
     config: Config
-    _preview = 0  # of the operation that runs
 
     def _auth(self, url: httpx.URL) -> dict[str, str]:
         if self.config.auth != "basic":
@@ -88,7 +90,7 @@ class AzureDevopsApi(AzureDevops, OpenApiDriver):
         return {"Authorization": f"Basic {pair}"}
 
     def _answer(self, name: str, given: Mapping[str, Any]) -> Any:
-        self._preview = next((n for start, n in PREVIEWS.items() if name.startswith(start)), 0)
+        PREVIEW.set(next((n for start, n in PREVIEWS.items() if name.startswith(start)), 0))
         return super()._answer(name, given)
 
     def _send(
@@ -103,7 +105,8 @@ class AzureDevopsApi(AzureDevops, OpenApiDriver):
         unsafe: bool = False,
     ) -> httpx.Response:
         if "api-version" not in (name for name, _ in query):
-            preview = f"-preview.{self._preview}" if self._preview else ""
+            number = PREVIEW.get()
+            preview = f"-preview.{number}" if number else ""
             query = [*query, ("api-version", f"{self.config.api_version}{preview}")]
         return super()._send(client, method, url, query, headers, body, media, unsafe)
 

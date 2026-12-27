@@ -744,7 +744,7 @@ Calls an Argo Workflows server.
 use = "skein_drivers_argo_workflows.driver:ArgoWorkflowsApi"
 ```
 
-Install: `uv add "skein-drivers-argo-workflows @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/argo_workflows"`
+Install: `uv add skein-drivers-argo-workflows`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -769,7 +769,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_argo_workflows.driver:ScriptedArgoWorkflows"
 ```
 
-Install: `uv add "skein-drivers-argo-workflows @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/argo_workflows"`
+Install: `uv add skein-drivers-argo-workflows`
 
 No settings.
 

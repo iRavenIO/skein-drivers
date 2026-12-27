@@ -1,6 +1,6 @@
 [project]
 name = "skein-drivers-files"
-version = "0.3.2"
+version = "0.3.3"
 description = "The files driver."
 readme = "README.md"
 license = "Apache-2.0"

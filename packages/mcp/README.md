@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-mcp
@@ -69,12 +69,23 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-mcp @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/mcp"
+uv add skein-drivers-mcp
 ```
 
 ## Settings
 
-A server that is a command:
+Write settings in `config/drivers/mcp.yaml`, or as variables such as `SKEIN_DRIVERS__MCP__TIMEOUT`. Secrets come only from the environment.
+A binding has either `command` or `url`.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `command` | empty | The command that starts the server: a name or an absolute path. |
+| `args` | `[]` | The arguments of the command. |
+| `env` | `[]` | The variables that the command gets, by name. `NAME:secret` is masked in the answers. |
+| `url` | empty | The address of a server over HTTP. |
+| `headers` (secret) | none | Headers for `url`, one on each line: `Authorization: Bearer <token>`. |
+| `timeout` | 60.0 | Seconds to wait for one answer. |
+| `max_answer_mb` | 64 | A larger answer over HTTP is refused. |
 
 ```yaml
 # config/drivers/mcp.yaml
@@ -83,22 +94,46 @@ args: [mcp-server-time, --local-timezone, Europe/Berlin]
 env: [PATH, HOME]
 ```
 
-A server with an address has the one setting `url` in their place:
+For a server with an address:
 
 ```yaml
 # config/drivers/mcp.yaml
 url: "https://mcp.example.com/mcp"
 ```
 
-For a server that wants a token, see [A server with an address](../../docs/mcp.md#a-server-with-an-address).
+Put a key into `headers`, not into `url`: a message of the driver shows the path of the address. The `httpx2` and `httpcore2` loggers show a request to the server without its address, and no setting turns the address on.
+
+## Methods
+
+| Capability | What it does |
+|---|---|
+| `tools()` | Every tool as the server describes it. Repeatable. |
+| `call_read(tool, arguments=None)` | Calls a tool that the server marks as read-only and returns `text`, `data` and `content`. Repeatable. |
+| `call(tool, arguments=None)` | Calls any tool. It may change something, so the core never repeats it. |
+
+## Limits
+
+- Tools only: no resources and no prompts. No OAuth login.
+- A broken answer over HTTP is not resumed: the call fails.
+- Windows is not supported.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `a binding has either command or url` | Set one of the two. |
+| `there is no such command on PATH` | Give an absolute path, or put `PATH` into `env`. |
+| `no answer in <n> s` | Raise `timeout`. |
+| `the server refused` | Read the message of the server after the colon. |
+| `the answer is above max_answer_mb` | Ask the tool for less, or raise `max_answer_mb`. |
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_mcp/](src/skein_drivers_mcp/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_mcp/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/mcp/src/skein_drivers_mcp/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/mcp/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/mcp/tests/README.md) | the tests |
 
 It needs the core (`skein`) and `httpx2`.
 
@@ -110,10 +145,8 @@ uv run pytest packages/mcp -q
 
 ## Not finished
 
-- Tools only: no resources and no prompts of a server. No login with OAuth.
-- An answer over HTTP that breaks off is not taken up again; the call fails.
-- No service on the internet and no Linux machine was tried. Windows is not supported.
+- It was not tested on Linux or against a public service.
 
 ## Documents
 
-[docs/mcp.md](../../docs/mcp.md) explains the driver in full. [driver-mcp](../../wiki/driver-mcp.md) is the generated page of its capabilities and settings.
+[docs/mcp.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/mcp.md) explains the driver in full. [driver-mcp](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-mcp.md) is the generated page of its capabilities and settings.

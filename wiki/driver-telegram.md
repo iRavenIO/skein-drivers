@@ -90,7 +90,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_telegram.driver:ScriptedTelegram"
 ```
 
-Install: `uv add "skein-drivers-telegram @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/telegram"`
+Install: `uv add skein-drivers-telegram`
 
 No settings.
 
@@ -103,7 +103,7 @@ Calls Telegram.
 use = "skein_drivers_telegram.driver:TelegramApi"
 ```
 
-Install: `uv add "skein-drivers-telegram @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/telegram"`
+Install: `uv add skein-drivers-telegram`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

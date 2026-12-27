@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/skein-white.svg">
-  <img src="docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers
@@ -25,14 +25,6 @@ ok       line 3  the open tickets of data/tickets.csv are counted          0.3 s
 passed   1 line in 0.3 s
          metrics: driver_calls 1, files_rows_read 3
          see it with: skein show 20261225-054432-d48b
-```
-
-## Install
-
-Add the packages that your flow uses to your project:
-
-```console
-uv add "skein-drivers-files @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/files"
 ```
 
 ## The files of this flow
@@ -73,6 +65,22 @@ id,status
 2,closed
 3,open
 ```
+
+## Install
+
+You need Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). Add the package of one driver to your project. It brings the core, `skein-core`:
+
+```console
+uv add skein-drivers-files
+```
+
+The other packages install the same way, several at once if you like:
+
+```console
+uv add skein-drivers-search "skein-drivers-model[openai]"
+```
+
+To run the flow at the top, put it in `flows/count.skein`, beside the three files above, and run `uv run skein run flows/count.skein`.
 
 ## The packages
 
@@ -124,7 +132,7 @@ A driver has a contract (what it can do) and implementations (how).
 
 Two packages also write the files that start the flows of a project: `gitlab-ci` in `skein-drivers-gitlab` ([how](docs/gitlab.md#start-flows-from-gitlab-ci)) and `github-actions` in `skein-drivers-github` ([how](docs/github.md#start-flows-from-github-actions)).
 
-Status: version 0.5.0 of the repository. `model` is at 0.4.1, `files` at 0.3.2, `search` at 0.3.3, `forecast` at 0.2.1, `openapi` at 0.8.0, `decide`, `s3` and `vectors` at 0.1.2, `email`, `github`, `gitlab`, `graphql`, `http`, `jira`, `local`, `mcp`, `shell` and `slack` at 0.1.1, and all others at 0.1.0 (see [CHANGELOG.md](CHANGELOG.md)). Nothing is on PyPI.
+Status: version 0.5.1 of the repository. `model` is at 0.4.2, `files` at 0.3.3, `search` at 0.3.4, `forecast` at 0.2.2, `openapi` at 0.8.1, `decide`, `s3` and `vectors` at 0.1.3, `email`, `github`, `gitlab`, `graphql`, `http`, `jira`, `local`, `mcp`, `shell` and `slack` at 0.1.2, and all others at 0.1.1 (see [CHANGELOG.md](CHANGELOG.md)).
 
 What was tried against a real service:
 
@@ -138,8 +146,6 @@ What was tried against a real service:
 | no: tested with stand-ins | the model server, for Ollama and Timestral |
 
 The files of the trigger writers did not run on GitHub or in a real GitLab. Linux was not tried.
-
-You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/) and the core at 0.10.0 or newer, which uv installs.
 
 **Drivers do the data work.** Every read and write of data happens in a driver, called by a step, inside a job that runs on a worker, wherever that worker is. The Skein engine only sends jobs and decides what runs next; it never opens a data file ([core docs/20](https://github.com/iRavenIO/Skein/blob/main/docs/20-language.md#the-engine-writes-no-data)).
 
@@ -173,13 +179,6 @@ How settings and the run log work: [Skein docs/17](https://github.com/iRavenIO/S
 
 ## Work on this repository
 
-The other packages install [as the first one does](#install), several at once if you like:
-
-```console
-uv add "skein-drivers-search @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/search" \
-       "skein-drivers-model[openai] @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/model"
-```
-
 In a clone of this repository (the core comes from GitHub, pinned by `uv.lock`):
 
 ```console
@@ -197,12 +196,12 @@ uv run pytest packages/files/tests/test_index.py -m slow -s    # indexes 2.4 GB;
 | [docs/](docs/README.md) | one page per driver, the layout of the repository and the decisions |
 | [wiki/](wiki/Home.md) | one generated page per driver: its capabilities and settings |
 | [templates/](templates/README.md) | the two example packages that a new driver starts from |
-| [scripts/](scripts/README.md) | `new.py`, which makes a new package, `readme.py`, which runs the flow of a README, and `facts.py`, which cuts a description to its facts |
+| [scripts/](scripts/README.md) | `new.py` (a new package), `readme.py` (runs the flow of a README), `facts.py` (cuts a description to its facts) and `recall.py` (measures the recall of `vectors`) |
 | [tests/](tests/README.md) | checks of the whole repository: versions, sources, the template, the READMEs and the logo |
 
 ## Documents
 
-Start with the page of the driver you need, in the column "Docs" of [the packages](#the-packages). Then read [docs/providers.md](docs/providers.md) (what each provider can do), [docs/layout.md](docs/layout.md) (the repository) or [docs/DECISIONS.md](docs/DECISIONS.md) (each decision with its reason).
+Start with the page of the driver you need, in the column "Docs" of [the packages](#the-packages). Then read [docs/providers.md](docs/providers.md) (what each provider can do), [docs/layout.md](docs/layout.md) (the repository) or [docs/DECISIONS.md](docs/DECISIONS.md) (each decision with its reason). For a problem, see [the questions people ask](docs/questions.md).
 
 ## License
 

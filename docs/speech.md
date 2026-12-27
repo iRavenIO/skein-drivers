@@ -101,8 +101,8 @@ MB is 1,000,000 bytes, as for images. A missing file, another extension or a lar
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `api_key` | — (secret, required) | |
-| `model` | — (required) | for example `gpt-transcribe` |
+| `api_key` | none (secret, required) | |
+| `model` | none (required) | for example `gpt-transcribe` |
 | `base_url` | `""` | another endpoint; empty means the SDK default |
 | `organization` | `""` | |
 | `timeout_s` | `300.0` | per request: a long recording takes a while |
@@ -115,7 +115,7 @@ MB is 1,000,000 bytes, as for images. A missing file, another extension or a lar
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `api_key` | — (secret, required) | |
+| `api_key` | none (secret, required) | |
 | `model` | `asr-1.0` | the only model MiniMax lists |
 | `base_url` | `https://api.minimax.io` | |
 | `timeout_s` | `300.0` | per request |

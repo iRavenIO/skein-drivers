@@ -95,7 +95,7 @@ Objects of AWS S3, or of a store that is compatible with it.
 use = "skein_drivers_s3.driver:S3Files"
 ```
 
-Install: `uv add "skein-drivers-s3 @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/s3"`
+Install: `uv add skein-drivers-s3`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -121,7 +121,7 @@ The same with temporary keys, which need a session token too.
 use = "skein_drivers_s3.driver:S3TemporaryFiles"
 ```
 
-Install: `uv add "skein-drivers-s3 @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/s3"`
+Install: `uv add skein-drivers-s3`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

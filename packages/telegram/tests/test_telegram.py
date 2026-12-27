@@ -6,6 +6,7 @@ from __future__ import annotations
 import functools
 import json
 import logging
+import tracemalloc
 from pathlib import Path
 from typing import Any
 
@@ -291,3 +292,19 @@ def test_the_token_of_another_bot_is_not_asked_for(tmp_path: Path, name: str, me
             with pytest.raises(DriverError, match="token") as error:
                 driver.precheck(name, {"method": written})
             assert error.value.data == {"sent": False}
+
+
+def test_a_file_that_is_too_large_is_not_read(tmp_path: Path) -> None:
+    with (tmp_path / "big").open("wb") as file:
+        file.truncate(50 * 1000 * 1000 + 1)
+    with service(ok({})) as web:
+        telegram = make(tmp_path, web.url)
+        tracemalloc.start()
+        try:
+            with pytest.raises(DriverError, match="50000001 bytes") as error:
+                telegram.send_document("@news", "big")
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+    assert error.value.data == {"sent": False} and web.asked == []
+    assert peak < 5_000_000

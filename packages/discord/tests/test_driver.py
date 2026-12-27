@@ -264,10 +264,12 @@ def test_a_wrong_raw_path_does_not_name_the_token(tmp_path: Path, path: str) -> 
     with service(ok) as web:
         driver = make(tmp_path, web.url)
         for call in (driver.api_post, driver.api_put):
+            with pytest.raises(DriverError) as checked:
+                driver.precheck(call.__name__, {"path": path, "params": None, "body": None})
             with pytest.raises(DriverError) as found:
-                driver.precheck("api_post", {"path": path, "params": None, "body": None})
                 call(path)
-            assert SECRET not in str(found.value)
+            assert checked.value.data == {"sent": False}
+            assert SECRET not in str(checked.value) + str(found.value)
     assert SECRET in driver._made
 
 
@@ -339,3 +341,30 @@ def test_another_spelling_of_a_path_mentions_nobody_too(tmp_path: Path, path: st
     with service(ok) as web:
         make(tmp_path, web.url).api_post(path, body={"content": "@everyone"})
     assert json.loads(web.asked[0].body)["allowed_mentions"] == {"parse": []}
+
+
+@pytest.mark.parametrize(
+    ("name", "path"),
+    [
+        ("api_get", "users/@me"),
+        ("api_get", "/channels/../users"),
+        ("api_delete", "/channels/1#x"),
+        ("api_post", "/webhooks/7/hook-token/slack"),
+        ("api_download", "/users/@me?x=1"),
+    ],
+)
+def test_precheck_refuses_the_paths_that_the_call_refuses(
+    tmp_path: Path, name: str, path: str
+) -> None:
+    with service(ok) as web:
+        given = {"path": path, "params": None, "query": None, "body": None}
+        with pytest.raises(DriverError) as error:
+            make(tmp_path, web.url).precheck(name, given)
+    assert error.value.data == {"sent": False} and web.asked == []
+
+
+def test_a_token_with_a_line_break_in_it_is_not_quoted(tmp_path: Path) -> None:
+    driver = make(tmp_path, "http://127.0.0.1:9")
+    with pytest.raises(DriverError, match="no address may have") as error:
+        driver.api_get("/webhooks/7/hidden-of-the\nhook")
+    assert "hidden" not in error.value.message

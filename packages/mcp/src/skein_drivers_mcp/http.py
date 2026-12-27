@@ -6,6 +6,9 @@ import codecs
 import contextlib
 import io
 import json
+import logging
+import re
+import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
 from typing import Any
@@ -19,12 +22,41 @@ from skein_drivers_mcp.transport import Message, messages
 SESSION = "Mcp-Session-Id"
 CLOSE_S = 2.0
 MAX_REFUSAL = 100_000  # bytes read of an answer that is no success
+_quiet = threading.local()  # set while a request to the server is made
+
+
+class _NoAddress(logging.Filter):
+    """The libraries of HTTP log the address of a request and the headers of an answer, and the
+    address of a server can hold a key."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if getattr(_quiet, "on", False):
+            record.msg, record.args = "a request to the MCP server", ()
+        return True
+
+
+for _name in ("httpx2", "connection", "http11", "http2", "proxy", "socks"):
+    _full = _name if _name == "httpx2" else f"httpcore2.{_name}"
+    logging.getLogger(_full).addFilter(_NoAddress())
+
+
+@contextlib.contextmanager
+def _unlogged() -> Iterator[None]:
+    before = getattr(_quiet, "on", False)  # an answer to the server goes out inside a request
+    _quiet.on = True
+    try:
+        yield
+    finally:
+        _quiet.on = before
 
 
 class HttpTransport:
     http = True
 
-    def __init__(self, url: str, headers: Mapping[str, str], user_agent: str) -> None:
+    def __init__(
+        self, url: str, headers: Mapping[str, str], user_agent: str, max_answer_mb: int = 64
+    ) -> None:
+        self._max_mb = max_answer_mb
         self._url = url
         self._shown = url.partition("?")[0]  # a query may hold a key
         self._own = {**headers, "User-Agent": user_agent}
@@ -64,7 +96,7 @@ class HttpTransport:
         return there
 
     def close(self) -> None:
-        with contextlib.closing(self._client), contextlib.suppress(httpx.HTTPError):
+        with _unlogged(), contextlib.closing(self._client), contextlib.suppress(httpx.HTTPError):
             if self._session:
                 version = {"MCP-Protocol-Version": self._version} if self._version else {}
                 headers = {**self._own, **version, **self._session}
@@ -85,13 +117,16 @@ class HttpTransport:
         }
         body = json.dumps(message, allow_nan=False).encode()
         try:
-            with self._client.stream(
-                "POST", self._url, content=body, headers=sent, timeout=timeout
-            ) as response:
+            with (
+                _unlogged(),
+                self._client.stream(
+                    "POST", self._url, content=body, headers=sent, timeout=timeout
+                ) as response,
+            ):
                 chunks = _until(response.iter_bytes(), end)
                 if response.status_code >= 300:
                     raise self._refused(response, chunks)
-                yield response, chunks
+                yield response, self._within(chunks)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ProxyError) as error:
             text = f"{self._shown}: cannot connect: {error}"
             raise DriverError(text, kind="unavailable", data={"sent": False}) from None
@@ -102,6 +137,16 @@ class HttpTransport:
             text = f"{self._shown}: the connection failed: {error}"
             raise DriverError(text, kind="unavailable") from None
 
+    def _within(self, chunks: Iterator[bytes]) -> Iterator[bytes]:
+        """The parts of an answer, as far as `max_answer_mb`."""
+        size = 0
+        for chunk in chunks:
+            size += len(chunk)
+            if size > self._max_mb << 20:
+                text = f"{self._shown}: the answer is above max_answer_mb ({self._max_mb} MB)"
+                raise DriverError(f"{text}: raise that setting", kind="invalid_request")
+            yield chunk
+
     def _refused(self, response: httpx.Response, chunks: Iterator[bytes]) -> DriverError:
         raw = b""
         for chunk in chunks:
@@ -110,7 +155,8 @@ class HttpTransport:
                 break
         body: Any = next(iter(messages(raw)), raw.decode(errors="replace"))
         if place := response.headers.get("location"):
-            body = f"it is at {place.partition('?')[0]}"
+            there = re.split(r"[?#]", place, maxsplit=1)[0]
+            body = f"it is at {re.sub('(?<=//)[^/]*@', '', there)}"  # no name, no password
         return refused_status(self._shown, response.status_code, response.headers, body)
 
 

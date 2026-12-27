@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import socket
+import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, cast
@@ -24,7 +25,9 @@ from skein_drivers_openapi import (
     PagePaging,
     Paging,
     flags,
+    graphql,
 )
+from skein_drivers_openapi.errors import without_secrets
 
 TOKEN = "token-of-the-test"
 
@@ -956,3 +959,72 @@ def test_a_token_that_ends_in_a_line_break_stays_out_of_the_error(tmp_path: Path
         with pytest.raises(DriverError) as found:
             pets.list_pets()
     assert "a-long-secret-token" not in str(found.value)
+
+
+def test_a_next_page_behind_a_redirect_gets_no_token(tmp_path: Path) -> None:
+    link = {"Content-Type": "application/json", "Link": '</more>; rel="next"'}
+
+    def stored(asked: Asked) -> Reply:
+        return Reply(200, "[1]", link) if asked.path == "/pets" else Reply(200, "[2]")
+
+    with service(stored) as other:
+        moved = Reply(302, b"", {"Location": other.url + "/pets"})
+        with service(lambda asked: moved) as api, pytest.raises(DriverError, match="another host"):
+            make(tmp_path, api.url, Linked, auth="header:X-Key").list_pets()
+    assert [asked.path for asked in other.asked] == ["/pets"]
+    assert TOKEN not in str(other.asked[0].headers)
+
+
+@pytest.mark.parametrize(
+    "place",
+    ["https://u:pw-hidden@files.example/a?token=sig-hidden#f", "/elsewhere?token=sig-hidden"]
+    + ["elsewhere?token=sig-hidden", "//u:pw-hidden@files.example/a?token=sig-hidden"],
+)
+def test_the_address_of_a_redirect_is_named_without_its_secrets(tmp_path: Path, place: str) -> None:
+    moved = Reply(302, b"", {"Location": place})
+    with service(lambda asked: moved) as api, pytest.raises(DriverError, match="it is at") as error:
+        make(tmp_path, api.url).api_post("/pets", {})
+    assert "hidden" not in error.value.message
+
+
+def test_an_address_the_service_quotes_loses_its_query(tmp_path: Path) -> None:
+    said = {"message": "see https://u:pw-hidden@files.example/a?token=sig-hidden: gone."}
+    with (
+        service(lambda asked: Reply(404, json.dumps(said))) as api,
+        pytest.raises(DriverError) as error,
+    ):
+        make(tmp_path, api.url).api_get("/pets")
+    assert error.value.message.endswith("see https://files.example/a: gone.")
+
+
+@pytest.mark.parametrize("address", ["/graphql?key=sig-hidden", "/graphql"])
+def test_a_graphql_answer_that_is_none_names_no_query(tmp_path: Path, address: str) -> None:
+    with service(lambda asked: Reply(200, "{}")) as api:
+        driver = make(tmp_path, api.url)
+        # `ask` runs here outside a capability call
+        driver.usage = lambda **told: None  # type: ignore[method-assign]
+        with pytest.raises(DriverError, match="not a GraphQL answer") as error:
+            graphql.ask(driver, "http://u:pw-hidden@" + api.url[7:] + address, "{ a }", None)
+    assert "hidden" not in error.value.message and "/graphql:" in error.value.message
+
+
+def test_the_mark_of_a_file_call_ends_with_the_call(tmp_path: Path) -> None:
+    """A driver's own method sends without setting it, and would skip the check for a login."""
+    with service(lambda asked: Reply(200, "[]")) as api:
+        driver = make(tmp_path, api.url)
+        driver._as_it_is = lambda name, given: True  # type: ignore[method-assign]
+        driver.list_pets()
+    assert driver._a_file is False
+
+
+@pytest.mark.parametrize("text", ["/" * 40_000, "+/" * 40_000, "/a?" + ":" * 80_000])
+def test_a_long_answer_is_cleaned_in_a_moment(tmp_path: Path, text: str) -> None:
+    before = time.monotonic()
+    with service(always(500, text)) as api, pytest.raises(DriverError):
+        make(tmp_path, api.url).api_get("/x")
+    assert time.monotonic() - before < 5
+
+
+def test_the_cut_of_a_long_text_leaves_no_half_of_a_password() -> None:
+    long = f"https://a.invalid/?{'x' * 3966} https://me:"
+    assert without_secrets(f"{long}hidden@b.invalid/{'y' * 100}") == "https://a.invalid/"

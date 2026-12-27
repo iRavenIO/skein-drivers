@@ -2887,7 +2887,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_sentry.driver:ScriptedSentry"
 ```
 
-Install: `uv add "skein-drivers-sentry @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/sentry"`
+Install: `uv add skein-drivers-sentry`
 
 No settings.
 
@@ -2900,7 +2900,7 @@ Calls Sentry.
 use = "skein_drivers_sentry.driver:SentryApi"
 ```
 
-Install: `uv add "skein-drivers-sentry @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/sentry"`
+Install: `uv add skein-drivers-sentry`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

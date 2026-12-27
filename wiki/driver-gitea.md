@@ -5079,7 +5079,7 @@ Calls a Gitea or a Forgejo server.
 use = "skein_drivers_gitea.driver:GiteaApi"
 ```
 
-Install: `uv add "skein-drivers-gitea @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/gitea"`
+Install: `uv add skein-drivers-gitea`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -5104,7 +5104,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_gitea.driver:ScriptedGitea"
 ```
 
-Install: `uv add "skein-drivers-gitea @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/gitea"`
+Install: `uv add skein-drivers-gitea`
 
 No settings.
 

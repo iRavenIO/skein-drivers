@@ -6,6 +6,7 @@ from __future__ import annotations
 import http.client
 import json
 import math
+import re
 import time
 from collections.abc import Mapping, Sequence
 from urllib.parse import SplitResult, urlsplit
@@ -68,7 +69,7 @@ class LocalForecast(Forecast):
                 connection.connect()
             except OSError as error:
                 raise DriverError(
-                    f"nothing answers at {self.config.base_url}: {error}",
+                    f"nothing answers at {_shown(self.config.base_url)}: {error}",
                     kind="unavailable",
                     data={"sent": False},
                 ) from None
@@ -79,12 +80,12 @@ class LocalForecast(Forecast):
             data = answer.read()
         except TimeoutError:
             raise DriverError(
-                f"{self.config.base_url} gave no answer in {self.config.timeout_s:g} s",
+                f"{_shown(self.config.base_url)} gave no answer in {self.config.timeout_s:g} s",
                 kind="timeout",
             ) from None
         except (OSError, http.client.HTTPException) as error:
             raise DriverError(
-                f"{self.config.base_url} broke off: {type(error).__name__} {error}",
+                f"{_shown(self.config.base_url)} broke off: {type(error).__name__} {error}",
                 kind="unavailable",
             ) from None
         finally:
@@ -100,7 +101,7 @@ class LocalForecast(Forecast):
             said = "no reason given"
         kind = "unavailable" if status >= 500 else _KINDS.get(status, "invalid_request")
         return DriverError(
-            f"{self.config.base_url} answered with status {status}: {said}",
+            f"{_shown(self.config.base_url)} answered with status {status}: {said}",
             kind=kind,
             data={"status": status},
         )
@@ -114,7 +115,9 @@ def _address(url: str) -> SplitResult:
     except ValueError:
         good = False
     if not good:
-        raise ValueError(f"base_url is {url!r}; give an address like http://127.0.0.1:18080")
+        raise ValueError(
+            f"base_url is {_shown(url)!r}; give an address like http://127.0.0.1:18080"
+        )
     return found
 
 
@@ -138,3 +141,10 @@ def _result(data: bytes, horizon: int, quantiles: Sequence[float]) -> ForecastRe
             kind="invalid_request",
         ) from None
     return ForecastResult(dict(zip(quantiles, rows, strict=True)), horizon, model)
+
+
+def _shown(url: str) -> str:
+    """`url` without its name, password, query and fragment: any of them may be secret. All up
+    to the last @ goes, since a password may hold a / or a ?."""
+    scheme, slashes, rest = url.partition("//") if "//" in url else ("", "", url)
+    return scheme + slashes + re.split(r"[?#]", rest.rpartition("@")[2], maxsplit=1)[0]

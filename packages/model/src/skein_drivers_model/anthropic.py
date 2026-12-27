@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 import anthropic
 from skein.sdk.driver import DriverError
 
-from skein_drivers_model import errors
+from skein_drivers_model import errors, logs
 from skein_drivers_model.compatible import (
     CompatibleConfig,
     CompatibleModel,
@@ -233,7 +233,8 @@ class AnthropicModel(CompatibleModel):
         model = self.config.model
         secrets = self._secrets()
         try:
-            answer = self._client().messages.create(**arguments)
+            with logs.quiet():
+                answer = self._client().messages.create(**arguments)
             if isinstance(answer, str):
                 raise errors.not_api(self.provider, model)
             return answer

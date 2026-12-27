@@ -49,7 +49,7 @@ Runs the commands on the machine of the worker, without a shell.
 use = "skein_drivers_shell.local:LocalShell"
 ```
 
-Install: `uv add "skein-drivers-shell @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/shell"`
+Install: `uv add skein-drivers-shell`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

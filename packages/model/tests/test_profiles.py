@@ -1,4 +1,4 @@
-"""Profiles of compatible servers (T12.8)."""
+"""Profiles of compatible servers."""
 
 from __future__ import annotations
 

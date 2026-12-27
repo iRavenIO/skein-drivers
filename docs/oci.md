@@ -19,7 +19,7 @@ base_url: "https://registry.example.com"
 user: "mia"
 ```
 
-The password or token comes from the environment: `SKEIN_DRIVERS__OCI__TOKEN`. A public image is read with `auth = "none"`.
+The password or token comes from the environment: `SKEIN_DRIVERS__OCI__TOKEN`. A public image is read with `auth: none`.
 
 For a test, `use = "skein_drivers_oci:ScriptedOci"` answers from `packages/oci/fixtures/` without a request.
 
@@ -67,7 +67,7 @@ A `repository` is the name without the host, such as `library/alpine`. A `refere
 The registry answers the first request with `401` and says what it wants.
 
 - `Basic`: the driver sends the name and the password to the registry.
-- `Bearer`: the registry names an address for a short token. The driver asks there, masks the token, and uses it until it ends. With `auth = "none"` it asks without a password.
+- `Bearer`: the registry names an address for a short token. The driver asks there, masks the token, and uses it until it ends. With `auth: none` it asks without a password.
 
 The password goes to a token address only when:
 

@@ -16,7 +16,7 @@ import openai
 from skein import setting
 from skein.sdk.driver import DriverError
 
-from skein_drivers_model import errors
+from skein_drivers_model import errors, logs
 from skein_drivers_model.common import BaseConfig, ProviderSpeech, SpeechConfig
 from skein_drivers_model.media import MINIMAX_AUDIO, MINIMAX_IMAGES, ImageLimits, load_audio
 from skein_drivers_model.openai import ChatCompletionsModel
@@ -231,8 +231,11 @@ class MiniMaxSpeech(ProviderSpeech):
         model = str(((json or {}).get("model")) or self.config.model)
         secrets = self._secrets()
         try:
-            with self._http() as client:
+            with self._http() as client, logs.quiet():
                 response = client.post(url, headers=headers, data=data, files=files, json=json)
+        except httpx2.InvalidURL:  # its words may quote a part of the password
+            text = f"{self.provider} {model}: base_url is not an address"
+            raise DriverError(text, kind="invalid_request", data={"sent": False}) from None
         except httpx2.TimeoutException:
             raise errors.timeout(self.provider, model) from None
         except httpx2.TransportError as error:

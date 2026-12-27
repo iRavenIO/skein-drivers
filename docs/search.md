@@ -108,9 +108,9 @@ The settings in use are written in `terms.json`; `query` on an index built with 
 - Relative paths are relative to the project root. `build` returns the index path in the form of `out_dir`. It writes into a temporary folder and moves it to `out_dir/search`, so there is never a half-written index there.
 - The same list of documents gives byte for byte the same index. Memory grows with the number of distinct terms, not with the size of the documents.
 
-## Later
+## No embeddings
 
-An implementation with embeddings needs a model to compute them. A driver never calls another driver, so it will be its own class with its own provider client (`EmbeddingSearch`), on the same contract. It is not part of version 0.1.0.
+`LocalSearch` does not use embeddings. They need a model, and a driver never calls another driver, so a search with embeddings would be its own class with its own provider client, on the same contract.
 
 ## Fakes
 

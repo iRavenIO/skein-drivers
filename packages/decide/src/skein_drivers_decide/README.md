@@ -9,6 +9,7 @@ The `decide` driver: typed questions about a state, answered with probabilities.
 | [__init__.py](__init__.py) | Exports the contract types; the providers are imported from their own modules |
 | [contract.py](contract.py) | `Decide` with the capability `decide`, `Question`, `Answer`, and the checks before a call |
 | [http.py](http.py) | `ProviderDecide` and `BaseConfig`: what the providers share (request, errors, probabilities) |
+| [logs.py](logs.py) | Keeps secrets of an address out of the log of the HTTP libraries |
 | [openai.py](openai.py) | `OpenAIDecide` |
 | [typesafe.py](typesafe.py) | `TypeSafeDecide`, `OpenRouterDecide`, `PerplexityDecide` |
 | `py.typed` | Says that the package ships type hints |

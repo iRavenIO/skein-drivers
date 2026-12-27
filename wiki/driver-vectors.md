@@ -57,7 +57,7 @@ A SQLite file on the disk of the machine the job runs on.
 use = "skein_drivers_vectors.sqlite:SqliteVectors"
 ```
 
-Install: `uv add "skein-drivers-vectors @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/vectors"`
+Install: `uv add skein-drivers-vectors`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

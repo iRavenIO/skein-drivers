@@ -711,7 +711,7 @@ Calls Notion.
 use = "skein_drivers_notion.driver:NotionApi"
 ```
 
-Install: `uv add "skein-drivers-notion @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/notion"`
+Install: `uv add skein-drivers-notion`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -737,7 +737,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_notion.driver:ScriptedNotion"
 ```
 
-Install: `uv add "skein-drivers-notion @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/notion"`
+Install: `uv add skein-drivers-notion`
 
 No settings.
 

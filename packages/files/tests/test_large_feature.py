@@ -1,4 +1,4 @@
-"""Features over large sources: an outline over indexed rows, and one over byte chunks (T3.5)."""
+"""Features over large sources: an outline over indexed rows, and one over byte chunks."""
 
 from __future__ import annotations
 

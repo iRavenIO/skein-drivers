@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl
@@ -193,3 +195,26 @@ def test_a_page_of_html_is_an_error_of_the_driver(tmp_path: Path, given: dict[st
     with service(lambda asked: page) as web, pytest.raises(DriverError) as found:
         make(tmp_path, web.url).api_issues_search(components="x", **given)
     assert found.value.kind == "unavailable"
+
+
+def test_a_call_during_a_search_does_not_drop_what_stands_beside(tmp_path: Path) -> None:
+    there, go = threading.Event(), threading.Event()
+
+    def answer(asked: Asked) -> Reply:
+        found: dict[str, Any] = {"task": {}}
+        if asked.path == "/api/issues/search":
+            page = dict(asked.query)["p"]
+            found = issues(2, page) | {"components": [{"key": f"c{page}"}]}
+            if page == "1":
+                there.set()
+                go.wait(5)
+        return Reply(200, json.dumps(found), {"Content-Type": "application/json"})
+
+    with service(answer) as web, ThreadPoolExecutor(1) as other:
+        driver = make(tmp_path, web.url, page_size=1)
+        slow = other.submit(driver.api_issues_search, components="x")
+        assert there.wait(5)
+        driver.api_ce_task("t")
+        go.set()
+        found = slow.result(10)
+    assert [one["key"] for one in found["components"]] == ["c1", "c2"]

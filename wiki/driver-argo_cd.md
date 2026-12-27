@@ -1061,7 +1061,7 @@ Calls an Argo CD server.
 use = "skein_drivers_argo_cd.driver:ArgoCdApi"
 ```
 
-Install: `uv add "skein-drivers-argo-cd @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/argo_cd"`
+Install: `uv add skein-drivers-argo-cd`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -1086,7 +1086,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_argo_cd.driver:ScriptedArgoCd"
 ```
 
-Install: `uv add "skein-drivers-argo-cd @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/argo_cd"`
+Install: `uv add skein-drivers-argo-cd`
 
 No settings.
 

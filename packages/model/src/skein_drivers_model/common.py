@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
@@ -299,7 +300,7 @@ class ProviderSpeech(Speech):
     def _write(self, target: str, data: bytes) -> None:
         """Write `target` by atomic replacement: a failed write leaves the old file."""
         path = Path(target)
-        temporary = path.with_name(f".{path.name}.{os.getpid()}.part")
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.part")
         try:
             temporary.write_bytes(data)
             os.replace(temporary, path)

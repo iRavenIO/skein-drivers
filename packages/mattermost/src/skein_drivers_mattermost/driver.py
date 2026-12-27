@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any
 
 import httpx2 as httpx
@@ -67,7 +66,9 @@ class MattermostApi(Mattermost, OpenApiDriver):
     def _auth(self, url: httpx.URL) -> dict[str, str]:
         """An incoming webhook says by its address who posts: the token stays away."""
         path = url.raw_path.decode("ascii")
-        if "/api/" not in normal_path(path)[0].lower() and self._tell_path(path):
+        base = httpx.URL(self._base()).raw_path.decode("ascii").rstrip("/")
+        below = path.removeprefix(base)  # base_url may itself hold `/api/`
+        if not normal_path(below)[0].lower().startswith("/api/") and self._tell_path(below):
             return {}
         return super()._auth(url)
 
@@ -135,7 +136,7 @@ class MattermostApi(Mattermost, OpenApiDriver):
             return super()._operation(
                 name, {**channel, "filename": given["filename"], "body": body}
             )
-        path = Path(given["file"])
+        path = self._local(given["file"])
         try:
             handle = path.open("rb")
         except OSError as error:

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-email
@@ -62,29 +62,55 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-email @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/email"
+uv add skein-drivers-email
 ```
 
 ## Settings
 
-The server and the sender:
+Write settings in `config/drivers/email.yaml`, or as variables such as `SKEIN_DRIVERS__EMAIL__HOST`. Secrets come only from the environment.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `host` | required | The mail server. |
+| `from_address` | required | The sender: `support@example.com` or `Support <support@example.com>`. |
+| `port` | by `security` | 587 for `starttls`, 465 for `tls`, 25 for `none`. |
+| `username` | empty | The name for the login. Empty: no login. |
+| `password` (secret) | none | `SKEIN_DRIVERS__EMAIL__PASSWORD`. |
+| `security` | `starttls` | `starttls`, `tls` (from the first byte) or `none` (no login then). |
+| `timeout` | 30.0 | Seconds without an answer before the driver gives up. |
 
 ```yaml
 # config/drivers/email.yaml
 host: "smtp.example.com"
 from_address: "Support <support@example.com>"
-username: support   # only for a server that asks for a login
+username: support
 ```
 
-The password comes from the environment: `SKEIN_DRIVERS__EMAIL__PASSWORD`. All settings: [the table](../../docs/email.md#settings).
+## Methods
+
+| Capability | What it does |
+|---|---|
+| `send(to, subject, body, cc=None, bcc=None, html=None, attachments=None, reply_to=None)` | Sends a message and returns its `id`. `to`, `cc` and `bcc` take an address or a list. `attachments` are file paths. The core never repeats it. |
+
+## Limits
+
+- The subject is one line.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `which is not one address` | Give several addresses as a list, not as one text. |
+| `a login needs a password` | Set the password variable, or leave `username` empty. |
+| `with security none the password would be sent in the clear` | Use `starttls` or `tls`, or leave `username` empty. |
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_email/](src/skein_drivers_email/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_email/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/email/src/skein_drivers_email/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/email/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/email/tests/README.md) | the tests |
 
 It needs the core (`skein`) only.
 
@@ -97,8 +123,8 @@ uv run pytest packages/email -q
 ## Not finished
 
 - It cannot read a mailbox.
-- It was not tried against a real mail service.
+- It was not tested against a public mail service.
 
 ## Documents
 
-[docs/email.md](../../docs/email.md) explains the driver in full. [driver-email](../../wiki/driver-email.md) is the generated page of its capabilities and settings.
+[docs/email.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/email.md) explains the driver in full. [driver-email](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-email.md) is the generated page of its capabilities and settings.

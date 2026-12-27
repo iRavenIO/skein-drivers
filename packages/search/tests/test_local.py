@@ -1,4 +1,4 @@
-"""LocalSearch (T6.3)."""
+"""LocalSearch."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -317,3 +318,54 @@ def test_build_removes_its_own_left_over(tmp_path: Path) -> None:
     (left / "file").write_text("x", encoding="utf-8")
     driver.build(["a.md"], "out")
     assert not left.exists()
+
+
+def test_offsets_count_the_characters_of_a_file_with_windows_line_endings(tmp_path: Path) -> None:
+    (tmp_path / "a.md").write_bytes(b"One.\r\n\r\nRefunds are paid.\r\n")
+    search = make_driver(tmp_path, passage_chars=20)
+    [best] = search.query(search.build(["a.md"], "out"), "refunds", 1)
+    text = (tmp_path / "a.md").read_bytes().decode("utf-8")
+    assert text[best.start : best.stop] == "Refunds are paid."
+
+
+def test_an_encoding_that_is_not_known(tmp_path: Path) -> None:
+    (tmp_path / "a.md").write_text("Refunds are paid.")
+    with pytest.raises(DriverError, match="utf9") as error:
+        make_driver(tmp_path, encoding="utf9").build(["a.md"], "out")
+    assert error.value.kind == "invalid_request"
+
+
+def test_two_threads_put_an_index_in_one_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The second starts when the first has moved the old index aside."""
+    target = tmp_path / "search"
+    for name in ("search", "one", "two"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / name).write_text(name)
+    replace, failed = os.replace, []
+    moved, second = threading.Event(), threading.Event()
+
+    def slow(source: Path, to: Path) -> None:
+        replace(source, to)
+        if source == target and threading.current_thread().name == "one":
+            moved.set()
+            second.wait(1)  # with a lock the second cannot come, and this runs out
+
+    def put(name: str) -> None:
+        try:
+            LocalSearch._put_in_place(tmp_path / name, target)
+        except OSError as error:
+            failed.append(error)
+        finally:
+            if name == "two":
+                second.set()
+
+    monkeypatch.setattr(os, "replace", slow)
+    one, two = (threading.Thread(target=put, args=(n,), name=n) for n in ("one", "two"))
+    one.start()
+    assert moved.wait(5)
+    two.start()
+    one.join()
+    two.join()
+    assert failed == [] and [p.name for p in target.iterdir()] == ["two"]

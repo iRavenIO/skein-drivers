@@ -1,6 +1,6 @@
 [project]
 name = "skein-drivers-forecast"
-version = "0.2.1"
+version = "0.2.2"
 description = "How a series of numbers goes on, with quantiles."
 readme = "README.md"
 license = "Apache-2.0"

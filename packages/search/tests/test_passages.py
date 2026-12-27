@@ -1,4 +1,4 @@
-"""Splitting documents into passages (T6.2)."""
+"""Splitting documents into passages."""
 
 from __future__ import annotations
 

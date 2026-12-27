@@ -50,6 +50,11 @@ class McpClient(Mcp):
             "<token>.",
         )
         timeout: float = setting(60.0, doc="Seconds to wait for one answer of the server.")
+        max_answer_mb: int = setting(
+            64,
+            doc="An answer over HTTP above this many MB is refused, so that it does not fill "
+            "the memory.",
+        )
 
         def __post_init__(self) -> None:
             if bool(self.command) == bool(self.url):
@@ -72,6 +77,8 @@ class McpClient(Mcp):
                     raise ValueError(f"env holds {entry!r}: an entry is NAME or NAME:secret")
             if self.timeout <= 0:
                 raise ValueError("timeout is above 0")
+            if self.max_answer_mb < 1:
+                raise ValueError("max_answer_mb is 1 or more")
 
     config: Config
     _client: Client | None = None
@@ -143,7 +150,8 @@ class McpClient(Mcp):
             values = list(headers.values())
             # `Bearer <token>`: the token alone is a secret too.
             self._mask = masker([*values, *(value.partition(" ")[2] for value in values)])
-            return HttpTransport(config.url, headers, f"{NAME}/{VERSION}")
+            agent = f"{NAME}/{VERSION}"
+            return HttpTransport(config.url, headers, agent, config.max_answer_mb)
         environment: dict[str, str] = {}
         secrets = []
         for entry in config.env:

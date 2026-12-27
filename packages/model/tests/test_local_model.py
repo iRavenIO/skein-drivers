@@ -91,3 +91,17 @@ def test_the_key_of_openai_is_still_required() -> None:
     config: Any = OpenAIModel.Config
     with pytest.raises(TypeError, match="api_key"):
         config(model="gpt-test")
+
+
+@pytest.mark.parametrize(("status", "kind"), [(401, "auth"), (0, "timeout")])
+def test_without_a_key_the_real_reason_comes_through(
+    tmp_path: Path, status: int, kind: str
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if not status:
+            raise httpx.ConnectError("nothing listens there")
+        return httpx.Response(status, json={"error": {"message": "a key is asked for"}})
+
+    with pytest.raises(DriverError) as error:
+        made(tmp_path, handler).complete("Say hello.")
+    assert error.value.kind == kind

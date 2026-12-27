@@ -138,19 +138,32 @@ class _Handler(BaseHTTPRequestHandler):
             self._answer(404, {"error": f"no such path {self.path}"})
 
     def do_POST(self) -> None:
-        length = int(self.headers.get("Content-Length") or 0)
-        if self.path != "/v1/forecast":
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:  # read(-1) would wait until the caller hangs up
+            self._answer(400, {"error": "Content-Length is not a length"})
+        elif self.path != "/v1/forecast":
             self._answer(404, {"error": f"no such path {self.path}"})
         elif length > MAX_BODY:
             self._answer(413, {"error": f"more than {MAX_BODY} bytes"})
         else:
             try:
-                self._answer(200, self.server.forecast(self.rfile.read(length)))
+                answer = self.server.forecast(self.rfile.read(length))
             except ValueError as error:
                 self._answer(400, {"error": str(error)})
             except Exception as error:
-                self.server.note(traceback.format_exc())
-                self._answer(500, {"error": f"{type(error).__name__}: {error}"})
+                self._failed(error)
+            else:
+                try:
+                    self._answer(200, answer)
+                except (TypeError, ValueError) as error:  # NaN from the model, for one
+                    self._failed(error)
+
+    def _failed(self, error: Exception) -> None:
+        self.server.note(traceback.format_exc())
+        self._answer(500, {"error": f"{type(error).__name__}: {error}"})
 
     def _answer(self, status: int, body: dict[str, Any]) -> None:
         data = json.dumps(body, allow_nan=False).encode()

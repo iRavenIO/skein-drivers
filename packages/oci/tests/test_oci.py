@@ -6,7 +6,9 @@ import base64
 import functools
 import hashlib
 import json
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -709,3 +711,28 @@ def test_every_inner_index_is_searched(tmp_path: Path) -> None:
         assert api.image_config(REPO, "v1")["user"] == "app"
         with pytest.raises(DriverError, match="no image for windows/amd64.*linux/arm"):
             api.image_config(REPO, "v1", platform="windows/amd64")
+
+
+@pytest.mark.parametrize("held", ["PUT", "GET"])
+def test_a_call_during_another_is_not_changed_by_it(tmp_path: Path, held: str) -> None:
+    there, go = threading.Event(), threading.Event()
+
+    def answer(asked: Asked) -> Reply:
+        if asked.path.endswith("/tags/list"):
+            return said({"tags": []})
+        if asked.method == held and not there.is_set():
+            there.set()
+            go.wait(5)
+        return image(asked)
+
+    with service(answer) as web, ThreadPoolExecutor(1) as other:
+        api = make(tmp_path, web.url, None)
+        # A tag holds the Content-Type of its manifest, a read holds the limit of its size.
+        slow = other.submit(api.tag, REPO, "v1", "v2")
+        assert there.wait(5)
+        assert api.tags(REPO)["tags"] == []
+        assert api.api_download("/v2/_catalog", "out")["size"] == len(MANIFEST)
+        go.set()
+        assert slow.result(10)["digest"] == DIGEST
+    (listed,) = [a for a in web.asked if a.path.endswith("/tags/list")]
+    assert "content-type" not in listed.headers

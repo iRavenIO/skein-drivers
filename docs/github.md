@@ -166,7 +166,7 @@ The package has the trigger writer `github-actions` ([core docs/18](https://gith
 |---|---|
 | `when a pull request is opened in {repo}` | on `pull_request`, type `opened` |
 | `when a pull request is merged in {repo}` | on `pull_request`, type `closed`, when it was merged |
-| `when a workflow run fails in {repo}` | after a run of any other workflow that failed, ran out of time or could not start |
+| `when a workflow run fails in {repo}` | after a run of another workflow that failed, ran out of time or could not start. The workflows that Skein wrote for this line are left out, so two of them cannot start each other |
 | `every {interval}`, `every day at {time}` | on a schedule, in the time zone of the project. The shortest interval is 5 minutes |
 
 1. Write the files from the folder of the project:
@@ -214,7 +214,7 @@ Good to know:
 
 The workflows of the trigger writer were checked against GitHub's schema and with `actionlint`, and the flows were run with the variables of a workflow. They were not tried on GitHub.
 
-On 23 December 2026, without a token: a repository, a list of more than one page, a file in a folder, a repository that does not exist, and a raw call. With a token, with a GitHub App and with GraphQL it was not tried: there was no token for tests.
+On 23 December 2026, without a token: a repository, a list of more than one page, a file in a folder, a repository that does not exist, and a raw call. With a token, with a GitHub App and with GraphQL it was not tried.
 
 ```console
 uv run pytest packages/github -m live -q      # uses SKEIN_GITHUB_TEST_TOKEN when it is set

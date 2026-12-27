@@ -76,11 +76,13 @@ class TelegramApi(Telegram, OpenApiDriver):
 
     def _send_document(self, chat: int | str, file: str, **more: Any) -> Any:
         try:
-            data = Path(self.project_root or Path.cwd(), file).read_bytes()
+            path = Path(self.project_root or Path.cwd(), file)
+            size = path.stat().st_size  # before the read: a large file is not held in memory
+            data = path.read_bytes() if 0 < size <= MAX_FILE else b""
         except OSError as error:
             raise unsent(f"the file {file} cannot be read: {error.strerror}") from None
         if not 0 < len(data) <= MAX_FILE:
-            text = f"{file} has {len(data)} bytes: a bot sends 1 to {MAX_FILE}"
+            text = f"{file} has {len(data) or size} bytes: a bot sends 1 to {MAX_FILE}"
             raise unsent(text)
         body = {"chat_id": chat, "document": (Path(file).name, data), **more}
         return self._post("sendDocument", body, MULTIPART)

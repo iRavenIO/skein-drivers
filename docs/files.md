@@ -218,4 +218,4 @@ Details of the implementation:
 
 ## Fakes
 
-`fixtures/files.yaml` in the package is a sample fake script. With a fake, `rows` and `writer` work as for every fake: `rows` returns the scripted list; `writer` is scripted like any other capability and is rarely faked — tests of steps that write use `LocalFiles` with a `tmp_path` root instead.
+`fixtures/files.yaml` in the package is a sample fake script. With a fake, `rows` and `writer` work as for every fake: `rows` returns the scripted list; `writer` is scripted like any other capability and is rarely faked. Tests of steps that write use `LocalFiles` with a `tmp_path` root instead.

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-snyk
@@ -66,23 +66,78 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-snyk @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/snyk"
+uv add skein-drivers-snyk
 ```
+
+or `pip install skein-drivers-snyk`.
 
 ## Settings
 
-The key comes from the environment: `SKEIN_DRIVERS__SNYK__TOKEN`. See [docs/snyk.md](../../docs/snyk.md#settings).
+The key comes from the environment: `SKEIN_DRIVERS__SNYK__TOKEN`.
 
 For a test, `use = "skein_drivers_snyk:ScriptedSnyk"` answers without the service.
+
+A setting goes in `config/drivers/snyk.yaml`.
+
+| Setting | What it is | Default |
+|---|---|---|
+| `base_url` | The address of the API of your region, ending in /rest | `https://api.snyk.io/rest` |
+| `token` | Secret. The token. With `auth: basic`: `name:password` | none |
+| `auth` | token: an API key. bearer: a token of OAuth | `token` |
+| `ca_file` | A file of certificates trusted beside the public ones | none |
+| `client_certificate` | A file with the client certificate | none |
+| `client_key` | Secret. The key of `client_certificate`, as text | none |
+| `timeout` | Seconds without an answer before a request gives up | `30.0` |
+| `max_answer_mb` | A larger answer is refused | `64` |
+| `user_agent` | The name the service sees in `User-Agent` | `skein-drivers-openapi/<version>` |
+| `page_size` | Entries of one page of a list. 0: as the service likes | `100` |
+| `max_pages` | Pages of one list at most | `100` |
+| `api_version` | The version of the API, sent as the parameter version | `2026-09-09` |
+
+## What each call does
+
+There is one capability for each operation of the description: 310 of them, 161 of which are `GET`. A capability is named after its operation and takes its parameters. [The generated page](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-snyk.md) lists them all.
+
+These have a recorded answer in the fake:
+
+| Capability | What it does |
+|---|---|
+| `list_org_issues` | Get issues by org ID. |
+| `list_org_projects` | List all Projects for an Org with the given Org ID. |
+| `list_orgs` | List accessible organizations. |
+
+The raw calls reach any path below `base_url`:
+
+| Call | What it does |
+|---|---|
+| `api_get(path, params=)` | Send one `GET` request to any path. |
+| `api_head(path, params=)` | Send one `HEAD` request to any path. |
+| `api_put(path, params=, body=)` | Send one `PUT` request to any path. |
+| `api_delete(path, params=, body=)` | Send one `DELETE` request to any path. |
+| `api_post(path, params=, body=)` | Send one `POST` request to any path. |
+| `api_patch(path, params=, body=)` | Send one `PATCH` request to any path. |
+| `api_download(path, to, query=, sha256=)` | Save what `api_get` would read into the file `to`, and give its `path`, `size` and `sha256`. A relative `to` stays in the project's folder. |
+
+## When it fails
+
+| What you see | What to do |
+|---|---|
+| The step stops before any request and asks for a token | No token is set. Set the environment variable, or `auth: none` where the service needs none |
+| `auth` (401 or 403) | The token is wrong or has no right to do this |
+| `not_found` (404) | The thing is not there, or the token may not see it |
+| `rate_limit` (429) | Wait. The error carries the wait that the service asks for |
+| `unavailable` (5xx, or no connection) | Check `base_url` and the service. For a certificate of your own authority, set `ca_file` |
+| `timeout` | Raise `timeout` |
+| An answer is refused as too large | Raise `max_answer_mb`, or save the file with `api_download` |
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_snyk/](src/skein_drivers_snyk/README.md) | the code |
-| [fixtures/](fixtures/README.md) | the answers of the fake |
+| [src/skein_drivers_snyk/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/snyk/src/skein_drivers_snyk/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/snyk/fixtures/README.md) | the answers of the fake |
 | `vendor/` | the facts of Snyk's description, and where it came from (`VERSION`) |
-| [tests/](tests/README.md) | the tests |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/snyk/tests/README.md) | the tests |
 
 It needs the core (`skein`), `skein-drivers-openapi` and `httpx2`.
 
@@ -104,10 +159,10 @@ uv run pytest packages/snyk -q
 
 ## Not finished
 
-- It was not tried with a real key.
+- It was not tried with a real service.
 - Twelve lists of filter values and fields have no address of a next page: one request, at most 100 entries, with a warning when the answer is full.
 - The description of Snyk names no licence.
 
 ## Documents
 
-[docs/snyk.md](../../docs/snyk.md) explains the driver in full. [driver-snyk](../../wiki/driver-snyk.md) is the generated page of its capabilities and settings.
+[docs/snyk.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/snyk.md) explains the driver in full. [driver-snyk](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-snyk.md) is the generated page of its capabilities and settings.

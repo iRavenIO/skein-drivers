@@ -20,7 +20,7 @@ from google.genai import types
 from skein import setting
 from skein.sdk.driver import DriverError
 
-from skein_drivers_model import errors
+from skein_drivers_model import errors, logs
 from skein_drivers_model.common import BaseConfig, ProviderModel
 from skein_drivers_model.contract import Completion, Embeddings, ToolCall
 from skein_drivers_model.media import GEMINI_IMAGES, Image
@@ -40,6 +40,20 @@ _BLOCKED = frozenset(
     }
 )
 _STOP = {"STOP": "stop", "MAX_TOKENS": "length"}
+
+
+class _KeyStays:
+    """The HTTP library takes only `Authorization` out of a request that follows a redirect to
+    another host. Google's key is in a header of its own."""
+
+    _first: tuple[str, str, int | None] | None = None
+
+    def __call__(self, request: Any) -> None:
+        url = request.url
+        origin = (url.scheme, url.host, url.port)
+        self._first = self._first or origin
+        if origin != self._first:
+            request.headers.pop("x-goog-api-key", None)
 
 
 class GeminiModel(ProviderModel):
@@ -68,6 +82,7 @@ class GeminiModel(ProviderModel):
             http_options=types.HttpOptions(
                 timeout=round(self.config.timeout_s * 1000),  # milliseconds
                 retry_options=types.HttpRetryOptions(attempts=1),
+                client_args={"event_hooks": {"request": [_KeyStays()]}},
             ),
         )
 
@@ -229,7 +244,8 @@ class GeminiModel(ProviderModel):
         """Run an SDK call; its errors become `DriverError` (docs/model.md · Errors)."""
         secrets = self._secrets()
         try:
-            return call()
+            with logs.quiet():
+                return call()
         except (httpx.TimeoutException, httpx2.TimeoutException):
             raise errors.timeout(self.provider, model) from None
         except (httpx.TransportError, httpx2.TransportError) as error:

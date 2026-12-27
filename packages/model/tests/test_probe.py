@@ -1,4 +1,4 @@
-"""`probe`: which way of asking for a structured answer works on a server (T12.8)."""
+"""`probe`: which way of asking for a structured answer works on a server."""
 
 from __future__ import annotations
 

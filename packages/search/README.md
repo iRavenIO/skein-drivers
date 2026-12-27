@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-search
@@ -94,21 +94,43 @@ Reset your password on the login page. The link works for one hour.
 ## Install
 
 ```console
-uv add "skein-drivers-search @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/search"
+uv add skein-drivers-search
 ```
 
 It has one implementation, `LocalSearch`: BM25 over words. It is made for documents of up to a few hundred megabytes.
 
 ## Settings
 
-```yaml
-# config/drivers/search.yaml
-passage_chars: 1200            # the largest passage, in characters
-extensions: [".md", ".txt"]    # the files build accepts
-encoding: utf-8
-```
+Write settings in `config/drivers/search.yaml`, or as variables such as `SKEIN_DRIVERS__SEARCH__PASSAGE_CHARS`. Secrets come only from the environment.
 
-There is no secret. A setting can also come from the environment, for example `SKEIN_DRIVERS__SEARCH__PASSAGE_CHARS=800`.
+| Setting | Default | Meaning |
+|---|---|---|
+| `passage_chars` | 1200 | The largest passage, in characters. |
+| `extensions` | `[".md", ".txt"]` | The files that `build` accepts. |
+| `encoding` | `utf-8` | The encoding of the documents. |
+
+There is no secret.
+
+## Methods
+
+| Capability | What it does |
+|---|---|
+| `build(paths, out_dir)` | Splits the documents into passages, indexes them in `out_dir/search/` and returns that path. |
+| `query(index, text, k=5, under=None)` | Returns the `k` passages that best match, best first, as `Passage` objects (`source`, `start`, `stop`, `text`, `score`). `under`: only documents in this folder, or in one of these folders. Repeatable. |
+
+## Limits
+
+- It compares words, not meaning: no stop words and no stemming.
+- It is made for documents of up to a few hundred megabytes.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `not a file the index takes` | Add the extension to `extensions`. |
+| `not an index made by build` | Give `query` the folder that `build` returned. |
+| `is not a readable index` | Build the index again. |
+| `k must be at least 1` | Give `k` of 1 or more. |
 
 ## What a query gives
 
@@ -118,9 +140,9 @@ There is no secret. A setting can also come from the environment, for example `S
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_search/](src/skein_drivers_search/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests; `tests/project/` is an example project with ten documents and five questions |
+| [src/skein_drivers_search/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/search/src/skein_drivers_search/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/search/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/search/tests/README.md) | the tests; `tests/project/` is an example project with ten documents and five questions |
 
 It needs the core (`skein`) only.
 
@@ -132,8 +154,8 @@ uv run pytest packages/search -q
 
 ## Not finished
 
-- It compares words, not meaning. A search with embeddings is [planned](../../docs/search.md#later).
+- There is no search with embeddings.
 
 ## Documents
 
-[docs/search.md](../../docs/search.md) explains the driver in full. [driver-search](../../wiki/driver-search.md) is the generated page of its capabilities and settings.
+[docs/search.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/search.md) explains the driver in full. [driver-search](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-search.md) is the generated page of its capabilities and settings.

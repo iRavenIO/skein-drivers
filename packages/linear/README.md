@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-linear
@@ -62,20 +62,62 @@ The command names `ScriptedLinear`, a fake that comes with the package. It has r
 ## Install
 
 ```console
-uv add "skein-drivers-linear @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/linear"
+uv add skein-drivers-linear
 ```
+
+or `pip install skein-drivers-linear`.
 
 ## Settings
 
-The key comes from the environment: `SKEIN_DRIVERS__LINEAR__TOKEN`. The other settings have a default: [the table](../../docs/linear.md#settings).
+The key comes from the environment: `SKEIN_DRIVERS__LINEAR__TOKEN`.
+
+A setting goes in `config/drivers/linear.yaml`.
+
+| Setting | What it is | Default |
+|---|---|---|
+| `base_url` | The address of the API | `https://api.linear.app` |
+| `token` | Secret. An API key, or an OAuth token with `auth: bearer` | none, needed |
+| `auth` | header:Authorization for a key, or bearer | `header:Authorization` |
+| `ca_file` | A file of certificates trusted beside the public ones | none |
+| `client_certificate` | A file with the client certificate | none |
+| `client_key` | Secret. The key of `client_certificate`, as text | none |
+| `timeout` | Seconds without an answer before a request gives up | `30.0` |
+| `max_answer_mb` | A larger answer is refused | `64` |
+| `user_agent` | The name the service sees in `User-Agent` | `skein-drivers-linear/<version>` |
+| `page_size` | Entries of one page of a list. 0: as the service likes | `50` |
+| `max_pages` | Pages of one list at most | `100` |
+
+## What each call does
+
+| Call | What it does |
+|---|---|
+| `issue(id)` | One issue, by its id or its identifier such as ENG-123. |
+| `issues(filter=, limit=)` | The issues that match Linear's `IssueFilter`, such as `{"team": {"key": {"eq": "ENG"}}}`. All of them, or with `limit` at most so many. |
+| `create_issue(team, title, description=, state=, assignee=, priority=, labels=, project=)` | Open an issue. `team` is the key of the team, such as ENG, or its id. `state`, `assignee`, `labels` and `project` are ids. Doing it twice opens two. |
+| `update_issue(id, changes)` | Change an issue. `changes` are the fields of Linear's `IssueUpdateInput`, such as `{"stateId": "..."}`. |
+| `create_comment(issue, body)` | Post a comment, in Markdown, on an issue. Doing it twice posts two. |
+| `graphql_read(query, variables=)` | A GraphQL document that only reads. One with a mutation is refused. |
+| `graphql(query, variables=)` | Any GraphQL document. |
+
+## When it fails
+
+| What you see | What to do |
+|---|---|
+| `invalid_request` with status 200 | Linear reports errors in the body. `data` holds them |
+| `auth` (401 or 403) | The token is wrong or has no right to do this |
+| `not_found` (404) | The thing is not there, or the token may not see it |
+| `rate_limit` (429) | Wait. The error carries the wait that the service asks for |
+| `unavailable` (5xx, or no connection) | Check `base_url` and the service. For a certificate of your own authority, set `ca_file` |
+| `timeout` | Raise `timeout` |
+| An answer is refused as too large | Raise `max_answer_mb` |
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_linear/](src/skein_drivers_linear/README.md) | the code |
-| [fixtures/](fixtures/README.md) | the answers of the fake |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_linear/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/linear/src/skein_drivers_linear/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/linear/fixtures/README.md) | the answers of the fake |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/linear/tests/README.md) | the tests |
 
 It needs the core (`skein`), `skein-drivers-openapi` and `httpx2`.
 
@@ -87,9 +129,9 @@ uv run pytest packages/linear -q
 
 ## Not finished
 
-- It was not tried with a real key, so no issue and no comment was made in a real workspace.
+- It was not tried with a real service.
 - It receives nothing from Linear: no webhooks.
 
 ## Documents
 
-[docs/linear.md](../../docs/linear.md) explains the driver in full. [driver-linear](../../wiki/driver-linear.md) is the generated page of its capabilities and settings.
+[docs/linear.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/linear.md) explains the driver in full. [driver-linear](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-linear.md) is the generated page of its capabilities and settings.

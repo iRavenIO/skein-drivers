@@ -1,6 +1,6 @@
 # The `email` driver
 
-Package `skein-drivers-email`, import `skein_drivers_email`. It sends a message over SMTP. Reading a mailbox is not there yet; it is a task of the backlog.
+Package `skein-drivers-email`, import `skein_drivers_email`. It sends a message over SMTP. It does not read a mailbox.
 
 ## Use it
 

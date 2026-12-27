@@ -2983,7 +2983,7 @@ Calls Bitbucket Cloud.
 use = "skein_drivers_bitbucket.driver:BitbucketApi"
 ```
 
-Install: `uv add "skein-drivers-bitbucket @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/bitbucket"`
+Install: `uv add skein-drivers-bitbucket`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -3009,7 +3009,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_bitbucket.driver:ScriptedBitbucket"
 ```
 
-Install: `uv add "skein-drivers-bitbucket @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/bitbucket"`
+Install: `uv add skein-drivers-bitbucket`
 
 No settings.
 

@@ -1,4 +1,4 @@
-"""T8.6: `OpenAISpeech` (docs/speech.md · Settings · OpenAI), on a mocked transport."""
+"""`OpenAISpeech` (docs/speech.md · Settings · OpenAI), on a mocked transport."""
 
 from __future__ import annotations
 

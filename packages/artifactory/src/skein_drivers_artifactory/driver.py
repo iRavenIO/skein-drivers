@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Mapping
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -22,6 +23,8 @@ CHUNK = 1 << 20
 SHA256 = re.compile(r"[0-9a-f]{64}")
 SECRET_NAMES = ("apiKey", "access_token", "refresh_token", "reference_token", "token", "password")
 LOGIN = ("login", "signin", "sign_in")
+# The file that the next request sends; each thread has its own.
+UPLOAD: ContextVar[Path | None] = ContextVar("skein_drivers_artifactory_upload", default=None)
 
 
 class ArtifactoryConfig(RequestConfig):
@@ -40,7 +43,6 @@ class ArtifactoryApi(Artifactory, OpenApiDriver):
         pass
 
     config: Config
-    _upload: Path | None = None  # the file that the next request sends
 
     def _operation(self, name: str, given: Mapping[str, Any]) -> Any:
         return getattr(self, f"_do_{name}")(**given)
@@ -122,13 +124,13 @@ class ArtifactoryApi(Artifactory, OpenApiDriver):
             "Content-Type": "application/octet-stream",
             "Content-Length": str(size),
         }
+        token = UPLOAD.set(source)
         try:
-            self._upload = source
             response = self._ask(
                 "PUT", f"/{_quoted(path)}{matrix}", headers=headers, done=(200, 201)
             )
         finally:
-            self._upload = None
+            UPLOAD.reset(token)
         found = self._object(response)
         if (found.get("checksums") or {}).get("sha256") != sha256.hexdigest():
             raise self._wrong(response, "the answer does not name the SHA-256 of the file")
@@ -175,9 +177,9 @@ class ArtifactoryApi(Artifactory, OpenApiDriver):
 
     def _try(self, client: httpx.Client, request: httpx.Request, shown: str) -> httpx.Response:
         """A file goes out piece by piece."""
-        if self._upload is not None:
+        if (upload := UPLOAD.get()) is not None:
             try:
-                stream = self._upload.open("rb")
+                stream = upload.open("rb")
             except OSError as error:
                 raise refused(f"cannot read the file: {error}") from None
             with stream:

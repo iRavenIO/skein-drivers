@@ -1,4 +1,4 @@
-"""A flow that classifies a text with `structured`, on OpenAIModel with a mocked API (T4.4)."""
+"""A flow that classifies a text with `structured`, on OpenAIModel with a mocked API."""
 
 from __future__ import annotations
 

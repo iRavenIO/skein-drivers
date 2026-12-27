@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-shell
@@ -77,32 +77,57 @@ Linus
 ## Install
 
 ```console
-uv add "skein-drivers-shell @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/shell"
+uv add skein-drivers-shell
 ```
 
 ## Settings
 
-```yaml
-# config/drivers/shell.yaml
-allow_run: [make]     # commands that change something; a step calls them with `run`
-timeout: 300          # seconds before a command is stopped
-```
+Write settings in `config/drivers/shell.yaml`, or as variables such as `SKEIN_DRIVERS__SHELL__TIMEOUT`. Secrets come only from the environment.
 
-`allow_read` and `env` are in the example above. A variable with a secret is written `NAME:secret`. All settings: [the table](../../docs/shell.md#settings).
+| Setting | Default | Meaning |
+|---|---|---|
+| `allow_run` | `[]` | Commands for `run`: names or absolute paths, without patterns. |
+| `allow_read` | `[]` | Commands for `read`: those that change nothing, whatever the arguments are. |
+| `env` | `[]` | The variables that a command gets, by name. `NAME:secret` is masked in the output. |
+| `timeout` | 300.0 | Seconds before a command is stopped. |
+| `max_output` | 1000000 | Bytes kept of stdout and of stderr. The rest is cut off. |
+
+## Methods
+
+Both take `command`, `args` (a list), `cwd`, `stdin` and `timeout`, and return `code`, `stdout` and `stderr`.
+
+| Capability | What it does |
+|---|---|
+| `run` | Runs a command of `allow_run`. The core never repeats it. |
+| `read` | Runs a command of `allow_read`. Repeatable. |
+
+No shell stands between the step and the command: a `;` or a `$(…)` in an argument is plain text. An entry of a list allows the command with every argument: read [What may run](https://github.com/iRavenIO/skein-drivers/blob/main/docs/shell.md#what-may-run) first.
+
+## Limits
+
+- It was not tested on Linux. Windows is not supported.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `is not in allow_run of this binding`, `is not in allow_read of this binding` | Add its name to `allow_run` or `allow_read`. |
+| `there is no command <name> on PATH` | Install it, give an absolute path, or put `PATH` into `env`. |
+| `cwd: there is no folder` | Create the folder or correct `cwd`. |
 
 ## What may run
 
 The core never repeats a command of `allow_run`.
 
-No shell stands between the step and the command: a `;` or a `$(…)` in an argument is plain text. Read [What may run](../../docs/shell.md#what-may-run) before you fill a list: an entry allows a command with every argument.
+No shell stands between the step and the command: a `;` or a `$(…)` in an argument is plain text. Read [What may run](https://github.com/iRavenIO/skein-drivers/blob/main/docs/shell.md#what-may-run) before you fill a list: an entry allows a command with every argument.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_shell/](src/skein_drivers_shell/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_shell/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/shell/src/skein_drivers_shell/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/shell/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/shell/tests/README.md) | the tests |
 
 It needs the core (`skein`) only.
 
@@ -114,8 +139,8 @@ uv run pytest packages/shell -q
 
 ## Not finished
 
-- Linux was not tried. Windows is not supported.
+Nothing beyond [Limits](#limits).
 
 ## Documents
 
-[docs/shell.md](../../docs/shell.md) explains the driver in full. [driver-shell](../../wiki/driver-shell.md) is the generated page of its capabilities and settings.
+[docs/shell.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/shell.md) explains the driver in full. [driver-shell](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-shell.md) is the generated page of its capabilities and settings.

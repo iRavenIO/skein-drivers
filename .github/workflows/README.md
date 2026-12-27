@@ -1,42 +1,17 @@
-# `.github/workflows`
+# Workflows
 
-The GitHub Actions workflow of this repository. It runs only when someone starts it by hand (`workflow_dispatch`). The gate is `make check` here, and `make check-all` in the workspace, on the Mac.
+| File | When | What it does |
+|---|---|---|
+| [ci.yml](ci.yml) | on a push to `main`, on a pull request, by hand | `uv sync --frozen` and `make check`, on Python 3.11, 3.12 and 3.13 |
+| [release.yml](release.yml) | on a tag such as `0.5.1` | runs `ci.yml`, builds the packages, and publishes them on PyPI |
 
-## Contents
+`make check` is in the [Makefile](../../Makefile). It runs the same checks on your machine.
 
-| File | What it is |
-|---|---|
-| [ci.yml](ci.yml) | The workflow `ci`, job `check`, on Python 3.11 and 3.12: `uv sync --all-extras --frozen`, `ruff check`, `ruff format --check`, `mypy packages/*/src`, `pytest -m "not live"`, `skein lint`, and `skein docs --check` for the wiki. |
+## A release
 
-## How to use it
+1. Raise the version of each package that changed, and write the change in the changelog.
+2. Set the tag on `main` and push it.
 
-Start the workflow on the Actions page of the repository. To run the wider set of checks on your machine:
+[release.py](../release.py) builds the packages. It stops when the tag is not the newest version of `CHANGELOG.md`. Before the upload it stops when PyPI has the same version of a package with other content. It also waits up to 45 minutes for packages of another Skein repository that these packages need, so the tags of several repositories can be pushed together. A version that is on PyPI with the same content is left alone, so a run that failed can be started again.
 
-```console
-make check
-```
-
-## Dependencies
-
-- It checks out this repository into `Drivers/` and the core, `iRavenIO/Skein`, into `Core/`.
-- It uses the [Makefile](../../Makefile) commands in spelled-out form, not `make check` itself.
-- [../ci.next.yml](../ci.next.yml) is the next version of `ci.yml`. Its last step runs `make check`.
-
-## Rules here
-
-- `--frozen`: the job fails rather than change `uv.lock`.
-- No step gets a provider key, and tests marked `live` are left out.
-- Every step after the checkout is skipped while there is no `packages/*/pyproject.toml`.
-- A push that changes a workflow file needs a GitHub login with the `workflow` scope. See [docs/DECISIONS.md](../../docs/DECISIONS.md) (T1.2).
-
-## Test
-
-A test checks that the next workflow is valid YAML and runs `make check`:
-
-```console
-uv run pytest tests/test_new_driver.py -q
-```
-
-## Not finished
-
-`ci.next.yml` is not installed. Until it is, the workflow does not run `mypy` on `templates/*/src` or on the tests, which `make check` does. To install it: `mv .github/ci.next.yml .github/workflows/ci.yml`, then commit and push.
+The job `publish` runs in the environment `pypi`. It signs in to PyPI as this workflow, or with the secret `PYPI_TOKEN` when the repository has one.

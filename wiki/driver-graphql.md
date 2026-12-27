@@ -47,7 +47,7 @@ Calls a GraphQL API.
 use = "skein_drivers_graphql.driver:GraphQLApi"
 ```
 
-Install: `uv add "skein-drivers-graphql @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/graphql"`
+Install: `uv add skein-drivers-graphql`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

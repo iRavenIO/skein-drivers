@@ -1,4 +1,4 @@
-"""CSV and TSV records with line breaks in a quoted field (T12.5)."""
+"""CSV and TSV records with line breaks in a quoted field."""
 
 from __future__ import annotations
 

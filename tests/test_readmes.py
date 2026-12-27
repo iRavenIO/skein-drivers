@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from readme import FILES, absolute_path, heading_fault, logo, read, run, same
+from readme import FILES, LOGO_URL, absolute_path, heading_fault, logo, read, run, same
 
 ROOT = Path(__file__).resolve().parent.parent
 # Every README that shows what a package does. The one of a folder is an index and has no logo.
@@ -25,8 +25,7 @@ NO_FLOW = {"packages/openapi"}
 @pytest.mark.parametrize("folder", READMES)
 def test_the_readme_begins_with_a_flow_that_gives_this_output(folder: str) -> None:
     path = ROOT / folder / "README.md"
-    up = "../" * (len(path.relative_to(ROOT).parts) - 1)
-    readme = read(path.read_text(encoding="utf-8"), up)
+    readme = read(path.read_text(encoding="utf-8"))
     assert readme.kind == ("yaml" if folder in NO_FLOW else "skein")
     output = run(readme, path.parent)
     assert same(output, readme.output), output
@@ -73,7 +72,7 @@ def test_a_heading_out_of_place_is_seen(old: str, new: str, fault: str | None) -
     assert found is None if fault is None else found is not None and fault in found
 
 
-GOOD = f"""{logo("")}
+GOOD = f"""{logo()}
 # hello
 
 It says hello.
@@ -106,7 +105,7 @@ passed   1 line in 0.5 s
 
 
 def test_the_parts_of_a_readme() -> None:
-    readme = read(GOOD, "")
+    readme = read(GOOD)
     assert (readme.name, readme.kind) == ("hello", "skein")
     assert readme.files == {"flows/hello.skein": "FLOW: Hello\n", "skein.toml": "[use]\n"}
     assert same(readme.output, readme.output.replace("143336-d869", "150000-0a1b"))
@@ -127,7 +126,7 @@ def test_the_parts_of_a_readme() -> None:
     ("old", "new", "fault"),
     [
         ("<picture>", "# hello\n<picture>", "logo"),
-        (logo(""), logo("../"), "logo"),
+        (LOGO_URL, "docs/logo", "logo"),  # relative addresses
         ("It says hello.", "It says hello. It is small.", "one sentence"),
         ("It says hello.", "It says hello.\n\n## Install", "after the logo"),
         ("```text", "Its output:\n\n```text", "after the logo"),
@@ -138,7 +137,7 @@ def test_the_parts_of_a_readme() -> None:
 )
 def test_a_readme_out_of_order_is_refused(old: str, new: str, fault: str) -> None:
     with pytest.raises(ValueError, match=fault):
-        read(GOOD.replace(old, new, 1), "")
+        read(GOOD.replace(old, new, 1))
 
 
 @pytest.mark.parametrize(

@@ -42,7 +42,7 @@ Sends over SMTP.
 use = "skein_drivers_email.smtp:SmtpEmail"
 ```
 
-Install: `uv add "skein-drivers-email @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/email"`
+Install: `uv add skein-drivers-email`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

@@ -1,6 +1,6 @@
 [project]
 name = "skein-drivers-decide"
-version = "0.1.2"
+version = "0.1.3"
 description = "Typed questions about a state, answered with probabilities."
 readme = "README.md"
 license = "Apache-2.0"

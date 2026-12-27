@@ -77,7 +77,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_teams.driver:ScriptedTeams"
 ```
 
-Install: `uv add "skein-drivers-teams @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/teams"`
+Install: `uv add skein-drivers-teams`
 
 No settings.
 
@@ -90,7 +90,7 @@ Calls Microsoft Teams.
 use = "skein_drivers_teams.driver:TeamsApi"
 ```
 
-Install: `uv add "skein-drivers-teams @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/teams"`
+Install: `uv add skein-drivers-teams`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

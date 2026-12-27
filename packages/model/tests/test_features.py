@@ -1,4 +1,4 @@
-"""T8.1: each implementation says which optional features it offers (docs/model.md · Features),
+"""Each implementation says which optional features it offers (docs/model.md · Features),
 and a call that needs a missing one fails before any request."""
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def test_a_missing_feature_fails_before_any_request(tmp_path: Path) -> None:
 def test_the_new_parameters_come_last_and_are_optional(
     implementation: type[Model], capability: str, last: list[str]
 ) -> None:
-    """New inputs are optional parameters at the end (T8.2 images, T10.1 tools), so every call
+    """New inputs are optional parameters at the end (images, tools), so every call
     of 0.1.0 still works."""
     parameters = list(inspect.signature(getattr(implementation, capability)).parameters.values())
     tail = parameters[-len(last) :]

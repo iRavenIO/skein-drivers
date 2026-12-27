@@ -99,7 +99,7 @@ Files on the disk of the machine the job runs on.
 use = "skein_drivers_files.local:LocalFiles"
 ```
 
-Install: `uv add "skein-drivers-files @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/files"`
+Install: `uv add skein-drivers-files`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

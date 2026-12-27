@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import json
+import logging
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl
@@ -517,3 +518,16 @@ def test_api_download_reads_only(tmp_path: Path) -> None:
     with service(says({"ok": True})) as web, pytest.raises(DriverError, match="only reads"):
         make(tmp_path, web.url).api_download("/chat.postMessage", "out")
     assert web.asked == []
+
+
+def test_the_libraries_of_http_do_not_log_the_upload_address(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    place: dict[str, str] = {}
+    with service(upload(place)) as web:
+        place["url"] = web.url
+        make(tmp_path, web.url).files_upload(content="x", filename="a.txt")
+    assert "/upload/" not in caplog.text
+    assert "the upload of a file" in caplog.text
+    assert "files.completeUploadExternal" in caplog.text  # the other addresses hold no secret

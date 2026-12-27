@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-sql
@@ -67,25 +67,41 @@ answers:
     truncated: false
 ```
 
-This package has no database yet. It has the contract, the scripted fake and the tests that each database must pass. Each database will be a module with an extra of its name.
-
 ## Install
 
 ```console
-uv add "skein-drivers-sql @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/sql"
+uv add skein-drivers-sql
 ```
+
+or `pip install skein-drivers-sql`.
 
 ## Settings
 
 There are none yet. A database brings its own, with an optional secret `password`.
 
+## What each call does
+
+| Call | What it does |
+|---|---|
+| `query(text, params=, limit=)` | Ask with one statement. `params` are the values of its markers, a list or a dict. With a `limit` above 0 no more rows are given. It cannot change anything. |
+| `rows(text, params=)` | The rows of one statement, one at a time, without loading all of them. It cannot change anything. |
+| `execute(text, params=)` | Run one statement that may change something. Gives the number of rows that changed, 0 for a statement that changes no rows. |
+| `execute_many(text, rows)` | Run one statement for each of the rows, in one transaction where the database has them. Gives the number of rows that changed. |
+
+## When it fails
+
+| What you see | What to do |
+|---|---|
+| `invalid_request` with `sent: False` | The text is empty, or `params` is neither a list nor a dict |
+| A connection is lost after a statement went out | Nobody knows whether it was done. Look in the database before you run it again |
+
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_sql/](src/skein_drivers_sql/README.md) | the code |
-| [fixtures/](fixtures/README.md) | the answers of the fake |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_sql/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/sql/src/skein_drivers_sql/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/sql/fixtures/README.md) | the answers of the fake |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/sql/tests/README.md) | the tests |
 
 It needs only the core (`skein`).
 
@@ -97,9 +113,9 @@ uv run pytest packages/sql -q
 
 ## Not finished
 
-- No database has a module yet. PostgreSQL, MySQL, SQLite, ClickHouse and DuckDB are planned.
-- Nothing was tried with a real database server.
+- It was not tried with a real service.
+- No database has a module: the package holds the contract, the scripted fake and the tests that a database must pass.
 
 ## Documents
 
-[docs/sql.md](../../docs/sql.md) describes the contract. [driver-sql](../../wiki/driver-sql.md) is the generated page of its capabilities.
+[docs/sql.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/sql.md) describes the contract. [driver-sql](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-sql.md) is the generated page of its capabilities.

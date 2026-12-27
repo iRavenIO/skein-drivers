@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import gc
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -13,6 +14,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx2 as httpx
 import pytest
 from skein import Driver, Skein
 from skein.sdk.driver import DriverError
@@ -718,3 +720,43 @@ def test_a_call_of_a_process_that_fails(stdio: Stdio, tool: str, kind: str) -> N
 def test_a_call_that_is_refused_before_it_is_sent(stdio: Stdio, tool: str, arguments: Any) -> None:
     assert says(stdio.make().call, tool, arguments) == ("invalid_request", True)
     assert not stdio.path.exists()
+
+
+@pytest.mark.parametrize("style", ["json", "sse"])
+def test_an_answer_above_the_limit_is_refused(tmp_path: Path, style: str) -> None:
+    large = {"text": "x" * (2 << 20)}
+    with serving(HttpToolServer(style=style)) as server:
+        error = failure(http(server, tmp_path, max_answer_mb=1).call, "echo", large)
+        assert (error.kind, "sent" in error.data) == ("invalid_request", False)
+        assert "above max_answer_mb (1 MB)" in error.message
+        assert len(http(server, tmp_path).call("echo", large)["text"]) == 2 << 20
+
+
+def test_the_limit_is_one_mb_or_more(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="max_answer_mb"):
+        settings = {"url": "https://example.com/mcp", "max_answer_mb": 0}
+        driver_for_test(McpClient, root=tmp_path, settings=settings)
+
+
+def test_the_libraries_of_http_log_no_address(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    with serving(HttpToolServer(OLD[0])) as server:
+        settings = {"url": server.url + "?key=key-of-the-test"}
+        driver = driver_for_test(McpClient, root=tmp_path, settings=settings)
+        driver.call("echo")
+        del driver
+        gc.collect()  # the session is ended with a request too
+        assert "key-of-the-test" not in caplog.text and "/mcp" not in caplog.text
+        assert "a request to the MCP server" in caplog.text
+        caplog.clear()
+        httpx.get(server.url + "?key=of-the-program")  # another request of the program
+    assert "of-the-program" in caplog.text
+
+
+def test_the_address_of_a_redirect_is_named_without_what_may_be_secret(tmp_path: Path) -> None:
+    with serving(HttpToolServer()) as server:
+        server.refuse = (302, {"Location": "http://me:hidden@example.com/a#hidden"}, "")
+        error = failure(http(server, tmp_path).call, "add")
+        assert "example.com" in error.message and "hid" not in error.message

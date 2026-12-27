@@ -304,3 +304,14 @@ def test_the_secrets_of_a_project_reach_its_workflow(
         "SKEIN_DRIVERS__GITHUB__TOKEN",
     }
     assert "hidden-7x" not in content
+
+
+def test_two_flows_for_a_failed_run_do_not_start_each_other() -> None:
+    other = StartLine("flows/other.skein", FAILED.step, REPO, FAILED.step_id)
+    files = GitHubActions().write([FAILED, other, OPENED], PROJECT)
+    wanted = ["**", f"!skein {other.flow}", f"!skein {FAILED.flow}"]
+    found = [yaml.safe_load(content)[True] for content in files.values()]
+    assert [on["workflow_run"]["workflows"] for on in found if "workflow_run" in on] == [
+        wanted,
+        wanted,
+    ]

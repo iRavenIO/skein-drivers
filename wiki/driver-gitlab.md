@@ -202,7 +202,7 @@ Calls GitLab.
 use = "skein_drivers_gitlab.driver:GitLabApi"
 ```
 
-Install: `uv add "skein-drivers-gitlab @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/gitlab"`
+Install: `uv add skein-drivers-gitlab`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -227,7 +227,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_gitlab.driver:ScriptedGitLab"
 ```
 
-Install: `uv add "skein-drivers-gitlab @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/gitlab"`
+Install: `uv add skein-drivers-gitlab`
 
 No settings.
 

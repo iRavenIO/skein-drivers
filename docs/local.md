@@ -97,7 +97,7 @@ The API is the one of [Ollama's documents](https://docs.ollama.com/api) on 24 De
 The runner `transformers` runs models of Hugging Face that are no chat models. The first are Mistral's [Timestral](https://github.com/mistralai/timestral) models, which say how a series of numbers goes on. They give the driver [`forecast`](forecast.md) its provider.
 
 ```console
-uv add "skein-drivers-local[transformers] @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/local"
+uv add "skein-drivers-local[transformers]"
 uv add "timestral @ git+https://github.com/mistralai/timestral@a534bdbd244d64f3d9d743f46c7bf6fc330ed4ff"
 ```
 

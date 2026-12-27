@@ -7,6 +7,7 @@ The tests of [`skein-drivers-local`](../README.md).
 | File | What it is |
 |---|---|
 | [test_server.py](test_server.py) | The core's contract suite for services over `ModelServer`, and its settings |
+| [test_faults.py](test_faults.py) | Requests and answers that are no use |
 | [test_ollama.py](test_ollama.py) | The runner `ollama`: the contract suite with an Ollama that it starts and with one that runs, a flow, the variable `OLLAMA_HOST`, a fake in its place, the model, the revision, failures |
 | [test_live_ollama.py](test_live_ollama.py) | Live: a real Ollama and a small model (271 MB) |
 | [test_transformers.py](test_transformers.py) | The runner `transformers`: the contract suite, a flow, a token and a proxy for the download, a fake in its place, the server, the download, failures |

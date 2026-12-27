@@ -111,7 +111,7 @@ After `internal_error` or `fatal_error`, Slack may have done a part of the call.
 
 ## Tried live
 
-On 23 December 2026, without a real token: Slack refuses a wrong token, and a method that does not exist. With a token nothing was tried: there was no workspace for tests. So no message and no file was sent.
+On 23 December 2026, without a real token: Slack refuses a wrong token, and a method that does not exist. With a token nothing was tried, so no message and no file was sent.
 
 ```console
 uv run pytest packages/slack -m live -q      # SKEIN_SLACK_TEST_TOKEN: the token of an app in your workspace

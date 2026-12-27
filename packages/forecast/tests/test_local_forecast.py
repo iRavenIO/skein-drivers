@@ -187,3 +187,19 @@ def test_a_proxy_is_not_asked(
 def test_a_wrong_address(tmp_path: Path, url: str) -> None:
     with pytest.raises(ValueError, match="base_url"):
         driver(url, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "http://me:hidden@127.0.0.1:{port}/a?key=hidden",
+        "http://me:hid/den@127.0.0.1:{port}",
+        "http://me:hid//den@127.0.0.1:{port}",
+        "http://127.0.0.1:{port}/?to=http://a&key=hidden",
+    ],
+)
+def test_no_text_has_the_name_password_or_query_of_base_url(tmp_path: Path, address: str) -> None:
+    address = address.format(port=free_port())
+    with pytest.raises(Exception, match="127.0.0.1") as error:
+        driver(address, tmp_path).forecast([1, 2], 1)
+    assert "hid" not in str(error.value) and "me:" not in str(error.value)

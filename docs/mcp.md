@@ -73,6 +73,7 @@ The driver does not compare `data` with the `outputSchema` of the tool.
 | `url` | The address of a server, in place of `command` | empty |
 | `env` | The variables the command gets: `NAME` or `NAME:secret` | empty: none |
 | `timeout` | Seconds to wait for one answer of the server | 60 |
+| `max_answer_mb` | An answer over HTTP above this many MB is refused | 64 |
 | `headers` | Headers with a secret, from the environment | none |
 
 A binding has either `command` or `url`. `args` and `env` belong to `command`, `headers` to `url`.

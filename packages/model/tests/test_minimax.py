@@ -1,4 +1,4 @@
-"""T8.4: what only MiniMaxModel does (docs/model.md · Settings · MiniMax). The tests every
+"""What only MiniMaxModel does (docs/model.md · Settings · MiniMax). The tests every
 provider passes are in test_providers.py."""
 
 from __future__ import annotations

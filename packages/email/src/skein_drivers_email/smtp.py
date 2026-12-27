@@ -171,6 +171,7 @@ class SmtpEmail(Email):
                 smtp.ehlo_or_helo_if_needed()
                 if self.config.security == "starttls":
                     smtp.starttls(context=ssl.create_default_context())
+                    smtp.ehlo_or_helo_if_needed()  # the server forgot the first one
                 if self.config.username:
                     smtp.login(self.config.username, self.config.password or "")
                 status, said = smtp.mail(sender)
@@ -240,6 +241,9 @@ class SmtpEmail(Email):
             text = f"{server} answered {error.smtp_code} {said}"
             data = {**nothing, "status": error.smtp_code}
             raise DriverError(self._clean(text), kind=_kind(error.smtp_code), data=data) from None
+        except UnicodeEncodeError:  # its text would show a letter of the password
+            text = f"{server}: the login takes ASCII only: see username and password"
+            raise DriverError(text, kind="auth", data=nothing) from None
         except (smtplib.SMTPNotSupportedError, ssl.SSLCertVerificationError) as error:
             text = self._clean(f"{server}: {error}")
             raise DriverError(text, kind="invalid_request", data=nothing) from None
@@ -258,8 +262,10 @@ class SmtpEmail(Email):
     def _clean(self, text: str) -> str:
         """The text on one line, short and without the password."""
         password = self.config.password or ""
-        for secret in (password, base64.b64encode(password.encode()).decode()):
-            text = text.replace(secret, "***") if secret else text
+        plain = f"\0{self.config.username}\0{password}"  # what AUTH PLAIN sends
+        encoded = [base64.b64encode(one.encode()).decode() for one in (plain, password)]
+        for secret in (encoded[0], password, encoded[1]) if password else ():
+            text = text.replace(secret, "***")
         line = " ".join(text.split())
         return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
 

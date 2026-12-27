@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-queue
@@ -69,25 +69,40 @@ answers:
   ack: null
 ```
 
-This package has no product yet. It has the contract, the scripted fake and the tests that each product must pass. Each product will be a module with an extra of its name.
-
 ## Install
 
 ```console
-uv add "skein-drivers-queue @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/queue"
+uv add skein-drivers-queue
 ```
+
+or `pip install skein-drivers-queue`.
 
 ## Settings
 
 There are none yet. A product brings its own.
 
+## What each call does
+
+| Call | What it does |
+|---|---|
+| `send(to, messages)` | Send the messages to a queue or topic that is there. A message is a text, bytes, or a dict with `body` and, if wanted, `headers` and `key`. Gives the ids of the server. |
+| `receive(source, limit=, wait=)` | Take at most `limit` messages that are there, and wait up to `wait` seconds for one. Others do not see them for a time. They come again unless `ack` confirms them. |
+| `ack(source, receipts)` | Confirm messages by their receipts, so that they do not come again. Do it in the same step as `receive`. When some receipts are old, the others are confirmed, and the error names the old ones in `data.old`. |
+
+## When it fails
+
+| What you see | What to do |
+|---|---|
+| `invalid_request` from `ack` | A receipt is old, and its message comes again. `data.old` names the old ones |
+| A `send` of several messages fails | `data.stored`, `data.not_stored` and `data.unknown` hold the indexes of the messages |
+
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_queue/](src/skein_drivers_queue/README.md) | the code |
-| [fixtures/](fixtures/README.md) | the answers of the fake |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_queue/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/queue/src/skein_drivers_queue/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/queue/fixtures/README.md) | the answers of the fake |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/queue/tests/README.md) | the tests |
 
 It needs only the core (`skein`).
 
@@ -99,9 +114,9 @@ uv run pytest packages/queue -q
 
 ## Not finished
 
-- No product has a module yet. Kafka, RabbitMQ and NATS are planned.
-- Nothing was tried with a real server.
+- It was not tried with a real service.
+- No product has a module: the package holds the contract, the scripted fake and the tests that a product must pass.
 
 ## Documents
 
-[docs/queue.md](../../docs/queue.md) describes the contract. [driver-queue](../../wiki/driver-queue.md) is the generated page of its capabilities.
+[docs/queue.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/queue.md) describes the contract. [driver-queue](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-queue.md) is the generated page of its capabilities.

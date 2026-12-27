@@ -1,4 +1,4 @@
-"""A model per step: two bindings of one class, one of them chosen on a line (T12.6)."""
+"""A model per step: two bindings of one class, one of them chosen on a line."""
 
 from __future__ import annotations
 

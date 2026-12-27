@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-s3
@@ -63,10 +63,28 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-s3 @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/s3"
+uv add skein-drivers-s3
 ```
 
 ## Settings
+
+Write settings in `config/drivers/files.yaml`, or as variables such as `SKEIN_DRIVERS__FILES__TIMEOUT_S`. Secrets come only from the environment.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `access_key_id` (secret) | required | The access key. |
+| `secret_access_key` (secret) | required | The secret key. |
+| `session_token` (secret) | required | Only for `S3TemporaryFiles`: the token of temporary keys. |
+| `endpoint_url` | empty | The address of the store. Empty: AWS. |
+| `region` | empty | The region. Some stores need `auto` or `us-east-1`. |
+| `addressing_style` | `auto` | `auto`, `path` or `virtual`. Many private stores need `path`. |
+| `checksums` | `when_required` | `when_required` or `when_supported`. |
+| `multipart_chunk_mb` | 16 | The size of a part of a large upload, in MiB: 5 to 5120. |
+| `timeout_s` | 60.0 | Seconds without an answer before a request gives up. |
+| `probe_bucket` | empty | The bucket that `probe` writes a small object into. |
+| `root` | `.` | Where relative local paths start, relative to the project root. |
+| `encoding` | `utf-8` | The encoding of every text format. |
+| `snapshot` | `true` | `index` makes a snapshot of the file it indexes. |
 
 For a store that is not AWS S3:
 
@@ -74,10 +92,27 @@ For a store that is not AWS S3:
 # config/drivers/files.yaml
 endpoint_url: https://s3.example.com
 region: us-east-1
-addressing_style: path     # many private stores need it
+addressing_style: path
 ```
 
-The key comes from the environment: `SKEIN_DRIVERS__FILES__ACCESS_KEY_ID` and `SKEIN_DRIVERS__FILES__SECRET_ACCESS_KEY`. All settings: [the table](../../docs/s3.md#settings).
+## Methods
+
+`S3Files` has the capabilities of [`files`](https://github.com/iRavenIO/skein-drivers/blob/main/packages/files/README.md): `read`, `rows`, `exists`, `list`, `write`, `writer`, `index`, `slice` and `read_range`. Each takes an `s3://bucket/key` address or a local path.
+
+## Limits
+
+- `index` writes into a local folder.
+- An address that names a version or an ETag cannot be written.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `an address is s3://bucket/key` | Write the address in this form. |
+| `no such bucket`, `no such object` | Check the address, and `endpoint_url` and `region`. |
+| `the connection failed` | Check `endpoint_url`. |
+| `more than <n> parts` | Raise `multipart_chunk_mb`. |
+| `probe needs the setting probe_bucket` | Set `probe_bucket`. |
 
 ## Start a run with an object
 
@@ -103,11 +138,11 @@ skein run flows/count.skein --input "data=s3://<your-bucket>/names.jsonl"
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_s3/](src/skein_drivers_s3/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests, with an S3 in memory; `tests/live/` needs a real store |
+| [src/skein_drivers_s3/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/s3/src/skein_drivers_s3/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/s3/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/s3/tests/README.md) | the tests, with an S3 in memory; `tests/live/` needs a real store |
 
-It needs the core (`skein`), [`skein-drivers-files`](../files/README.md) and `boto3`.
+It needs the core (`skein`), [`skein-drivers-files`](https://github.com/iRavenIO/skein-drivers/blob/main/packages/files/README.md) and `boto3`.
 
 ## Test it
 
@@ -117,9 +152,9 @@ uv run pytest packages/s3 -q
 
 ## Not finished
 
-- Of the real stores only MinIO was tried. AWS S3 and others were not.
+- Only MinIO was tested among real stores.
 - Keys from an AWS profile or the role of a machine are not supported.
 
 ## Documents
 
-[docs/s3.md](../../docs/s3.md) explains the driver in full. [driver-s3](../../wiki/driver-s3.md) is the generated page of its capabilities and settings.
+[docs/s3.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/s3.md) explains the driver in full. [driver-s3](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-s3.md) is the generated page of its capabilities and settings.

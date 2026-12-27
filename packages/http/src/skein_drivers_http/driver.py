@@ -120,7 +120,11 @@ class HttpApi(Http, OpenApiDriver):
         if method.upper() not in METHODS:
             text = f"api knows {', '.join(METHODS)}, not {method!r}"
             raise unsent(text)
-        given = {} if method.upper() in ("GET", "HEAD") else {"body": body}
+        given = {"body": body}
+        if method.upper() in ("GET", "HEAD"):
+            if body is not None:
+                raise unsent(f"api sends no body with {method.upper()}")
+            del given["body"]
         call = getattr(self, method.lower())
         return call(path, params, headers=headers, full=full, **given)
 

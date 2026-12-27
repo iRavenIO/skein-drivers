@@ -80,7 +80,7 @@ Calls a REST API.
 use = "skein_drivers_http.driver:HttpApi"
 ```
 
-Install: `uv add "skein-drivers-http @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/http"`
+Install: `uv add skein-drivers-http`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

@@ -88,10 +88,11 @@ def test_a_job_in_folders(tmp_path: Path, given: str, sent: str) -> None:
 def test_a_job_path_that_is_none(tmp_path: Path, path: str) -> None:
     with service(says({})) as web:
         for driver in (make(tmp_path, web.url), ScriptedJenkins(empty=True)):
-            with pytest.raises(DriverError) as error:
+            with pytest.raises(DriverError) as checked:
                 driver.precheck("job", {"path": path})
+            with pytest.raises(DriverError) as error:
                 driver.job(path)
-            assert error.value.data == {"sent": False}
+            assert checked.value.data == error.value.data == {"sent": False}
         assert web.asked == []
 
 
@@ -363,7 +364,7 @@ def test_a_start_that_is_redirected_to_its_queue_item(tmp_path: Path) -> None:
 def test_a_redirect_to_a_login_page_is_an_auth_error(tmp_path: Path, place: str, call: Any) -> None:
     with service(redirects(302, place)) as web, pytest.raises(DriverError) as error:
         call(make(tmp_path, web.url))
-        assert len(web.asked) == 1
+    assert len(web.asked) == 1
     assert error.value.kind == "auth"
     assert "sent" not in error.value.data
 

@@ -81,7 +81,7 @@ Calls GitHub.
 use = "skein_drivers_github.driver:GitHubApi"
 ```
 
-Install: `uv add "skein-drivers-github @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/github"`
+Install: `uv add skein-drivers-github`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -110,7 +110,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_github.driver:ScriptedGitHub"
 ```
 
-Install: `uv add "skein-drivers-github @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/github"`
+Install: `uv add skein-drivers-github`
 
 No settings.
 

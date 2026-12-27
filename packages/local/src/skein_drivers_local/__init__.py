@@ -4,6 +4,6 @@ from skein_drivers_local.runner import Runner
 from skein_drivers_local.server import ModelServer
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = ["ModelServer", "Runner", "SKEIN_INTERFACE", "__version__"]

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-bookshop
@@ -77,12 +77,12 @@ For a test, `use = "skein_drivers_bookshop:ScriptedBookshop"` answers without th
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_bookshop/](src/skein_drivers_bookshop/README.md) | the code |
-| [fixtures/](fixtures/README.md) | the answers of the fake |
+| [src/skein_drivers_bookshop/](https://github.com/iRavenIO/skein-drivers/blob/main/templates/generated/src/skein_drivers_bookshop/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/templates/generated/fixtures/README.md) | the answers of the fake |
 | `vendor/` | the description, and where it came from (`VERSION`) |
-| [tests/](tests/README.md) | the tests |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/templates/generated/tests/README.md) | the tests |
 
-It needs the core (`skein`) and `skein-drivers-openapi`.
+It needs `skein-core` and `skein-drivers-openapi`.
 
 ## A new description
 
@@ -106,4 +106,4 @@ uv run pytest templates/generated -q
 
 ## Documents
 
-[docs/openapi.md](../../docs/openapi.md) explains what all generated drivers share. Step 9 of [CONTRIBUTING.md](../../CONTRIBUTING.md) writes the page of its capabilities and settings, [driver-bookshop](../../wiki/driver-bookshop.md).
+[docs/openapi.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/openapi.md) explains what all generated drivers share. Step 9 of [CONTRIBUTING.md](https://github.com/iRavenIO/skein-drivers/blob/main/CONTRIBUTING.md) writes the page of its capabilities and settings, [driver-bookshop](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-bookshop.md).

@@ -15,6 +15,7 @@ Two contracts and their providers: `Model` (chat models) and `Speech` (audio to 
 | [schema.py](schema.py) | The JSON schema subset of `structured` |
 | [media.py](media.py) | Reads and checks image and audio files before a request |
 | [errors.py](errors.py) | Provider errors as `DriverError` |
+| [logs.py](logs.py) | Keeps secrets of an address out of the log of the HTTP libraries |
 | [openai.py](openai.py) | `OpenAIModel`, `LocalModel` for a server without a key, `OpenAISpeech` |
 | [anthropic.py](anthropic.py) | `AnthropicModel` |
 | [gemini.py](gemini.py) | `GeminiModel` |

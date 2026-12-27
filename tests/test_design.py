@@ -1,7 +1,7 @@
 """The logo files are those of the design, and no page or file brings a look of its own.
 
-What a file may hold is in docs/design-use.md of the workspace: no colour, no picture but the
-logo, no font, and diagrams in Mermaid with the fixed class lines."""
+A file holds no colour, no picture but the logo and no font, and a Mermaid diagram has the
+fixed class lines."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from readme import logo
+from readme import LOGO_URL, logo
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGO = ROOT / "docs" / "logo"
-# These two are there when the workspace is beside us.
+# Present only in a checkout that has these folders beside this repository.
 DESIGN = ROOT.parent / "design" / "iraven" / "logo"
 USE = ROOT.parent / "docs" / "design-use.md"
 SHA256 = {
@@ -69,12 +69,11 @@ def diagram_faults(diagram: str) -> list[str]:
     return faults
 
 
-def page_faults(text: str, up: str = "") -> list[str]:
+def page_faults(text: str) -> list[str]:
     """What a page may not hold: a picture but the logo, a colour, a look of a diagram."""
     faults = [fault for found in DIAGRAM.findall(text) for fault in diagram_faults(found)]
     rest = DIAGRAM.sub("", text)
-    if rest.startswith(logo(up)):
-        rest = rest.removeprefix(logo(up))
+    rest = rest.removeprefix(logo())
     return faults + [
         line for line in rest.splitlines() if IMAGE.search(line) or COLOUR.search(line)
     ]
@@ -88,7 +87,7 @@ def test_a_logo_file_is_the_one_of_the_design(name: str) -> None:
         assert ours == (DESIGN / name).read_bytes()
 
 
-@pytest.mark.skipif(not USE.is_file(), reason="the workspace is not beside this repository")
+@pytest.mark.skipif(not USE.is_file(), reason="docs/design-use.md is not beside this repository")
 def test_the_class_lines_are_those_of_the_design() -> None:
     lines = [line for line in USE.read_text(encoding="utf-8").splitlines() if "classDef " in line]
     assert lines == CLASSES
@@ -118,7 +117,7 @@ def test_no_file_holds_a_colour_and_no_page_another_picture() -> None:
             continue
         text = data.decode("utf-8", errors="replace")
         if path.suffix == ".md":
-            found = page_faults(text, "../" * (len(path.relative_to(ROOT).parts) - 1))
+            found = page_faults(text)
         else:
             found = [line for line in text.splitlines() if COLOUR.search(line)]
         if found:
@@ -142,9 +141,9 @@ GOOD = "\n".join(["flowchart LR", "  a[Step]:::main --> b[Driver]", "  class b p
 @pytest.mark.parametrize(
     ("text", "faults"),
     [
-        (logo("") + "\n# Skein\n", 0),
-        (logo("../../"), 1),  # the paths of another folder
-        ("\n" + logo(""), 1),  # not at the top
+        (logo() + "\n# Skein\n", 0),
+        (logo().replace(LOGO_URL, "../../docs/logo"), 1),  # relative addresses
+        ("\n" + logo(), 1),  # not at the top
         ("[![build](https://example.com/badge.svg)](https://example.com)", 1),
         ("![a flow](flow.png)", 1),
         ('<img src="flow.png">', 1),

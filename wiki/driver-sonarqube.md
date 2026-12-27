@@ -120,7 +120,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_sonarqube.driver:ScriptedSonarQube"
 ```
 
-Install: `uv add "skein-drivers-sonarqube @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/sonarqube"`
+Install: `uv add skein-drivers-sonarqube`
 
 No settings.
 
@@ -133,7 +133,7 @@ Calls SonarQube Server or SonarQube Cloud.
 use = "skein_drivers_sonarqube.driver:SonarQubeApi"
 ```
 
-Install: `uv add "skein-drivers-sonarqube @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/sonarqube"`
+Install: `uv add skein-drivers-sonarqube`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

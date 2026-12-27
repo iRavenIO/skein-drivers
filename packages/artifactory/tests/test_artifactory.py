@@ -11,6 +11,7 @@ import socket
 import threading
 import tracemalloc
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -487,3 +488,25 @@ def test_a_link_in_the_folder_that_leads_out_is_not_followed(tmp_path: Path) -> 
     with service(files) as web, pytest.raises(DriverError, match="leads out"):
         make(root, web.url).download("libs/a/app.jar", "out")
     assert (tmp_path / "secret").read_bytes() == b"old"
+
+
+def test_a_read_during_a_deploy_does_not_send_its_file(tmp_path: Path) -> None:
+    (tmp_path / "app.jar").write_bytes(DATA)
+    there, go = threading.Event(), threading.Event()
+
+    def answer(asked: Asked) -> Reply:
+        if asked.method != "PUT":
+            return said(ITEM)
+        there.set()
+        go.wait(5)
+        return deployed(asked)
+
+    with service(answer) as web, ThreadPoolExecutor(1) as other:
+        api = make(tmp_path, web.url)
+        slow = other.submit(api.deploy, "app.jar", "libs/a/app.jar")
+        assert there.wait(5)
+        assert api.item("libs/a/app.jar") == ITEM
+        go.set()
+        assert slow.result(10)["sha256"] == SHA
+    (read,) = [asked for asked in web.asked if asked.method == "GET"]
+    assert "transfer-encoding" not in read.headers

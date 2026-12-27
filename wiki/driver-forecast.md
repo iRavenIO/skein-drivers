@@ -50,7 +50,7 @@ Asks a model server, such as the one of `skein-drivers-local`.
 use = "skein_drivers_forecast.local:LocalForecast"
 ```
 
-Install: `uv add "skein-drivers-forecast @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/forecast"`
+Install: `uv add skein-drivers-forecast`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

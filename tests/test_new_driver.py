@@ -1,4 +1,4 @@
-"""`scripts/new.py driver <name>` makes a package that lints and passes its own tests (T1.2)."""
+"""`scripts/new.py driver <name>` makes a package that lints and passes its own tests."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def test_a_new_driver_lints_and_passes_its_tests(tmp_path: Path) -> None:
     assert heading_fault(text) is None
     assert "uv add " in text and "pytest packages/slack_bot -q" in text
     assert "Do not install" not in text and "templates/" not in text
-    page = read(text, "../../")
+    page = read(text)
     assert page.name == "skein-drivers-slack-bot"
     assert same(output := show(page, package), page.output), output
     # the package is not installed: its sources go on the import path of its own tests
@@ -64,9 +64,9 @@ def test_a_bad_name_or_an_existing_package_is_refused(tmp_path: Path) -> None:
     assert run(sys.executable, str(script), "driver", "files", cwd=tmp_path).returncode == 1
 
 
-def test_the_next_workflow_is_valid_yaml_and_runs_make_check() -> None:
+def test_the_workflow_is_valid_yaml_and_runs_make_check() -> None:
     import yaml
 
-    workflow = yaml.safe_load((ROOT / ".github" / "ci.next.yml").read_text())
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
     steps = workflow["jobs"]["check"]["steps"]
     assert any(step.get("run") == "make check" for step in steps)

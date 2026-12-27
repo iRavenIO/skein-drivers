@@ -112,7 +112,7 @@ Calls a Mattermost server.
 use = "skein_drivers_mattermost.driver:MattermostApi"
 ```
 
-Install: `uv add "skein-drivers-mattermost @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/mattermost"`
+Install: `uv add skein-drivers-mattermost`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -138,7 +138,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_mattermost.driver:ScriptedMattermost"
 ```
 
-Install: `uv add "skein-drivers-mattermost @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/mattermost"`
+Install: `uv add skein-drivers-mattermost`
 
 No settings.
 

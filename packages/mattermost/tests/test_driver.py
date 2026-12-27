@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx2 as httpx
 import pytest
 from pets import Asked, Reply, service
 from skein.sdk.driver import DriverError
@@ -286,3 +287,40 @@ def test_pages_that_never_end_are_cut_with_a_warning(tmp_path: Path) -> None:
         assert driver.get_posts_for_channel("c1")["order"] == ["a", "b"]
     assert len(web.asked) == 3
     assert [r for r in driver.log.records if r["level"] == "warning"]
+
+
+def test_a_relative_file_is_below_the_project(tmp_path: Path, monkeypatch: Any) -> None:
+    project, elsewhere = tmp_path / "project", tmp_path / "elsewhere"
+    project.mkdir()
+    elsewhere.mkdir()
+    (project / "report.txt").write_bytes(b"all good")
+    monkeypatch.chdir(elsewhere)
+    with service(ok) as web:
+        make(project, web.url).upload_file("c1", file="report.txt")
+    assert web.asked[0].body == b"all good"
+
+
+@pytest.mark.parametrize("base", ["", "/api/chat", "/hooks/chat", "/api"])
+def test_no_base_url_sends_the_token_to_a_webhook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, base: str
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    monkeypatch.setattr(
+        MattermostApi, "_client", lambda self: httpx.Client(transport=httpx.MockTransport(answer))
+    )
+    api = driver_for_test(
+        MattermostApi,
+        root=tmp_path,
+        settings={"base_url": f"https://chat.example{base}"},
+        environ={"SKEIN_DRIVERS__MATTERMOST__TOKEN": "token-of-the-test"},
+    )
+    api.api_post("/hooks/abcdefgh12345678", body={"text": "x"})
+    api.api_get("/api/v4/hooks/incoming/abcdefgh12345678")
+    hook, listed = seen
+    assert "authorization" not in hook.headers
+    assert listed.headers["authorization"] == "Bearer token-of-the-test"

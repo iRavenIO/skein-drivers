@@ -1,6 +1,6 @@
 [project]
 name = "skein-drivers-sentry"
-version = "0.1.0"
+version = "0.1.1"
 description = "The issues and releases of Sentry, and the rest of its API, in a Skein step."
 readme = "README.md"
 license = "Apache-2.0"
@@ -16,7 +16,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 requires-python = ">=3.11"
-dependencies = ["skein-core>=0.9,<2", "skein-drivers-openapi>=0.8.0"]
+dependencies = ["skein-core>=0.9,<2", "skein-drivers-openapi>=0.8.1"]
 
 [project.urls]
 Homepage = "https://skein.iraven.io"

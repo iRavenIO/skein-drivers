@@ -2990,7 +2990,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_snyk.driver:ScriptedSnyk"
 ```
 
-Install: `uv add "skein-drivers-snyk @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/snyk"`
+Install: `uv add skein-drivers-snyk`
 
 No settings.
 
@@ -3003,7 +3003,7 @@ Calls Snyk.
 use = "skein_drivers_snyk.driver:SnykApi"
 ```
 
-Install: `uv add "skein-drivers-snyk @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/snyk"`
+Install: `uv add skein-drivers-snyk`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|

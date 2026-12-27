@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-model
@@ -78,43 +78,85 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-model[anthropic] @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/model"
+uv add "skein-drivers-model[anthropic]"
 ```
 
 In place of `anthropic`: `openai`, `gemini`, `minimax`, or several with commas.
 
 ## Settings
 
+Name the class in `skein.toml`, and write the settings in `config/drivers/model.yaml` or `speech.yaml`.
+
 ```toml
 # skein.toml
 [drivers.model]
 use = "skein_drivers_model.openai:OpenAIModel"
-# or skein_drivers_model.anthropic:AnthropicModel, skein_drivers_model.minimax:MiniMaxModel
-# or skein_drivers_model.openai:LocalModel, for a server that asks for no key
 
 [drivers.speech]
-use = "skein_drivers_model.openai:OpenAISpeech"   # or skein_drivers_model.minimax:MiniMaxSpeech
+use = "skein_drivers_model.openai:OpenAISpeech"
 ```
 
-```yaml
-# config/drivers/model.yaml
-model: "<the model name>"   # required: there is no default
-max_tokens: 1024            # MiniMax: 32768
-temperature: null           # MiniMax: must stay null
-timeout_s: 60.0             # MiniMax: 120.0
-log_prompts: false          # log prompt and answer text at debug level
-# OpenAI only: base_url, organization, embedding_model. MiniMax only: base_url, reasoning_effort.
-```
+The classes of `model` are `openai:OpenAIModel`, `openai:LocalModel` (a server that asks for no key), `anthropic:AnthropicModel`, `gemini:GeminiModel` and `minimax:MiniMaxModel`, all under `skein_drivers_model.`. Those of `speech` are `openai:OpenAISpeech` and `minimax:MiniMaxSpeech`.
 
-```yaml
-# config/drivers/speech.yaml
-model: "gpt-transcribe"     # OpenAI: required. MiniMax: asr-1.0 by default
-speak_model: ""             # for speak: gpt-4o-mini-tts (OpenAI) or speech-2.8-hd (MiniMax)
-voice: ""                   # for speak, when the call gives none
-timeout_s: 300.0
-```
+Settings of `model`:
 
-The keys are secrets and come only from the environment: `SKEIN_DRIVERS__MODEL__API_KEY`, `SKEIN_DRIVERS__SPEECH__API_KEY`. A binding called `claude` reads `SKEIN_DRIVERS__CLAUDE__API_KEY`.
+| Setting | Default | Meaning |
+|---|---|---|
+| `api_key` (secret) | required; optional for `LocalModel` | `SKEIN_DRIVERS__MODEL__API_KEY`. |
+| `model` | required | The model name. |
+| `max_tokens` | 1024; MiniMax 32768 | Tokens of an answer, when the call gives 0. |
+| `temperature` | none | Sent only when set. MiniMax refuses it. |
+| `timeout_s` | 60.0; MiniMax 120.0 | Seconds before a request gives up. |
+| `log_prompts` | `false` | Log prompts and answers at debug level. |
+| `on_unsupported` | `drop` | `drop` leaves out an optional setting that the model refuses. `fail` raises its error. |
+| `extra_params` | `{}` | Added to the body of each request. |
+| `base_url` | empty; MiniMax `https://api.minimax.io/v1` | Another endpoint. OpenAI, local, Anthropic and MiniMax. |
+| `profile` | empty | A known server: sets `base_url` and `structured_mode`. OpenAI, local and Anthropic. |
+| `structured_mode` | empty | `native`, `tool` or `json`. Empty: that of the profile, else `native`. OpenAI, local and Anthropic. |
+| `organization` | empty | OpenAI and local. |
+| `embedding_model` | empty | The model of `embed`. OpenAI, local and Gemini. |
+| `reasoning_effort` | empty | MiniMax: `low`, `medium`, `high`, `xhigh` or `max`. |
+
+Settings of `speech`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `api_key` (secret) | required | `SKEIN_DRIVERS__SPEECH__API_KEY`. |
+| `model` | OpenAI: required; MiniMax `asr-1.0` | The transcription model. |
+| `speak_model` | empty | The model of `speak`, for example `gpt-4o-mini-tts` or `speech-2.8-hd`. Empty: no `speak`. |
+| `voice` | empty | The voice when the call gives none. |
+| `timeout_s` | 300.0 | Seconds before a request gives up. |
+| `base_url` | empty; MiniMax `https://api.minimax.io` | Another endpoint. |
+| `organization` | empty | OpenAI only. |
+
+A binding called `claude` reads `SKEIN_DRIVERS__CLAUDE__API_KEY`.
+
+## Methods
+
+| Capability | What it does |
+|---|---|
+| `complete(prompt, system="", history=None, max_tokens=0, temperature=None, images=None, tools=None)` | Answers in text. `images` are file paths. `tools` are functions that the model may call, as `{name, description, parameters}`; the chosen calls are in `calls`. |
+| `structured(prompt, schema, system="", name="result", max_tokens=0, images=None)` | Answers with JSON that matches the schema. |
+| `embed(texts)` | One vector per text. `OpenAIModel`, `LocalModel` and `GeminiModel`, with `embedding_model` set. |
+| `transcribe(audio, language="", prompt="", segments=False)` | `speech`: the text of an audio file. |
+| `speak(text, target, voice="", format="mp3")` | `speech`: writes spoken audio to `target`, whose folder must exist. |
+
+The core may repeat all of them, and a dry run skips them and uses the `dry_outputs` of the step. `ctx.drivers.model.features` says what the provider offers (`structured`, `images`, `temperature`, `tools`, `embeddings`). A call that needs a missing feature fails at once.
+
+## Limits
+
+- OpenAI's text-to-speech endpoint shuts down on 6 January 2027.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `does not take <setting>` | Remove the setting, or keep `on_unsupported: drop`. |
+| `the answer was cut at max_tokens` | Raise `max_tokens`. |
+| `the answer is not from the API` | Check `base_url`. |
+| `set embedding_model` | Set `embedding_model` to call `embed`. |
+| `unknown profile` | Use a profile that the message lists. |
+| `connection error`, `the request timed out` | Check the network and `base_url`, or raise `timeout_s`. |
 
 ## The two drivers
 
@@ -147,9 +189,9 @@ def describe(ctx, image: File):
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_model/](src/skein_drivers_model/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of each driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_model/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/model/src/skein_drivers_model/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/model/fixtures/README.md) | example answers for a fake of each driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/model/tests/README.md) | the tests |
 
 It needs the core (`skein`). What a provider needs is in its extra.
 
@@ -163,9 +205,10 @@ No test uses the network. Real calls are in the tests marked `live`.
 
 ## Not finished
 
-- **The OpenAI and Gemini classes are not tested live**: their tests use recorded answers only.
-- There are no streamed answers, and of files a model takes only images ([the whole list](../../docs/model.md#not-in-this-package)).
+- The OpenAI and Gemini classes are tested with recorded answers only.
+- There are no streamed answers. Of files, a model takes only images ([the whole list](https://github.com/iRavenIO/skein-drivers/blob/main/docs/model.md#not-in-this-package)).
+- Anthropic has no audio API.
 
 ## Documents
 
-[docs/model.md](../../docs/model.md) and [docs/speech.md](../../docs/speech.md) explain the two drivers in full. [docs/providers.md](../../docs/providers.md) says what each provider offers, with the sources. [driver-model](../../wiki/driver-model.md) and [driver-speech](../../wiki/driver-speech.md) are the generated pages of their capabilities and settings.
+[docs/model.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/model.md) and [docs/speech.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/speech.md) explain the two drivers in full. [docs/providers.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/providers.md) says what each provider offers, with the sources. [driver-model](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-model.md) and [driver-speech](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-speech.md) are the generated pages of their capabilities and settings.

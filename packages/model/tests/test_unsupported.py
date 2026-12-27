@@ -1,4 +1,4 @@
-"""Settings a model refuses, `extra_params`, and the usage in the call record (T12.14)."""
+"""Settings a model refuses, `extra_params`, and the usage in the call record."""
 
 from __future__ import annotations
 

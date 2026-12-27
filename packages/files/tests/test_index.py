@@ -1,4 +1,4 @@
-"""`index` of LocalFiles (T3.3)."""
+"""`index` of LocalFiles."""
 
 from __future__ import annotations
 

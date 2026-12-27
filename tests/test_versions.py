@@ -54,46 +54,46 @@ PACKAGES = {
     "gitea": "skein_drivers_gitea",
 }
 VERSIONS = {
-    "files": "0.3.2",
-    "model": "0.4.1",
-    "search": "0.3.3",
-    "forecast": "0.2.1",
-    "s3": "0.1.2",
-    "vectors": "0.1.2",
-    "decide": "0.1.2",
-    "openapi": "0.8.0",
-    "http": "0.1.1",
-    "graphql": "0.1.1",
-    "shell": "0.1.1",
-    "email": "0.1.1",
-    "mcp": "0.1.1",
-    "github": "0.1.1",
-    "gitlab": "0.1.1",
-    "jira": "0.1.1",
-    "bitbucket": "0.1.0",
-    "youtrack": "0.1.0",
-    "confluence": "0.1.0",
-    "notion": "0.1.0",
-    "slack": "0.1.1",
-    "local": "0.1.1",
-    "sql": "0.1.0",
-    "queue": "0.1.0",
-    "telegram": "0.1.0",
-    "jenkins": "0.1.0",
-    "linear": "0.1.0",
-    "oci": "0.1.0",
-    "artifactory": "0.1.0",
-    "nexus": "0.1.0",
-    "teams": "0.1.0",
-    "azure_devops": "0.1.0",
-    "snyk": "0.1.0",
-    "argo_cd": "0.1.0",
-    "argo_workflows": "0.1.0",
-    "mattermost": "0.1.0",
-    "discord": "0.1.0",
-    "sentry": "0.1.0",
-    "sonarqube": "0.1.0",
-    "gitea": "0.1.0",
+    "files": "0.3.3",
+    "model": "0.4.2",
+    "search": "0.3.4",
+    "forecast": "0.2.2",
+    "s3": "0.1.3",
+    "vectors": "0.1.3",
+    "decide": "0.1.3",
+    "openapi": "0.8.1",
+    "http": "0.1.2",
+    "graphql": "0.1.2",
+    "shell": "0.1.2",
+    "email": "0.1.2",
+    "mcp": "0.1.2",
+    "github": "0.1.2",
+    "gitlab": "0.1.2",
+    "jira": "0.1.2",
+    "bitbucket": "0.1.1",
+    "youtrack": "0.1.1",
+    "confluence": "0.1.1",
+    "notion": "0.1.1",
+    "slack": "0.1.2",
+    "local": "0.1.2",
+    "sql": "0.1.1",
+    "queue": "0.1.1",
+    "telegram": "0.1.1",
+    "jenkins": "0.1.1",
+    "linear": "0.1.1",
+    "oci": "0.1.1",
+    "artifactory": "0.1.1",
+    "nexus": "0.1.1",
+    "teams": "0.1.1",
+    "azure_devops": "0.1.1",
+    "snyk": "0.1.1",
+    "argo_cd": "0.1.1",
+    "argo_workflows": "0.1.1",
+    "mattermost": "0.1.1",
+    "discord": "0.1.1",
+    "sentry": "0.1.1",
+    "sonarqube": "0.1.1",
+    "gitea": "0.1.1",
 }
 # The packages that use something the core got after 0.9.0. 0.9.2: the secrets of a start line,
 # and the variables of a service. 0.10.0: `skein.look`.
@@ -157,18 +157,9 @@ def test_a_name_of_core_0_10_0_is_seen(source: str, needs: bool) -> None:
     assert needs_0_10_0(source) is needs
 
 
-# The packages that use what the runtime got with 0.3.0.
-NEW_RUNTIME: tuple[str, ...] = ("github", "gitlab", "graphql", "http", "jira", "linear", "slack")
-NEW_RUNTIME += ("notion", "youtrack")
-# And those that use what it got with 0.4.0: a redirect that is done, and a path with a secret.
-NEWEST_RUNTIME = ("jenkins", "oci", "teams", "telegram")
-# And with 0.5.0: paging by an address in the answer, and a prefix before the paths.
-PREFIXED_RUNTIME = ("bitbucket", "confluence", "argo_workflows")
-# And with 0.7.0: the secrets and login pages that a driver names, and a next link marked as none.
-NAMING_RUNTIME: tuple[str, ...] = ("argo_cd", "azure_devops", "discord", "gitea", "mattermost")
-NAMING_RUNTIME += ("sentry", "snyk", "sonarqube")
-# And with 0.8.0: `api_download`, a download through a file on disk.
-FILE_RUNTIME = (
+# The packages that use the runtime for HTTP. All of them ask for 0.8.1: a runtime before it can
+# send the token of a driver to another host after a redirect.
+RUNTIME = (
     "argo_cd",
     "argo_workflows",
     "artifactory",
@@ -179,8 +170,11 @@ FILE_RUNTIME = (
     "gitea",
     "github",
     "gitlab",
+    "graphql",
+    "http",
     "jenkins",
     "jira",
+    "linear",
     "mattermost",
     "nexus",
     "notion",
@@ -201,15 +195,7 @@ def test_what_a_package_needs_of_the_other_packages(folder: str) -> None:
     extras = project.get("optional-dependencies", {}).values()
     needs = {need for group in (project["dependencies"], *extras) for need in group}
     found = {need for need in needs if need.startswith("skein-drivers-")}
-    runtime = "skein-drivers-openapi>=0.3.0" if folder in NEW_RUNTIME else ""
-    if folder in NEWEST_RUNTIME:
-        runtime = "skein-drivers-openapi>=0.4.0"
-    if folder in PREFIXED_RUNTIME:
-        runtime = "skein-drivers-openapi>=0.5.0"
-    if folder in NAMING_RUNTIME:
-        runtime = "skein-drivers-openapi>=0.7.0"
-    if folder in FILE_RUNTIME:
-        runtime = "skein-drivers-openapi>=0.8.0"
+    runtime = "skein-drivers-openapi>=0.8.1" if folder in RUNTIME else ""
     assert found == OTHERS.get(folder, set()) | ({runtime} - {""})
 
 

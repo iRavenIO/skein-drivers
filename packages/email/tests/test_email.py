@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import email
 import socket
 from collections.abc import Callable
@@ -494,3 +495,55 @@ def test_without_a_login_no_password_is_needed(tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="password"):
             driver_for_test(SmtpEmail, root=tmp_path, settings=login, environ={})
     assert len(server.mails) == 1
+
+
+@pytest.mark.parametrize("login", [False, True])
+def test_the_client_greets_again_after_starttls(
+    tmp_path: Path, login: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A server forgets the first EHLO with STARTTLS (RFC 3207), and many refuse MAIL without one.
+    context, trusted = certificate(tmp_path)
+    monkeypatch.setenv("SSL_CERT_FILE", str(trusted))
+    rules = Rules(tls=context, login=("me", PASSWORD) if login else None)
+    with mail_server(rules) as server:
+        given = {"username": "me"} if login else {}
+        make(tmp_path, server.port, security="starttls", **given).send(ANN, "s", "b")
+    names = [command.split()[0] for command in server.commands]
+    assert "EHLO" in names[names.index("STARTTLS") : names.index("MAIL")]
+
+
+def test_the_login_that_a_server_repeats_is_masked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context, trusted = certificate(tmp_path)
+    monkeypatch.setenv("SSL_CERT_FILE", str(trusted))
+    sent = base64.b64encode(f"\0me\0{PASSWORD}".encode()).decode()
+    rules = Rules(tls=context, login=("me", PASSWORD), replies={"AUTH": f"535 bad {sent}"})
+    with mail_server(rules) as server, pytest.raises(DriverError) as error:
+        make(tmp_path, server.port, security="starttls", username="me").send(ANN, "s", "b")
+    assert "535 bad ***" in error.value.message
+
+
+@pytest.mark.parametrize("username", ["me", "zoé"])
+def test_a_login_that_is_not_ascii(
+    tmp_path: Path, username: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context, trusted = certificate(tmp_path)
+    monkeypatch.setenv("SSL_CERT_FILE", str(trusted))
+    password = "clé" if username == "me" else PASSWORD
+    given = {
+        "host": "localhost",
+        "security": "starttls",
+        "username": username,
+        "from_address": "support@shop.example",
+    }
+    environ = {"SKEIN_DRIVERS__EMAIL__PASSWORD": password}
+    with mail_server(Rules(tls=context, login=("x", "y"))) as server:
+        driver = driver_for_test(
+            SmtpEmail, root=tmp_path, settings={**given, "port": server.port}, environ=environ
+        )
+        with pytest.raises(DriverError) as error:
+            driver.send(ANN, "s", "b")
+    assert (error.value.kind, error.value.data) == ("auth", {"sent": False})
+    assert "ASCII" in error.value.message and "é" not in error.value.message
+    assert server.mails == []

@@ -1,4 +1,4 @@
-"""The schema subset (T4.2)."""
+"""The schema subset."""
 
 from __future__ import annotations
 

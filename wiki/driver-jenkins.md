@@ -106,7 +106,7 @@ Calls a Jenkins server.
 use = "skein_drivers_jenkins.driver:JenkinsApi"
 ```
 
-Install: `uv add "skein-drivers-jenkins @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/jenkins"`
+Install: `uv add skein-drivers-jenkins`
 
 | Setting | Type | Default | Secret | Doc | YAML key | Environment variable |
 |---|---|---|---|---|---|---|
@@ -132,7 +132,7 @@ The fake: answers from `fixtures/<capability>.json`.
 use = "skein_drivers_jenkins.driver:ScriptedJenkins"
 ```
 
-Install: `uv add "skein-drivers-jenkins @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/jenkins"`
+Install: `uv add skein-drivers-jenkins`
 
 No settings.
 

@@ -14,7 +14,7 @@ import openai
 from skein import setting
 from skein.sdk.driver import DriverError
 
-from skein_drivers_model import errors
+from skein_drivers_model import errors, logs
 from skein_drivers_model.common import ProviderModel, ProviderSpeech, SpeechConfig
 from skein_drivers_model.compatible import (
     CompatibleConfig,
@@ -27,8 +27,6 @@ from skein_drivers_model.media import OPENAI_AUDIO, OPENAI_IMAGES, Image, ImageL
 from skein_drivers_model.schema import sendable, strict
 from skein_drivers_model.speech import Segment, Spoken, Transcript
 
-# Transcription models OpenAI lists as deprecated: they take `language`, not `languages`
-# (docs/providers.md · OpenAI · Speech to text).
 MAX_EMBED_TEXTS = 2048  # docs/providers.md · OpenAI · Embeddings
 # Text to speech (docs/providers.md · OpenAI · Text to speech; the endpoint shuts down 2027-01-06)
 MAX_SPEAK_CHARACTERS = 4096
@@ -52,6 +50,8 @@ VOICES = frozenset(
 )
 # The models that give timed segments (docs/providers.md · Speech to text).
 SEGMENT_MODELS = frozenset({"whisper-1"})
+# Transcription models OpenAI lists as deprecated: they take `language`, not `languages`
+# (docs/providers.md · OpenAI · Speech to text).
 SINGULAR_LANGUAGE = frozenset(
     {"whisper-1", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe-diarize"}
 )
@@ -60,7 +60,8 @@ SINGULAR_LANGUAGE = frozenset(
 def sdk_call(provider: str, model: str, secrets: list[str], call: Callable[[], Any]) -> Any:
     """Run an OpenAI SDK call; its errors become `DriverError` (docs/model.md · Errors)."""
     try:
-        answer = call()
+        with logs.quiet():
+            answer = call()
         if isinstance(answer, str):
             raise errors.not_api(provider, model)
         return answer

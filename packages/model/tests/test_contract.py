@@ -1,4 +1,4 @@
-"""The Model contract, its fake, and what the core does with a step that uses it (T4.1)."""
+"""The Model contract, its fake, and what the core does with a step that uses it."""
 
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ def test_the_package_imports_without_a_provider_sdk() -> None:
     assert done.returncode == 0 and done.stdout.strip() == "ok", done.stderr
 
 
-# ---- the checks before a call (T12.2) -------------------------------------------------------
+# ---- the checks before a call -------------------------------------------------------
 
 BAD_CALLS: list[tuple[str, dict[str, Any], str]] = [
     ("structured", {"schema": {**SCHEMA, "format": "x"}}, "keyword 'format' is not allowed"),

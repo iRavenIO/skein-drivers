@@ -1,4 +1,4 @@
-"""A flow that streams a CSV into JSONL through the `files` driver (T2.4)."""
+"""A flow that streams a CSV into JSONL through the `files` driver."""
 
 from __future__ import annotations
 

@@ -10,6 +10,7 @@ import math
 import re
 import time
 from collections.abc import Mapping
+from contextvars import ContextVar
 from typing import Any
 
 import httpx2 as httpx
@@ -46,6 +47,11 @@ LOGIN = ("login", "signin", "sign_in")
 MAX_CONFIG = 8 * 1024 * 1024  # of a manifest or a config that is read
 MAX_DEPTH = 3  # of an index inside an index
 SECRET_NAMES = ("token", "access_token", "refresh_token")
+# What the request that is made now needs; each thread has its own.
+# The Content-Type of the manifest that is written.
+WRITTEN: ContextVar[str] = ContextVar("skein_drivers_oci_written", default="")
+# Whether the answer that comes is read up to MAX_CONFIG only.
+BOUNDED: ContextVar[bool] = ContextVar("skein_drivers_oci_bounded", default=False)
 
 
 class OciConfig(RequestConfig):
@@ -93,8 +99,6 @@ class OciApi(Oci, OpenApiDriver):
 
     config: Config
     _held: dict[tuple[str, str], tuple[str, float]] | None = None  # header, good until
-    _written: str = ""  # the Content-Type of the manifest that is written now
-    _bounded = False  # whether the answer that comes is read up to MAX_CONFIG only
 
     def _operation(self, name: str, given: Mapping[str, Any]) -> Any:
         return getattr(self, f"_do_{name}")(**given)
@@ -234,7 +238,7 @@ class OciApi(Oci, OpenApiDriver):
 
     def _do_tag(self, repository: str, reference: str, tag: str) -> Any:
         digest, kind, content, _ = self._manifest(repository, reference)
-        self._written = kind
+        token = WRITTEN.set(kind)
         try:
             response = self._ask(
                 "PUT",
@@ -244,7 +248,7 @@ class OciApi(Oci, OpenApiDriver):
                 done=(200, 201, 204),
             )
         finally:
-            self._written = ""
+            WRITTEN.reset(token)
         said = response.headers.get("docker-content-digest", digest)
         if said != digest:
             raise self._wrong(response, "the registry stored another digest than the one read")
@@ -277,18 +281,18 @@ class OciApi(Oci, OpenApiDriver):
 
     def _bounded_get(self, path: str, headers: Mapping[str, str] | None = None) -> httpx.Response:
         """A manifest or a config: more than MAX_CONFIG of it is not read."""
+        token = BOUNDED.set(True)
         try:
-            self._bounded = True
             return self._ask(
                 "GET", path, headers={**(headers or {}), "Accept-Encoding": "identity"}
             )
         finally:
-            self._bounded = False
+            BOUNDED.reset(token)
 
     def _once_sent(
         self, client: httpx.Client, request: httpx.Request, shown: str
     ) -> httpx.Response:
-        if not self._bounded:
+        if not BOUNDED.get():
             return super()._try(client, request, shown)
         content = bytearray()
         try:
@@ -412,8 +416,8 @@ class OciApi(Oci, OpenApiDriver):
     def _try(self, client: httpx.Client, request: httpx.Request, shown: str) -> httpx.Response:
         """One request, and after a 401 one more with what the registry asked for. A request
         that was answered 401 did nothing, so it may be sent again."""
-        if self._written:
-            request.headers["Content-Type"] = self._written
+        if written := WRITTEN.get():
+            request.headers["Content-Type"] = written
         if not same_host(request.url, httpx.URL(self._base())):
             return self._once_sent(client, request, shown)  # nothing about who asks goes there
         if self._held is None:

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-forecast
@@ -84,32 +84,51 @@ answers:
 ## Install
 
 ```console
-uv add "skein-drivers-forecast @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/forecast"
+uv add skein-drivers-forecast
 ```
 
 ## Settings
 
-`LocalForecast` asks a model on your own machine. For a server that runs all the time, `base_url` is its address:
+Write settings in `config/drivers/forecast.yaml`, or as variables such as `SKEIN_DRIVERS__FORECAST__BASE_URL`. Secrets come only from the environment.
 
-```yaml
-# config/drivers/forecast.yaml
-base_url: http://127.0.0.1:18080
-timeout_s: 300.0     # how long an answer may take
-```
+| Setting | Default | Meaning |
+|---|---|---|
+| `base_url` | required | The address of the model server, for example `http://127.0.0.1:18080`. |
+| `timeout_s` | 300.0 | Seconds before a request gives up. |
 
-There is no secret.
+There is no secret. The service of `skein-drivers-local` sets `base_url` itself.
+
+## Methods
+
+| Capability | What it does |
+|---|---|
+| `forecast(series, horizon, *, covariates=None, quantiles=(0.1, 0.5, 0.9))` | The next `horizon` values with their quantiles. A series is a list of numbers with equal steps in time. With a mapping of several series, the first is forecast and the others inform it. |
+
+## Limits
+
+- There is no class for a service on the internet.
+- It was not tested with the real weights of Timestral.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| `base_url is ...; give an address like http://127.0.0.1:18080` | Write an `http` or `https` address. |
+| `nothing answers at` | Start the model server, or check `base_url`. |
+| `gave no answer in` | Raise `timeout_s`. |
+| `other quantiles than those asked for` | The server does not fit this driver. Check which server runs at `base_url`. |
 
 ## A model that starts with the run
 
-The service of [`skein-drivers-local`](../local/README.md) starts Timestral, by Mistral, beside the run. It needs no address in the settings, and it brings this package along.
+The service of [`skein-drivers-local`](https://github.com/iRavenIO/skein-drivers/blob/main/packages/local/README.md) starts Timestral, by Mistral, beside the run. It needs no address in the settings, and it brings this package along.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_forecast/](src/skein_drivers_forecast/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [tests/](tests/README.md) | the tests |
+| [src/skein_drivers_forecast/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/forecast/src/skein_drivers_forecast/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/forecast/fixtures/README.md) | example answers for a fake of the driver |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/forecast/tests/README.md) | the tests |
 
 It needs the core (`skein`) only.
 
@@ -121,9 +140,8 @@ uv run pytest packages/forecast -q
 
 ## Not finished
 
-- The real weights of Timestral were not tried: the tests use a stand-in for the server.
-- There is no class for a service on the internet.
+Nothing beyond [Limits](#limits).
 
 ## Documents
 
-[docs/forecast.md](../../docs/forecast.md) explains the driver in full. [driver-forecast](../../wiki/driver-forecast.md) is the generated page of its capabilities and settings.
+[docs/forecast.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/forecast.md) explains the driver in full. [driver-forecast](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-forecast.md) is the generated page of its capabilities and settings.

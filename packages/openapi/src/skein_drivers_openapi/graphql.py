@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from skein.sdk.driver import DriverError
 
-from skein_drivers_openapi.errors import wait_of
+from skein_drivers_openapi.errors import bare, wait_of
 
 if TYPE_CHECKING:
     from skein_drivers_openapi.driver import OpenApiDriver
@@ -40,7 +40,7 @@ def ask(driver: OpenApiDriver, url: str, document: str, variables: dict[str, Any
         response = driver._send(client, "POST", url, [], body=body)
         answer = driver._data(response)
     if not isinstance(answer, dict) or not ("data" in answer or answer.get("errors")):
-        text = f"{url}: this is not a GraphQL answer"
+        text = driver._clean(f"{bare(url)}: this is not a GraphQL answer")
         raise DriverError(text, kind="unavailable", data={"status": response.status_code})
     if errors := answer.get("errors"):
         raise _failed(driver, errors, answer.get("data"), response.status_code, response.headers)

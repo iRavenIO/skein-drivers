@@ -1,4 +1,4 @@
-"""Cloning (T3.2)."""
+"""Cloning."""
 
 from __future__ import annotations
 

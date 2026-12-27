@@ -1,4 +1,4 @@
-"""The ways to ask for a structured answer, and the address of the Anthropic class (T12.7)."""
+"""The ways to ask for a structured answer, and the address of the Anthropic class."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
-"""Live calls with images and audio to the real APIs (T8.8), and MiniMax's structured answer
-(T9.2). Deselected by default; run with
+"""Live calls with images and audio to the real APIs, and MiniMax's structured answer.
+Deselected by default; run with
 `-m live`. Each test is skipped unless the variables of its binding are set:
 
 | Test | Variables |
@@ -84,7 +84,7 @@ def test_live_a_structured_answer_on_minimax(tmp_path: Path) -> None:
     assert answer.data["label"] in ("bug", "billing")
 
 
-# ---- Stage 10: tools, embeddings, text to speech --------------------------------------------
+# ---- tools, embeddings, text to speech --------------------------------------------
 
 WEATHER = {
     "name": "weather",

@@ -10,7 +10,7 @@ A driver is how a Skein step reaches the outside world. Each driver is one packa
    ```
    This gives `packages/slack/` with `Slack` (contract), `LocalSlack` (implementation), `fixtures/slack.yaml`, tests and a README. It already passes `make check`.
    For a service with an OpenAPI description, `--generated <description>` writes the contract from it, with a driver and a fake. Read [docs/openapi.md](docs/openapi.md); it replaces steps 3 to 5.
-2. **Add it to the workspace.** `packages/*` are members already. In `pyproject.toml`, add the package to `dev`, to `[tool.uv.sources]`, to `known-first-party`, to `mypy_path` and to the strict modules of mypy; in `tests/test_versions.py`, add its version. Then run `uv sync --all-extras` and `make fmt`.
+2. **Add it to the workspace.** `packages/*` are members already. In `pyproject.toml`, add the package to `dev`, to `[tool.uv.sources]`, to `known-first-party`, to `mypy_path` and to the strict modules of mypy; in `tests/test_versions.py`, add its version. Add a row to `packages/README.md` and an entry to `CHANGELOG.md`. Then run `uv sync --all-extras` and `make fmt`.
 3. **Write the contract** in `contract.py`. One method per capability, each with:
    - `@capability(read_only=True)` if it changes nothing, `@capability(idempotent=True)` if doing it twice is the same as once, `@capability()` otherwise. This decides whether steps that use it are retried and re-run on resume. When unsure, use `@capability()`.
    - a docstring, and type hints on every parameter and the return value;
@@ -28,7 +28,7 @@ A driver is how a Skein step reaches the outside world. Each driver is one packa
    uv run skein docs packages/* --out wiki/
    make check
    ```
-10. **Open a pull request.** Run `make check` first: it is the gate, because the workflow on GitHub runs only when someone starts it by hand. Fill in the template.
+10. **Open a pull request.** Run `make check` first: it is the gate, and the workflow on GitHub runs it again on the pull request. Fill in the template.
 
 ## Versions and the interface
 
@@ -38,17 +38,17 @@ A change to an existing **contract** that can break steps (a removed or renamed 
 
 ## Before a release
 
-Run the live tests of Anthropic and MiniMax, with the keys loaded in the same command. Never write a key anywhere:
+Run the live tests of Anthropic and MiniMax with your own keys. Load them in the same command, and never write a key into a file:
 
 ```console
-SKEIN_DRIVERS__CLAUDE__API_KEY="$(vault kv get -field=api_key kv/skein/anthropic)" \
+SKEIN_DRIVERS__CLAUDE__API_KEY="<key>" \
 SKEIN_DRIVERS__CLAUDE__MODEL="<a model>" \
-SKEIN_DRIVERS__MINIMAX__API_KEY="$(vault kv get -field=api_key kv/skein/minimax)" \
+SKEIN_DRIVERS__MINIMAX__API_KEY="<key>" \
 SKEIN_DRIVERS__MINIMAX__MODEL="<a model>" \
 make live
 ```
 
-`packages/model/tests/test_live_media.py` lists the variables of every live test. A test without its variables is skipped. Write the result in `CHANGELOG.md`: which tests ran, with which model, and which were skipped. There is no key for OpenAI, so its classes are marked "not tested live".
+`packages/model/tests/test_live_media.py` lists the variables of every live test. A test without its variables is skipped. Write in `CHANGELOG.md` which tests ran, with which model, and which were skipped. The OpenAI classes are marked "not tested live".
 
 ## What CI checks
 
@@ -56,7 +56,7 @@ make live
 |---|---|
 | style and types | `ruff check`, `ruff format --check`, `mypy` |
 | tests, no network | `pytest -m "not live"` |
-| the interface rules `L001`–`L026` | `skein lint packages/* templates/*` |
+| the interface rules `L001` to `L028` | `skein lint packages/* templates/*` |
 | wiki pages up to date | `skein docs packages/* --out wiki/ --check` |
 | public lock file | `tests/test_lock_file.py` |
 | each README begins with a flow that runs and gives the output on the page, and has the same headings | `tests/test_readmes.py` |

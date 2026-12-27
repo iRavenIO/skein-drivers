@@ -1,4 +1,4 @@
-"""T8.5: the Speech contract and its fake (docs/speech.md)."""
+"""The Speech contract and its fake (docs/speech.md)."""
 
 from __future__ import annotations
 

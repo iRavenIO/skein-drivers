@@ -17,10 +17,18 @@ from skein import Settings, setting
 from skein.sdk.calls import current
 from skein.sdk.driver import DriverError, capability_flags
 
-from skein_drivers_openapi import connection, download, graphql, values
+from skein_drivers_openapi import connection, download, graphql, logs, values
 from skein_drivers_openapi.connection import LOCAL
 from skein_drivers_openapi.connection import same_host as same_host  # http and slack use it
-from skein_drivers_openapi.errors import kind_of, message_of, short, unsent, wait_of
+from skein_drivers_openapi.errors import (
+    bare,
+    kind_of,
+    message_of,
+    short,
+    unsent,
+    wait_of,
+    without_secrets,
+)
 from skein_drivers_openapi.login import Login
 from skein_drivers_openapi.methods import (
     GRAPHQL,
@@ -207,8 +215,8 @@ class OpenApiDriver(Generated):
         return self._raw(RAW[name], given) if name in RAW else self._operation(name, given)
 
     def _raw(self, method: str, given: Mapping[str, Any]) -> Any:
-        self._a_file = False
         """One request, one answer: a raw call does not follow pages."""
+        self._a_file = False
         self._tell_path(given["path"])
         try:
             path = values.raw_path(given["path"])
@@ -248,15 +256,18 @@ class OpenApiDriver(Generated):
         self._a_file = self._as_it_is(name, given)
         if method == "GET" and not unsafe and not self._a_file:
             paging = self._paging_of(name, given)
-        with self._client() as client:
-            if paging is not None and paging.param not in sent:
-                size = paging.size(self.config.page_size)
-                if size and paging.size_param in known - sent:
-                    query.append((paging.size_param, str(size)))
-                query += self._first_page(paging, name, known, dict(query))
-                return self._pages(client, url, query, headers, paging)
-            found = self._send(client, method, url, query, headers, body, media, unsafe=unsafe)
-            return self._file(found) if self._a_file else self._data(found)
+        try:
+            with self._client() as client:
+                if paging is not None and paging.param not in sent:
+                    size = paging.size(self.config.page_size)
+                    if size and paging.size_param in known - sent:
+                        query.append((paging.size_param, str(size)))
+                    query += self._first_page(paging, name, known, dict(query))
+                    return self._pages(client, url, query, headers, paging)
+                found = self._send(client, method, url, query, headers, body, media, unsafe=unsafe)
+                return self._file(found) if self._a_file else self._data(found)
+        finally:
+            self._a_file = False  # a driver's own method sends without setting it
 
     def _as_it_is(self, name: str, given: Mapping[str, Any]) -> bool:
         """Whether the answer is the content of a file: then a file of JSON stays its text."""
@@ -290,7 +301,8 @@ class OpenApiDriver(Generated):
         """Every page as one answer: the last one, with the entries of all."""
         found: list[Any] = []
         first = number = 0
-        shown = self._shown(httpx.URL(url))
+        origin = httpx.URL(url)
+        shown = self._shown(origin)
         asked: set[tuple[str, tuple[tuple[str, str], ...]]] = set()
         while True:
             now = (str(url), tuple(query))
@@ -325,6 +337,10 @@ class OpenApiDriver(Generated):
                 break
             if isinstance(following, str):
                 url, query = self._next(response, following), []
+                # `response.url` is where a redirect ended, and the token does not follow there.
+                if not same_host(httpx.URL(url), origin):
+                    text = f"the next page is on another host: {httpx.URL(url).host}"
+                    raise DriverError(text, kind="invalid_request")
             else:
                 names = set(following)
                 query = [p for p in query if p[0] not in names] + values.pairs(following)
@@ -517,7 +533,8 @@ class OpenApiDriver(Generated):
                 return self._checked_answer(response, url)
             place = response.headers.get("location", "")
             if method not in READ_ONLY or not place:
-                text = f"{shown}: status {response.status_code}: it is at {place or 'no address'}"
+                there = bare(place) or "no address"
+                text = f"{shown}: status {response.status_code}: it is at {there}"
                 raise DriverError(
                     self._clean(text),
                     kind="invalid_request",
@@ -596,6 +613,18 @@ class OpenApiDriver(Generated):
         return False
 
     def _try(self, client: httpx.Client, request: httpx.Request, shown: str) -> httpx.Response:
+        with logs.quiet(self._logged):
+            return self._exchange(client, request, shown)
+
+    def _logged(self, url: object) -> str:
+        """An address as the log of the HTTP library says it. A redirect to another host can
+        hold a secret in its path that nobody here knows."""
+        host = logs.host_of(url)
+        if not isinstance(url, httpx.URL) or not same_host(url, httpx.URL(self._base())):
+            return host
+        return host + self._clean(self._shown(url))
+
+    def _exchange(self, client: httpx.Client, request: httpx.Request, shown: str) -> httpx.Response:
         if (sink := download.SINK.get()) is not None:
             return self._receive(client, request, shown, sink)
         try:
@@ -879,9 +908,11 @@ class OpenApiDriver(Generated):
         find the half of a secret that a cut leaves."""
         for secret in filter(None, (self.config.token, *self._made)):
             # stripped too: an error may write the line break at its end in another way
-            for form in (secret.strip() or secret, base64.b64encode(secret.encode()).decode()):
+            plain = secret.strip() or secret
+            # and as `repr` writes it, with a line break inside it as two characters
+            for form in (plain, repr(plain)[1:-1], base64.b64encode(secret.encode()).decode()):
                 text = text.replace(form, "***")
-        return short(text)
+        return short(without_secrets(text))
 
 
 def _content(body: Any, media: str) -> dict[str, Any]:

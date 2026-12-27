@@ -380,3 +380,13 @@ def test_a_variable_that_is_not_set_stops_the_run_before_it_starts(
     run = Skein(project).run("flows/pages.skein", executor="local")
     assert run.status == "invalid"
     assert "P017" in run.explain() and "DEPLOY_KEY" in run.explain()
+
+
+@pytest.mark.parametrize("given", [{"stdin": "\ud800"}, {"args": ["\ud800"]}])
+def test_a_text_that_no_command_can_get(tmp_path: Path, tool: str, given: dict[str, Any]) -> None:
+    mark = tmp_path / "mark"
+    args = [f"open({str(mark)!r}, 'w')", *given.get("args", [])]
+    with pytest.raises(DriverError) as error:
+        make(tmp_path, tool).run(tool, args, stdin=given.get("stdin"))
+    assert error.value.kind == "invalid_request"
+    assert not mark.exists()

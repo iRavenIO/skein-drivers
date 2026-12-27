@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../docs/logo/skein-white.svg">
-  <img src="../../docs/logo/skein-ink.svg" alt="Skein" width="168">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-white.svg">
+  <img src="https://raw.githubusercontent.com/iRavenIO/skein-drivers/main/docs/logo/skein-ink.svg" alt="Skein" width="168">
 </picture>
 
 # skein-drivers-vectors
@@ -75,30 +75,57 @@ def find(ctx, x, y, db):
 ## Install
 
 ```console
-uv add "skein-drivers-vectors @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/vectors"
+uv add skein-drivers-vectors
 ```
 
 The install compiles vec1, an extension of SQLite. It needs a C compiler, or a library built elsewhere, and a Python whose `sqlite3` can load extensions.
 
 ## Settings
 
-```yaml
-# config/drivers/vectors.yaml
-metric: cosine     # or l2, the length of the difference
-index: flat        # exact; ann is approximate, and faster with many vectors
-```
+Write settings in `config/drivers/vectors.yaml`, or as variables such as `SKEIN_DRIVERS__VECTORS__METRIC`. Secrets come only from the environment.
 
-There is no secret. The settings of the index `ann` are in [docs/vectors.md](../../docs/vectors.md#settings).
+| Setting | Default | Meaning |
+|---|---|---|
+| `metric` | `cosine` | `cosine` or `l2`, the length of the difference. |
+| `index` | `flat` | `flat` is exact. `ann` is approximate, for many vectors. |
+| `overfetch` | 4 | With `where` or a compressed index: fetch this many times `k`, then choose. |
+| `nbucket` | 64 | `ann`: the number of buckets, 0 or 2 to 65536. |
+| `quantizer` | `opq` | `ann`: the compression: `none`, `pq`, `opq` or `bq`. |
+| `codesize` | 0 | `ann`: bytes of a compressed vector, up to 256. 0: vec1 decides. |
+| `nprobe` | 0.05 | `ann`: the buckets a query reads: a share below 1, a number from 1. |
+| `extension_path` | empty | A vec1 library that was built elsewhere. |
+
+There is no secret.
+
+## Methods
+
+| Capability | What it does |
+|---|---|
+| `upsert(db, collection, ids, vectors, metadata=None)` | Puts vectors into the file `db`. The file and the collection are made when missing. A known id gets the new vector and metadata. |
+| `query(db, collection, vector, k=5, where=None)` | The `k` nearest vectors, nearest first. `where` keeps those whose metadata has these values. |
+| `delete(db, collection, ids)` | Removes ids. An id that is not there is no error. |
+| `count(db, collection)` | How many vectors the collection has. Repeatable. |
+
+## Limits
+
+- Vectors are kept in a file. There is no class for a vector server.
+
+## When it fails
+
+| Message | What to do |
+|---|---|
+| The install fails to compile vec1 | Install a C compiler, or set `extension_path` to a vec1 library. |
+| `<setting> is one of ..., not ...` | Use one of the values in the table above. |
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| [src/skein_drivers_vectors/](src/skein_drivers_vectors/README.md) | the code |
-| [fixtures/](fixtures/README.md) | example answers for a fake of the driver |
-| [vendor/](vendor/README.md) | the source of vec1 (public domain), and where it came from (`VERSION`) |
+| [src/skein_drivers_vectors/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/vectors/src/skein_drivers_vectors/README.md) | the code |
+| [fixtures/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/vectors/fixtures/README.md) | example answers for a fake of the driver |
+| [vendor/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/vectors/vendor/README.md) | the source of vec1 (public domain), and where it came from (`VERSION`) |
 | `hatch_build.py` | compiles vec1 at the install |
-| [tests/](tests/README.md) | the tests |
+| [tests/](https://github.com/iRavenIO/skein-drivers/blob/main/packages/vectors/tests/README.md) | the tests |
 
 It needs the core (`skein`) only.
 
@@ -110,8 +137,8 @@ uv run pytest packages/vectors -q
 
 ## Not finished
 
-- Vectors are kept in a file only. A store with a server is planned: pgvector, Qdrant.
+- There is no store with a server.
 
 ## Documents
 
-[docs/vectors.md](../../docs/vectors.md) explains the driver in full. [driver-vectors](../../wiki/driver-vectors.md) is the generated page of its capabilities and settings.
+[docs/vectors.md](https://github.com/iRavenIO/skein-drivers/blob/main/docs/vectors.md) explains the driver in full. [driver-vectors](https://github.com/iRavenIO/skein-drivers/blob/main/wiki/driver-vectors.md) is the generated page of its capabilities and settings.

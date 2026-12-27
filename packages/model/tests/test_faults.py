@@ -1,4 +1,4 @@
-"""Answers that are errors in disguise, refused settings, and other cases found in review."""
+"""Answers that are errors in disguise, refused settings, and other edge cases."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def emptied(provider: Any, content: Any, **more: Any) -> dict[str, Any]:
     return {**body, **more}
 
 
-# ---- H1: a status-200 answer without an answer -------------------------------------------
+# ---- a status-200 answer without an answer ----------------------------------------------
 
 
 @pytest.mark.parametrize("content", [None, []])
@@ -105,7 +105,7 @@ def test_a_page_points_at_base_url(server: Any, tmp_path: Path, content_type: st
     assert rows and not any(row.works for row in rows)
 
 
-# ---- M3: refused settings ------------------------------------------------------------------
+# ---- refused settings ----------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -176,7 +176,7 @@ def test_a_setting_is_remembered_only_after_success(server: Any, tmp_path: Path)
     assert not [r for r in model.log.records if r["level"] == "warning"]
 
 
-# ---- low findings --------------------------------------------------------------------------
+# ---- other edge cases ----------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
