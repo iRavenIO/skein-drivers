@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "user": {
+    "id": "U123ABC456",
+    "team_id": "T123ABC456",
+    "name": "mia",
+    "deleted": false,
+    "real_name": "Mia Krystof",
+    "tz": "Australia/Sydney",
+    "profile": {"real_name": "Mia Krystof", "display_name": "mia", "email": "mia@example.com"},
+    "is_bot": false
+  }
+}

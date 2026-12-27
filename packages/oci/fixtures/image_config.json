@@ -1,0 +1,1 @@
+{"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "config_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "os": "linux", "architecture": "amd64", "created": "2026-01-02T03:04:05Z", "user": "app", "labels": {"org.opencontainers.image.version": "1.0"}, "config": {}}

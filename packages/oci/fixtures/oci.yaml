@@ -1,0 +1,32 @@
+# A script for a fake of a registry: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedOci` are in <capability>.json.
+samples:
+  tags: {"repository": "team/app"}
+  manifest: {"repository": "team/app", "reference": "v1"}
+  digest: {"repository": "team/app", "reference": "v1"}
+  image_config: {"repository": "team/app", "reference": "v1"}
+  referrers: {"repository": "team/app", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  tag: {"repository": "team/app", "reference": "v1", "tag": "v2"}
+  delete: {"repository": "team/app", "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  api_get: {"path": "/v2/"}
+  api_download: {"path": "/v2/", to: out}
+  api_head: {"path": "/v2/"}
+  api_put: {"path": "/v2/team/app/manifests/v2"}
+  api_delete: {"path": "/v2/team/app/blobs/sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  api_post: {"path": "/v2/team/app/blobs/uploads/"}
+  api_patch: {"path": "/v2/team/app/blobs/uploads/1"}
+answers:
+  tags: {"name": "team/app", "tags": ["v1", "latest"], "truncated": false}
+  manifest: {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "media_type": "application/vnd.oci.image.manifest.v1+json", "manifest": {"schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json", "config": {"digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "size": 2}, "layers": []}}
+  digest: {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  image_config: {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "config_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "os": "linux", "architecture": "amd64", "created": "2026-01-02T03:04:05Z", "user": "app", "labels": {"org.opencontainers.image.version": "1.0"}, "config": {}}
+  referrers: {"manifests": [], "truncated": false}
+  tag: {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "tag": "v2"}
+  delete: {"digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "deleted": true}
+  api_get: {}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_head: {"status": 200, "headers": {}}
+  api_put: null
+  api_delete: null
+  api_post: null
+  api_patch: null

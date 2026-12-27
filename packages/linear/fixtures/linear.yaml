@@ -1,0 +1,13 @@
+# A script for a fake of Linear: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedLinear` are in <capability>.json.
+samples:
+  graphql_read: {query: "{ viewer { id } }"}
+  graphql: {query: "{ viewer { id } }"}
+answers:
+  issue: {id: i1, identifier: ENG-123, title: Login fails}
+  issues: []
+  create_issue: {id: i2, identifier: ENG-124, title: New}
+  update_issue: {id: i1, identifier: ENG-123, title: Login fails}
+  create_comment: {id: c1, body: Hello}
+  graphql_read: {viewer: {id: u1}}
+  graphql: {viewer: {id: u1}}

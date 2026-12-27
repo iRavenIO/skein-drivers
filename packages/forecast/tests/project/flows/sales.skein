@@ -1,0 +1,5 @@
+FLOW: Sales
+
+  SCENARIO: Main
+    WHEN the next 2 days of {input.sales} are forecast
+      AS [next]

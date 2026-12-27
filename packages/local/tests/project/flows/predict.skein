@@ -1,0 +1,8 @@
+FLOW: Predict the sales
+
+  BACKGROUND:
+    SERVE the forecasting model [trend]
+
+  WHEN the next 2 days of {input.sales} are predicted
+    WITH the forecasting model [trend]
+    AS [next]

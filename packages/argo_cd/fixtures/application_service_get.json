@@ -1,0 +1,13 @@
+{
+  "metadata": {
+    "name": "shop"
+  },
+  "status": {
+    "sync": {
+      "status": "OutOfSync"
+    },
+    "health": {
+      "status": "Healthy"
+    }
+  }
+}

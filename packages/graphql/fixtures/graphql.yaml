@@ -1,0 +1,13 @@
+# A fake script for the GraphQL contract: scripted answers, no network.
+samples:
+  query:
+    document: "query Book($id: ID!) { book(id: $id) { title } }"
+    variables: {id: "7"}
+  mutate:
+    document: "mutation Rename($id: ID!) { rename(id: $id) { title } }"
+    variables: {id: "7"}
+answers:
+  query:
+    book: {title: "Moby-Dick"}
+  mutate:
+    rename: {title: "The Whale"}

@@ -1,0 +1,13 @@
+file: openapi_v3.yaml
+sha256: 5f5a7433810f0acb3a99ac84bf876100486d35f6099734ffb063458e54435380
+title: GitLab REST API
+version: 19.7
+url: https://gitlab.com/gitlab-org/gitlab/-/raw/v19.7.0-ee/doc/api/openapi/openapi_v3.yaml
+fetched: 2026-12-23
+driver: gitlab
+class: GitLab
+names: path
+graphql: /api/graphql
+unsafe: get_projects_merge_requests_merge_ref
+unsafe: put_projects_merge_requests_rebase
+unsafe: put_projects_merge_requests_reset_approvals

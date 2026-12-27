@@ -1,0 +1,23 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Clash", "version": "1"},
+  "paths": {
+    "/a/{id}": {
+      "get": {"operationId": "get-thing", "parameters": [
+        {"name": "id", "in": "path", "required": true, "schema": {"type": ["integer", "null"]}},
+        {"name": "class", "in": "query", "schema": {"type": ["string", "null"]}}
+      ]},
+      "post": {"operationId": "list"}
+    },
+    "/b": {
+      "get": {"operationId": "getThing"},
+      "put": {},
+      "post": {"operationId": "import"},
+      "patch": {"operationId": "api_get"},
+      "delete": {"operationId": "日本"}
+    },
+    "/b/": {"put": {}},
+    "/c": {"$ref": "#/components/pathItems/C"}
+  },
+  "components": {"pathItems": {"C": {"get": {"operationId": "9lives"}}}}
+}

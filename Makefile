@@ -1,0 +1,22 @@
+.PHONY: check fmt live recall
+
+check:
+	uv run ruff check .
+	uv run ruff format --check .
+	uv run mypy packages/*/src templates/*/src
+	uv run mypy packages/*/tests templates/*/tests
+	uv run pytest -q
+	uv run skein lint packages/* templates/*
+	uv run skein docs packages/* --out wiki/ --check
+
+# Real APIs, with the keys in the environment; a test without its key is skipped.
+live:
+	uv run pytest -m live -q -rs -k "anthropic or minimax"
+
+# The recall of the vectors driver against an exact search (docs/vectors.md).
+recall:
+	uv run python scripts/recall.py
+
+fmt:
+	uv run ruff format .
+	uv run ruff check --fix .

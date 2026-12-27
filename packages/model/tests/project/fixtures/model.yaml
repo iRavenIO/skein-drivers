@@ -1,0 +1,13 @@
+# A fake script for the Model contract: scripted answers, no I/O.
+answers:
+  complete:
+    text: "Hello from the fake."
+    data: null
+    model: fake
+    input_tokens: 10
+    output_tokens: 5
+    stop_reason: stop
+  structured:
+    $sequence:
+      - {text: '{"label": "bug"}', data: {label: bug}, model: fake, input_tokens: 10, output_tokens: 3, stop_reason: stop}
+      - {text: '{"label": "billing"}', data: {label: billing}, model: fake, input_tokens: 12, output_tokens: 3, stop_reason: stop}

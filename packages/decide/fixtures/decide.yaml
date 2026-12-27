@@ -1,0 +1,9 @@
+# A fake script for the Decide contract: scripted answers, no I/O.
+samples:
+  decide:
+    state: "I was charged twice."
+    questions:
+      kind: {type: choice, options: [bug, billing]}
+answers:
+  decide:
+    kind: {answer: billing, probs: {bug: 0.1, billing: 0.9}, confidence: 0.9, calibrated: true}

@@ -1,0 +1,19 @@
+{
+  "id": 301,
+  "body": "Comment for MR",
+  "author": {
+    "id": 1,
+    "username": "admin",
+    "name": "Administrator",
+    "state": "active",
+    "web_url": "https://gitlab.example.com/admin"
+  },
+  "system": false,
+  "noteable_id": 1,
+  "noteable_type": "MergeRequest",
+  "noteable_iid": 1,
+  "project_id": 3,
+  "resolvable": false,
+  "created_at": "2026-04-29T09:00:00Z",
+  "updated_at": "2026-04-29T09:00:00Z"
+}

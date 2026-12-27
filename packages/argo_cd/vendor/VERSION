@@ -1,0 +1,12 @@
+file: swagger.json
+sha256: d01bf427d86fb84b26be18c1d82d5dd908ac1d85c85bc9c95b09b18e2432ad82
+title: Consolidate Services
+version: version not set
+url: https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/assets/swagger.json
+fetched: 2026-12-25
+driver: argo_cd
+class: ArgoCd
+skip: *watch*
+skip: application_service_resource_tree_watch
+unsafe: application_service_terminate_operation
+unsafe: application_service_delete_resource

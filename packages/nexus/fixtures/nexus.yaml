@@ -1,0 +1,30 @@
+# A script for a fake of Nexus: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedNexus` are in <capability>.json.
+samples:
+  list_components: {"repository": "raw-hosted"}
+  create_components: {"repository": "raw-hosted", "files": {"raw.asset1": "a.txt"}}
+  delete_components: {"id": "abc"}
+  list_search_assets_download: {"to": "a.txt", "repository": "raw-hosted"}
+  api_get: {"path": "/service/rest/v1/tasks"}
+  api_download: {"path": "/service/rest/v1/tasks", to: out}
+  api_head: {"path": "/service/rest/v1/status"}
+  api_put: {"path": "/x"}
+  api_delete: {"path": "/x"}
+  api_post: {"path": "/x"}
+  api_patch: {"path": "/x"}
+answers:
+  list_repositories: [{"name": "raw-hosted", "format": "raw", "type": "hosted"}]
+  list_search: {"items": [{"id": "cmF3LWhvc3RlZDoxMjM", "repository": "raw-hosted", "format": "raw", "name": "docs/a.txt", "version": null}], "truncated": false}
+  list_components: {"items": [{"id": "cmF3LWhvc3RlZDoxMjM", "repository": "raw-hosted", "format": "raw", "name": "docs/a.txt", "version": null}], "truncated": false}
+  list_search_assets: {"items": [{"downloadUrl": "https://nexus.example.com/repository/raw-hosted/docs/a.txt", "path": "docs/a.txt", "checksum": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "truncated": false}
+  list_search_assets_download: {"path": "a.txt", "size": 12, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  create_components: {"repository": "raw-hosted", "stored": true}
+  delete_components: {"id": "cmF3LWhvc3RlZDoxMjM", "deleted": true}
+  list_status: {"available": true}
+  api_get: []
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_head: {"status": 200, "headers": {}}
+  api_put: null
+  api_delete: null
+  api_post: null
+  api_patch: null

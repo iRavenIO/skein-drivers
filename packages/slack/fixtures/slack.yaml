@@ -1,0 +1,18 @@
+# A script for a fake of Slack: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedSlack` are in <capability>.json.
+samples:
+  files_upload: {file: null, channel: C123ABC456}
+  api_get: {path: /pins.list}
+  api_download: {path: /pins.list, to: out}
+  api_post: {path: /pins.add}
+answers:
+  chat_post_message: {ok: true, channel: C123ABC456, ts: "1503435956.000247"}
+  chat_update: {ok: true, channel: C123ABC456, ts: "1503435956.000247"}
+  files_upload: {ok: true, files: [{id: F123ABC456, title: notes.txt}]}
+  conversations_history: {ok: true, messages: [], has_more: false}
+  conversations_replies: {ok: true, messages: [], has_more: false}
+  conversations_list: {ok: true, channels: []}
+  users_lookup_by_email: {ok: true, user: {id: U123ABC456, name: mia}}
+  api_get: {ok: true}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_post: {ok: true}

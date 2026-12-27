@@ -1,0 +1,13 @@
+# A fake script for the Vectors contract: scripted answers, no I/O.
+samples:
+  upsert: {db: notes.db, collection: notes, ids: [a], vectors: [[1.0, 0.0]], metadata: [{lang: en}]}
+  query: {db: notes.db, collection: notes, vector: [1.0, 0.0], k: 2, where: {lang: en}}
+  delete: {db: notes.db, collection: notes, ids: [a]}
+  count: {db: notes.db, collection: notes}
+answers:
+  upsert: null
+  query:
+    - {id: a, distance: 0.0, metadata: {lang: en}}
+    - {id: b, distance: 0.3, metadata: {lang: en}}
+  delete: null
+  count: 2

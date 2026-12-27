@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "id": "i-1",
+      "type": "issue",
+      "attributes": {
+        "title": "A weak spot",
+        "effective_severity_level": "high",
+        "status": "open"
+      }
+    }
+  ],
+  "links": {}
+}

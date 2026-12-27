@@ -1,0 +1,7 @@
+# A fake script for the Shell contract: scripted answers, no command runs.
+answers:
+  run: {code: 0, stdout: "built 3 pages\n", stderr: ""}
+  read:
+    $sequence:
+      - {code: 0, stdout: "main\n", stderr: ""}
+      - {code: 1, stdout: "", stderr: "no such branch\n"}

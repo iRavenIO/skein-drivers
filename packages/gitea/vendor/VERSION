@@ -1,0 +1,11 @@
+file: swagger.v1.json
+sha256: 06c5649dfffebf2547fc7327c1237ad639cb256b91cdac16780268af7afff372
+title: Gitea API
+version: 0.0.0+GITEA-API-APP-VERSION
+url: https://raw.githubusercontent.com/go-gitea/gitea/v28.5.0/templates/swagger/v1-swagger.generated.json
+fetched: 2026-12-25
+driver: gitea
+class: Gitea
+unsafe: notify_read_list
+unsafe: notify_read_repo_list
+unsafe: repo_update_branch

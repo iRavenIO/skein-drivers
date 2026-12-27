@@ -1,0 +1,9 @@
+{
+  "metadata": {
+    "name": "build-x1",
+    "namespace": "ci"
+  },
+  "status": {
+    "phase": "Succeeded"
+  }
+}

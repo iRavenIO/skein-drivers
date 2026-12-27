@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "messages": [
+    {
+      "type": "message",
+      "user": "U123ABC456",
+      "text": "Is the report ready?",
+      "ts": "1512085950.000216",
+      "thread_ts": "1512085950.000216",
+      "reply_count": 1
+    },
+    {
+      "type": "message",
+      "user": "U222BBB222",
+      "text": "In an hour.",
+      "ts": "1512085990.000100",
+      "thread_ts": "1512085950.000216",
+      "parent_user_id": "U123ABC456"
+    }
+  ],
+  "has_more": false,
+  "response_metadata": {"next_cursor": ""}
+}

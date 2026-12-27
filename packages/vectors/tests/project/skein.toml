@@ -1,0 +1,8 @@
+[skein]
+flows = "flows/"
+
+[use]
+steps = ["steps/"]
+
+[drivers.vectors]
+use = "skein_drivers_vectors.sqlite:SqliteVectors"

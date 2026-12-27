@@ -1,0 +1,10 @@
+{
+  "id": "msg_test_3",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-test-2026-01-01",
+  "content": [{"type": "text", "text": "I cannot help with that."}],
+  "stop_reason": "refusal",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 20, "output_tokens": 6}
+}

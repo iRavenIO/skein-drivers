@@ -1,0 +1,1 @@
+{"paging": {"pageIndex": 1, "pageSize": 100, "total": 1}, "issues": [{"key": "AX-1", "rule": "python:S1481", "severity": "MINOR", "component": "my_app:src/app.py", "line": 12, "message": "Remove the unused local variable.", "status": "OPEN", "type": "CODE_SMELL"}], "components": []}

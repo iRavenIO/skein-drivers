@@ -1,0 +1,1 @@
+"diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n-# Tool\n+# Tool: what the flag does\n"

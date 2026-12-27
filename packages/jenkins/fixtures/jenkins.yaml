@@ -1,0 +1,23 @@
+# A script for a fake of Jenkins: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedJenkins` are in <capability>.json.
+samples:
+  job: {path: team/app}
+  build: {path: team/app, number: 7}
+  build_log: {path: team/app, number: 7}
+  start: {path: team/app}
+  stop: {path: team/app, number: 7}
+  api_get: {path: /api/json}
+  api_download: {path: /api/json, to: out}
+  api_head: {path: /api/json}
+  api_post: {path: /job/app/disable}
+answers:
+  job: {name: app, lastBuild: {number: 7}}
+  build: {number: 7, result: SUCCESS}
+  build_log: {text: "Finished: SUCCESS\n", size: 18, truncated: false}
+  queue_item: {id: 25, executable: {number: 7}}
+  start: {queue_id: 25, url: "https://ci.example.com/queue/item/25/"}
+  stop: null
+  api_get: {}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_head: {status: 200, headers: {}}
+  api_post: null

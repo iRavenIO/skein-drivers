@@ -1,0 +1,32 @@
+# A script for a fake of Artifactory: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedArtifactory` are in <capability>.json.
+samples:
+  item: {"path": "libs/a/app.jar"}
+  properties: {"path": "libs/a/app.jar"}
+  search: {"aql": "items.find({\"repo\":\"libs\"})"}
+  download: {"path": "libs/a/app.jar", "to": "app.jar"}
+  deploy: {"file": "app.jar", "path": "libs/a/app.jar"}
+  set_properties: {"path": "libs/a/app.jar", "properties": {"released": "yes"}}
+  delete: {"path": "libs/a/app.jar"}
+  api_get: {"path": "/api/repositories"}
+  api_download: {"path": "/api/repositories", to: out}
+  api_head: {"path": "/libs/a/app.jar"}
+  api_put: {"path": "/api/x"}
+  api_delete: {"path": "/api/x"}
+  api_post: {"path": "/api/x"}
+  api_patch: {"path": "/api/x"}
+answers:
+  item: {"repo": "libs", "path": "/a/app.jar", "size": "1024", "checksums": {"sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+  properties: {"properties": {"released": ["yes"]}}
+  search: {"results": [{"repo": "libs", "path": "a", "name": "app.jar"}], "range": {"start_pos": 0, "end_pos": 1, "total": 1}, "truncated": false}
+  download: {"path": "app.jar", "size": 1024, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  deploy: {"path": "libs/a/app.jar", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1024, "download_url": "https://acme.jfrog.io/artifactory/libs/a/app.jar"}
+  set_properties: {"path": "libs/a/app.jar", "set": true}
+  delete: {"path": "libs/a/app.jar", "deleted": true}
+  api_get: []
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_head: {"status": 200, "headers": {}}
+  api_put: null
+  api_delete: null
+  api_post: null
+  api_patch: null

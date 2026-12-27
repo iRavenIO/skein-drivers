@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.runs/
+logs/
+.env
+dist/
+packages/vectors/src/skein_drivers_vectors/vec1.*

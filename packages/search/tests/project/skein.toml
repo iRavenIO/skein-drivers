@@ -1,0 +1,8 @@
+[skein]
+flows = "flows/"
+
+[use]
+steps = ["steps/"]
+
+[drivers.search]
+use = "skein_drivers_search.local:LocalSearch"

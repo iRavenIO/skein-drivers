@@ -1,0 +1,12 @@
+file: openapi.json
+sha256: 0493ee2a108244c6fe0d03b5528c61eb4ab2108bb59f9cee381362d5ac5ca84a
+title: Notion API
+version: 1.0.0
+url: https://developers.notion.com/openapi.json
+fetched: 2026-12-25
+driver: notion
+class: Notion
+skip: create_a_token
+skip: revoke_token
+skip: introspect_token
+header: Notion-Version

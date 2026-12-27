@@ -1,0 +1,7 @@
+FLOW: Count
+
+  SCENARIO: Main
+    GIVEN {input.data} is indexed
+      AS [index]
+    THEN the last name of {index.rows} is written to {input.out}
+      AS [name]

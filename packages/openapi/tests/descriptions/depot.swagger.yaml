@@ -1,0 +1,67 @@
+swagger: "2.0"
+info: {title: Depot, version: "1"}
+host: depot.example
+basePath: /api/v1
+schemes: [http, https]
+consumes: [application/json]
+produces: [application/json]
+parameters:
+  depot: {name: depot, in: path, required: true, type: string}
+  crate: {name: crate, in: body, required: true, schema: {$ref: "#/definitions/Crate"}}
+responses:
+  Crates: {description: ok, schema: {type: array, items: {$ref: "#/definitions/Crate"}}}
+definitions:
+  Crate:
+    type: object
+    properties: {name: {type: string}}
+paths:
+  /depots/{depot}/crates:
+    parameters:
+      - {$ref: "#/parameters/depot"}
+    get:
+      operationId: listCrates
+      tags: [crates]
+      summary: List the crates
+      parameters:
+        - {name: page, in: query, type: integer}
+        - {name: ids, in: query, type: array, items: {type: integer}}
+        - {name: kinds, in: query, type: array, items: {type: string}, collectionFormat: multi}
+        - {name: words, in: query, type: array, items: {type: string}, collectionFormat: ssv}
+        - {name: marks, in: query, type: array, items: {type: string}, collectionFormat: pipes}
+        - {name: X-Trace, in: header, type: string}
+      responses:
+        "200": {$ref: "#/responses/Crates"}
+    post:
+      operationId: addCrate
+      tags: [crates]
+      parameters:
+        - {$ref: "#/parameters/crate"}
+      responses:
+        "201": {description: ok, schema: {$ref: "#/definitions/Crate"}}
+  /depots/{depot}/label:
+    put:
+      operationId: putLabel
+      consumes: [multipart/form-data]
+      parameters:
+        - {$ref: "#/parameters/depot"}
+        - {name: file, in: formData, type: file, required: true}
+        - {name: note, in: formData, type: string}
+      responses:
+        "204": {description: done}
+    post:
+      operationId: printLabel
+      consumes: [application/x-www-form-urlencoded]
+      parameters:
+        - {$ref: "#/parameters/depot"}
+        - {name: copies, in: formData, type: integer}
+      responses:
+        "200": {description: ok, schema: {type: string}}
+    patch:
+      operationId: rawLabel
+      consumes: ["*/*"]
+      produces: [text/plain]
+      parameters:
+        - {$ref: "#/parameters/depot"}
+        - {name: data, in: body, schema: {type: string}}
+      responses:
+        "200": {description: ok, schema: {type: string}}

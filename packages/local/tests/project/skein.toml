@@ -1,0 +1,20 @@
+[skein]
+flows = "flows/"
+
+[use]
+steps = ["steps/"]
+
+# A chat model of Ollama that runs while the flow runs.
+[services.assistant]
+use = "skein_drivers_local:ModelServer"
+ready_timeout = "30 s"
+runner = "ollama"
+model = "gemma4"
+
+# A model for time series.
+[services.trend]
+use = "skein_drivers_local:ModelServer"
+ready_timeout = "120 s"
+runner = "transformers"
+model = "mistralai/Timestral-5M"
+revision = "bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f"

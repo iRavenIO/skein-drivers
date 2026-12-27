@@ -1,0 +1,8 @@
+FLOW: Ask a model on this machine
+
+  BACKGROUND:
+    SERVE the model of this machine [assistant]
+
+  WHEN the question {input.text} is answered
+    WITH the model of this machine [assistant]
+    AS [answer]

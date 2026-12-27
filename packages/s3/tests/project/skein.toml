@@ -1,0 +1,11 @@
+[skein]
+flows = "flows/"
+
+[use]
+steps = ["steps/"]
+
+[sources.s3]
+binding = "files"
+
+[drivers.files]
+use = "skein_drivers_s3:S3Files"

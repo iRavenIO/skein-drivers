@@ -1,0 +1,22 @@
+# A fake script for the Queue contract: scripted answers, no server.
+answers:
+  send: [m-3]
+  receive:
+    - id: m-1
+      body: order 7 is paid
+      headers: {source: shop}
+      key: "7"
+      time: "2026-12-25T08:30:00+00:00"
+      redelivered: false
+      receipt: r-1
+    - id: m-2
+      body: order 9 is paid
+      headers: {}
+      key: null
+      time: null
+      redelivered: true
+      receipt: r-2
+  ack: null
+samples:
+  send: {messages: [hello]}
+  ack: {receipts: [r-1]}

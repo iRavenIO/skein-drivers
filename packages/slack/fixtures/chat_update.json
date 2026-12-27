@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "channel": "C123ABC456",
+  "ts": "1503435956.000247",
+  "text": "The report is ready, with the totals.",
+  "message": {"type": "message", "text": "The report is ready, with the totals.", "user": "U123ABC456"}
+}

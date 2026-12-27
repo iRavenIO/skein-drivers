@@ -1,0 +1,18 @@
+# A fake script for the Mcp contract: scripted answers, no server is asked.
+answers:
+  tools:
+    - name: get_weather
+      description: The weather in a city.
+      inputSchema:
+        type: object
+        properties: {city: {type: string}}
+        required: [city]
+      annotations: {readOnlyHint: true}
+  call_read:
+    text: '{"temperature": 21}'
+    data: {temperature: 21}
+    content: [{type: text, text: '{"temperature": 21}'}]
+  call:
+    text: The note is saved.
+    data: null
+    content: [{type: text, text: The note is saved.}]

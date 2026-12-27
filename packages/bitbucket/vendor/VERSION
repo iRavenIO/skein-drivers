@@ -1,0 +1,14 @@
+file: swagger.v3.json
+sha256: 324626d0d29711f9acbb0e3d9a4025de8c9ad3fa53f07c5194e1992249fdb777
+title: Bitbucket API
+version: 2.0
+url: https://dac-static.atlassian.com/cloud/bitbucket/swagger.v3.json
+fetched: 2026-12-25
+driver: bitbucket
+class: Bitbucket
+names: path
+unsafe: put_addon
+unsafe: put_repositories_by_repo_slug
+unsafe: put_workspaces_projects_by_project_key
+unsafe: put_snippets_by_encoded_id
+unsafe: delete_repositories_pipelines_config_caches

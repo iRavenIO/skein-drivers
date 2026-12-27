@@ -1,0 +1,15 @@
+{
+  "total_count": 1,
+  "check_runs": [
+    {
+      "id": 4,
+      "name": "tests",
+      "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-05-04T01:14:52Z",
+      "completed_at": "2026-05-04T01:16:02Z",
+      "html_url": "https://github.com/octocat/Hello-World/runs/4"
+    }
+  ]
+}

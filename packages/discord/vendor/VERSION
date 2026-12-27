@@ -1,0 +1,16 @@
+file: openapi.json
+sha256: 151e5dccfa5e3d111fe869c8f13859f17366c40513e7322106357cf38765ead3
+title: Discord HTTP API (Preview)
+version: 10
+url: https://raw.githubusercontent.com/discord/discord-api-spec/860a27080be053cf05dc1a7f810eec5e0631ef43/specs/openapi.json
+fetched: 2026-12-25
+driver: discord
+class: Discord
+skip: execute_slack_compatible_webhook
+unsafe: create_pin
+unsafe: deprecated_create_pin
+unsafe: join_thread
+unsafe: add_group_dm_user
+unsafe: add_thread_member
+unsafe: sync_guild_template
+unsafe: create_or_join_lobby

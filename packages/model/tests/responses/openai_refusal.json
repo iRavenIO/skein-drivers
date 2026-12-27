@@ -1,0 +1,14 @@
+{
+  "id": "chatcmpl-test-3",
+  "object": "chat.completion",
+  "created": 1700000002,
+  "model": "gpt-test-2026-01-01",
+  "choices": [
+    {
+      "index": 0,
+      "message": {"role": "assistant", "content": null, "refusal": "I cannot help with that."},
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {"prompt_tokens": 20, "completion_tokens": 6, "total_tokens": 26}
+}

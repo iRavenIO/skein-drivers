@@ -1,0 +1,45 @@
+{
+  "id": 1,
+  "iid": 1,
+  "project_id": 3,
+  "title": "test1",
+  "description": "fixed login page css paddings",
+  "state": "opened",
+  "draft": false,
+  "created_at": "2026-04-29T08:46:00Z",
+  "updated_at": "2026-04-29T08:46:00Z",
+  "merged_at": null,
+  "merge_user": null,
+  "closed_at": null,
+  "source_branch": "test1",
+  "target_branch": "main",
+  "author": {
+    "id": 1,
+    "username": "admin",
+    "name": "Administrator",
+    "state": "active",
+    "web_url": "https://gitlab.example.com/admin"
+  },
+  "assignees": [],
+  "reviewers": [],
+  "labels": [
+    "Community contribution"
+  ],
+  "sha": "8888888888888888888888888888888888888888",
+  "merge_commit_sha": null,
+  "detailed_merge_status": "mergeable",
+  "web_url": "https://gitlab.example.com/my-group/my-project/-/merge_requests/1",
+  "changes_count": "1",
+  "head_pipeline": {
+    "id": 77,
+    "iid": 7,
+    "project_id": 3,
+    "sha": "8888888888888888888888888888888888888888",
+    "ref": "refs/merge-requests/1/head",
+    "status": "success",
+    "source": "merge_request_event",
+    "created_at": "2026-04-29T08:47:00Z",
+    "updated_at": "2026-04-29T08:52:00Z",
+    "web_url": "https://gitlab.example.com/my-group/my-project/-/pipelines/77"
+  }
+}

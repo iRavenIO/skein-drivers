@@ -1,0 +1,6 @@
+# vec1 0.8, from SQLite 3.55.0 (check-in c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985)
+# vec1.c: https://sqlite.org/2026/sqlite-src-3550000.zip, ext/vec1/vec1.c
+# the headers: https://sqlite.org/2026/sqlite-amalgamation-3550000.zip
+d7ae22d419479ad297d1b690a4693a3c2113963a59ce8438bd019f5a6eea4022  vec1.c
+40f64c4288bb9ec835d5f8926bfcbb610e715af625d4041a4d82beaaa3945ed6  sqlite3.h
+48963abfefb41ac329ef9d706acb5eadba952a99a748285c9ded6b5e0942721b  sqlite3ext.h

@@ -1,0 +1,12 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "page",
+      "id": "p1",
+      "properties": {}
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null
+}

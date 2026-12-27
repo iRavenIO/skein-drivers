@@ -1,0 +1,12 @@
+{
+  "data": [
+    {
+      "id": "p-1",
+      "type": "project",
+      "attributes": {
+        "name": "shop/api"
+      }
+    }
+  ],
+  "links": {}
+}

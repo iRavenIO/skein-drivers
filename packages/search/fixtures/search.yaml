@@ -1,0 +1,6 @@
+# A fake script for the Search contract: scripted answers, no I/O.
+answers:
+  build: out/search
+  query:
+    - {source: docs/refunds.md, start: 0, stop: 120, text: "Refunds are paid within 14 days.", score: 2.4}
+    - {source: docs/billing.md, start: 40, stop: 160, text: "Invoices are sent on the first day.", score: 1.1}

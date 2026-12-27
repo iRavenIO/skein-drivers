@@ -1,0 +1,20 @@
+# A script for a fake of Teams: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedTeams` are in <capability>.json.
+samples:
+  post_webhook: {"card": "hello"}
+  post_message: {"team": "t", "channel": "c", "text": "hello"}
+  reply: {"team": "t", "channel": "c", "message": "1", "text": "hello"}
+  messages: {"team": "t", "channel": "c"}
+  channels: {"team": "t"}
+  api_get: {"path": "/me"}
+  api_download: {"path": "/me", to: out}
+  api_post: {"path": "/me/sendMail"}
+answers:
+  post_webhook: {"accepted": true, "status": 202}
+  post_message: {"id": "1735000000000"}
+  reply: {"id": "1735000000001"}
+  messages: {"messages": [{"id": "1735000000000", "body": {"contentType": "text", "content": "hello"}}], "truncated": false}
+  channels: {"channels": [{"id": "19:abc@thread.tacv2", "displayName": "General"}], "truncated": false}
+  api_get: {}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_post: null

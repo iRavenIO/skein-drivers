@@ -1,0 +1,17 @@
+{
+  "startAt": 0,
+  "maxResults": 100,
+  "total": 1,
+  "isLast": true,
+  "values": [
+    {
+      "id": "10000",
+      "key": "EX",
+      "name": "Example",
+      "self": "https://your-domain.atlassian.net/rest/api/3/project/EX",
+      "projectTypeKey": "software",
+      "simplified": false,
+      "style": "classic"
+    }
+  ]
+}

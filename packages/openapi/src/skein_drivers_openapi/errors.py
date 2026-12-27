@@ -1,0 +1,77 @@
+"""The errors of a request, with the core's kinds (docs/openapi.md · Errors)."""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Mapping
+from datetime import datetime
+from email.utils import parsedate_to_datetime
+from typing import Any
+
+from skein.sdk.driver import DriverError
+
+KINDS = {401: "auth", 403: "auth", 404: "not_found", 408: "timeout", 429: "rate_limit"}
+RESETS = ("x-ratelimit-reset", "ratelimit-reset")
+REMAINING = ("x-ratelimit-remaining", "ratelimit-remaining")
+EPOCH = 1_000_000_000  # a reset above this is a time, below it a number of seconds
+MAX_MESSAGE = 300
+
+
+def unsent(text: str, kind: str = "invalid_request") -> DriverError:
+    """An error that came before the request: nothing went out, so nothing can have happened. The
+    core needs to know, for a line with `ONCE`."""
+    return DriverError(text, kind=kind, data={"sent": False})
+
+
+def kind_of(status: int, headers: Mapping[str, str]) -> str:
+    """The kind of a status. A 403 is a rate limit when its headers say so."""
+    if status == 403 and (
+        "retry-after" in headers or any(headers.get(name) == "0" for name in REMAINING)
+    ):
+        return "rate_limit"
+    return "unavailable" if status >= 500 else KINDS.get(status, "invalid_request")
+
+
+def wait_of(kind: str, headers: Mapping[str, str]) -> float | None:
+    """The seconds the service asks to wait, or None."""
+    found = _seconds(headers.get("retry-after"))
+    if found is None and kind == "rate_limit":
+        waits = (_seconds(headers.get(name)) for name in RESETS)
+        found = next((wait for wait in waits if wait is not None), None)
+    return found
+
+
+def _seconds(text: str | None) -> float | None:
+    if not text:
+        return None
+    if text.strip().isdecimal():
+        number = float(text)
+        return max(0.0, number - time.time()) if number > EPOCH else number
+    for read in (parsedate_to_datetime, datetime.fromisoformat):
+        try:
+            return max(0.0, read(text).timestamp() - time.time())
+        except (ValueError, OverflowError):
+            continue
+    return None
+
+
+def message_of(data: Any) -> str:
+    """What the service says about an error, from the names that most services use."""
+    found = data
+    if isinstance(data, dict):
+        for name in ("message", "error_description", "errorMessages", "detail", "error", "errors"):
+            if data.get(name):
+                found = data[name]
+                break
+    if isinstance(found, dict) and isinstance(found.get("message"), str):
+        found = found["message"]
+    if isinstance(found, list) and found and all(isinstance(item, str) for item in found):
+        found = "; ".join(found) if found is not data else found
+    return found if isinstance(found, str) else json.dumps(found, ensure_ascii=False, default=str)
+
+
+def short(text: str) -> str:
+    """The text on one line, cut to a short length."""
+    line = " ".join(text.split())
+    return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."

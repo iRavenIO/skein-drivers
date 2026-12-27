@@ -1,0 +1,11 @@
+file: openapi-v2.v3.json
+sha256: 6aa03cf997bf143af6897caaed9cae15545189d03faa1fd1598e109c1d1bd117
+title: The Confluence Cloud REST API v2
+version: 2.0.0
+url: https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json
+fetched: 2026-12-25
+driver: confluence
+class: Confluence
+unsafe: update_page_title
+unsafe: update_space_role
+prefix: /wiki/api/v2

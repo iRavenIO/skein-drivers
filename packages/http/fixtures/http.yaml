@@ -1,0 +1,13 @@
+# A fake script for the Http contract: scripted answers, no network.
+answers:
+  get:
+    $sequence:
+      - {id: 7, text: "Bring the book back."}
+      - []
+  head:
+    status: 200
+    headers: {content-type: application/json}
+  put: {id: 7, text: "Bring both books back."}
+  delete: null
+  post: {id: 8, text: "Buy bread."}
+  patch: {id: 7, text: "Bring the book back today."}

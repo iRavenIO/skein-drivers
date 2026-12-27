@@ -1,0 +1,16 @@
+# Written by the generator: an empty answer for every capability of Bookshop.
+# Real ones are in <capability>.json.
+answers:
+  list_books: []
+  get_book: {}
+  create_order: {}
+  cancel_order: null
+  api_get: null
+  api_head:
+    status: 200
+    headers: {}
+  api_put: null
+  api_delete: null
+  api_post: null
+  api_patch: null
+  api_download: null

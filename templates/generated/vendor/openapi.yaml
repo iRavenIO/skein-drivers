@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: Bookshop API
+  version: "1.0"
+servers:
+  - url: https://api.bookshop.example/v1
+paths:
+  /books:
+    get:
+      operationId: listBooks
+      tags: [books]
+      summary: The books of the shop.
+      parameters:
+        - {name: subject, in: query, schema: {type: string}}
+        - {name: page, in: query, schema: {type: integer}}
+        - {name: per_page, in: query, schema: {type: integer}}
+      responses:
+        "200":
+          description: One page of books
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Book"}}
+  /books/{isbn}:
+    parameters:
+      - {name: isbn, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getBook
+      tags: [books]
+      summary: One book.
+      responses:
+        "200":
+          description: The book
+          content: {application/json: {schema: {$ref: "#/components/schemas/Book"}}}
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Order a book.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isbn: {type: string}
+                copies: {type: integer}
+      responses:
+        "201":
+          description: The order
+          content: {application/json: {schema: {type: object}}}
+  /orders/{id}:
+    delete:
+      operationId: cancelOrder
+      tags: [orders]
+      summary: Cancel an order.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        "204": {description: Cancelled}
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        isbn: {type: string}
+        title: {type: string}

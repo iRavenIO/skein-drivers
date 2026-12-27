@@ -1,0 +1,15 @@
+# A script for a fake of YouTrack: an empty answer for every capability.
+# The recorded answers of `ScriptedYouTrack` are in <capability>.json.
+answers:
+  get_issues: []
+  get_issues_by_id: {}
+  get_issues_comments: []
+  post_issues: {}
+  post_issues_comments: {}
+  post_commands: {}
+  get_articles: []
+  api_get: {}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_head: {status: 200, headers: {}}
+  api_post: {}
+  api_delete: {}

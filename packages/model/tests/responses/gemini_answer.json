@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {"text": "The user greets me.", "thought": true},
+          {"text": "Hello there."}
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 12,
+    "candidatesTokenCount": 2,
+    "thoughtsTokenCount": 2,
+    "totalTokenCount": 16
+  },
+  "modelVersion": "gemini-test-001",
+  "responseId": "test"
+}

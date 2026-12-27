@@ -1,0 +1,42 @@
+openapi: 3.2.0
+$self: https://depot.example/openapi.yaml
+info: {title: Depot, version: "2"}
+servers: [{url: "https://depot.example", name: main}]
+components:
+  mediaTypes:
+    Crates: {schema: {type: array, items: {type: object}}}
+    Filter: {schema: {type: object}}
+paths:
+  /crates:
+    query:
+      operationId: searchCrates
+      summary: Search the crates
+      requestBody:
+        required: true
+        content: {application/json: {$ref: "#/components/mediaTypes/Filter"}}
+      responses:
+        "200":
+          description: ok
+          content: {application/json: {$ref: "#/components/mediaTypes/Crates"}}
+    additionalOperations:
+      PURGE:
+        operationId: purgeCrates
+        responses:
+          "204": {description: done}
+  /events:
+    get:
+      operationId: events
+      parameters:
+        - {name: session, in: cookie, schema: {type: string}}
+      responses:
+        "200":
+          description: ok
+          content: {text/event-stream: {itemSchema: {type: object}}}
+    post:
+      operationId: askAll
+      parameters:
+        - name: all
+          in: querystring
+          content: {application/x-www-form-urlencoded: {schema: {type: object}}}
+      responses:
+        "204": {description: done}

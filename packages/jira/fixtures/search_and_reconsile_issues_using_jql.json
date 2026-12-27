@@ -1,0 +1,23 @@
+{
+  "isLast": true,
+  "issues": [
+    {
+      "id": "10002",
+      "key": "EX-1",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10002",
+      "fields": {
+        "summary": "The report is empty on Mondays",
+        "status": {"id": "10000", "name": "In Progress"}
+      }
+    },
+    {
+      "id": "10003",
+      "key": "EX-2",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10003",
+      "fields": {
+        "summary": "Add the totals to the report",
+        "status": {"id": "10001", "name": "To Do"}
+      }
+    }
+  ]
+}

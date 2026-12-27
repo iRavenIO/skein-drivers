@@ -1,0 +1,13 @@
+{
+  "id": "msg_test_4",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-test-2026-01-01",
+  "content": [
+    {"type": "thinking", "thinking": "", "signature": "c2lnbmF0dXJl"},
+    {"type": "text", "text": "{\"label\": \"bug\", \"score\": 0.9}"}
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 30, "output_tokens": 9}
+}

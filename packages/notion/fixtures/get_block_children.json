@@ -1,0 +1,12 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "block",
+      "id": "b1",
+      "type": "paragraph"
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null
+}

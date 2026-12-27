@@ -1,0 +1,17 @@
+file: openapi-derefed.json
+sha256: f76c1eb9cef543bef9dab26f42efd7572d67bdc4caa36b728dc8195732d2b837
+title: API Reference
+version: v0
+url: https://raw.githubusercontent.com/getsentry/sentry-api-schema/d8e95f7f3c95b8aa5f60983f6f2239b71ac529d6/openapi-derefed.json
+fetched: 2026-12-25
+driver: sentry
+class: Sentry
+unsafe: updateOrganizationIssues
+unsafe: deleteOrganizationIssues
+unsafe: Bulk Mutate a List of Issues
+unsafe: Bulk Remove a List of Issues
+unsafe: updateOrganizationDetectors
+unsafe: deleteOrganizationDetectors
+unsafe: updateOrganizationWorkflows
+unsafe: deleteOrganizationWorkflows
+unsafe: Link an Existing External Issue to an Issue

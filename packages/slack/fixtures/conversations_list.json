@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "channels": [
+    {
+      "id": "C123ABC456",
+      "name": "general",
+      "is_channel": true,
+      "is_private": false,
+      "is_archived": false,
+      "is_member": true,
+      "topic": {"value": "Work matters"},
+      "purpose": {"value": "This channel is for everybody"},
+      "num_members": 4
+    }
+  ],
+  "response_metadata": {"next_cursor": ""}
+}

@@ -1,0 +1,7 @@
+FLOW: Notes
+
+  SCENARIO: Main
+    GIVEN three notes are kept
+      AS [notes]
+    THEN the note nearest to {input.vector} is found in {notes.db}
+      AS [near]

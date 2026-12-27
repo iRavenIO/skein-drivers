@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info: {title: Jobs, version: "1"}
+paths:
+  /api/{space}/jobs/{name}:
+    get: {operationId: getJob, parameters: &two [{name: space, in: path, schema: {type: string}}, {name: name, in: path, schema: {type: string}}]}
+    put: {operationId: putJob, parameters: *two}
+  /api/{space}/jobs/{name}/resubmit:
+    put: {operationId: resubmitJob, summary: Submit a job again, parameters: *two}
+  /api/{space}/pods/{name}/exec:
+    get:
+      operationId: execPod
+      parameters:
+        - {name: space, in: path, schema: {type: string}}
+        - {name: name, in: path, schema: {type: string}}
+        - {name: page, in: query, schema: {type: integer}}
+  /api/jobs:
+    post: {operationId: addJob}

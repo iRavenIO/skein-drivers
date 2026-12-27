@@ -1,0 +1,15 @@
+# A fake script for the Forecast contract: scripted answers, no I/O.
+samples:
+  forecast:
+    series: [1.0, 2.0, 3.0]
+    horizon: 2
+    covariates: null
+    quantiles: [0.1, 0.5, 0.9]
+answers:
+  forecast:
+    quantiles:
+      0.1: [3.5, 4.0]
+      0.5: [4.0, 5.0]
+      0.9: [4.5, 6.0]
+    horizon: 2
+    model: fake

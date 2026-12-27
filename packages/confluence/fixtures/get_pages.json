@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "id": "1",
+      "title": "How to report",
+      "spaceId": "10",
+      "version": {
+        "number": 1
+      },
+      "body": {
+        "storage": {
+          "representation": "storage",
+          "value": "<p>Write it down.</p>"
+        }
+      }
+    }
+  ],
+  "_links": {}
+}

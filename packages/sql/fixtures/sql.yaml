@@ -1,0 +1,15 @@
+# A fake script for the Sql contract: scripted answers, no database.
+answers:
+  query:
+    columns: [id, name]
+    rows:
+      - {id: 1, name: Ada}
+      - {id: 2, name: Grace}
+    truncated: false
+  rows:
+    - {id: 1, name: Ada}
+    - {id: 2, name: Grace}
+  execute: 1
+  execute_many: 2
+samples:
+  execute_many: {rows: [[1, Ada]]}

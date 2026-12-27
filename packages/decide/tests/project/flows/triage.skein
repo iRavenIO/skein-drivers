@@ -1,0 +1,5 @@
+FLOW: Triage
+
+  SCENARIO: Main
+    THEN decide what {input.text} is about
+      AS [ticket]

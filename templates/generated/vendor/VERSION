@@ -1,0 +1,8 @@
+file: openapi.yaml
+sha256: 099e1eda08950cf83c242eedf8ef1ce1e79b46f8f8f982e7f7d01439d1bf8369
+title: Bookshop API
+version: 1.0
+url: not given
+fetched: not given
+driver: bookshop
+class: Bookshop

@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    defaults:
+      run:
+        working-directory: Drivers
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Drivers
+      - uses: actions/checkout@v4
+        with:
+          repository: iRavenIO/Skein
+          path: Core
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Nothing to check before the first package exists
+        id: packages
+        run: |
+          if ls packages/*/pyproject.toml >/dev/null 2>&1; then echo "found=true" >> "$GITHUB_OUTPUT"; else echo "found=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Install
+        if: steps.packages.outputs.found == 'true'
+        run: uv sync --all-extras --frozen
+      - name: Style and types
+        if: steps.packages.outputs.found == 'true'
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy packages/*/src
+      - name: Tests, no network
+        if: steps.packages.outputs.found == 'true'
+        run: uv run pytest -q -m "not live"
+      - name: Interface rules
+        if: steps.packages.outputs.found == 'true'
+        run: uv run skein lint packages/* templates/*
+      - name: Wiki up to date
+        if: steps.packages.outputs.found == 'true'
+        run: uv run skein docs packages/* --out wiki/ --check

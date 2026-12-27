@@ -1,0 +1,9 @@
+# A fake script for the Email contract: scripted answers, no message is sent.
+samples:
+  send:
+    to: ann@example.com
+    reply_to: help@example.com
+    cc: [ben@example.com]
+    bcc: []
+answers:
+  send: {id: "<20261223.1@example.com>"}

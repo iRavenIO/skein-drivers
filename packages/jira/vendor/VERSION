@@ -1,0 +1,9 @@
+file: swagger-v3.v3.json
+sha256: 79fbaba4331dd35327b3487699d0b653daab3a4169f5aa70d1e7bb2ba8602aa2
+title: The Jira Cloud platform REST API
+version: 1001.0.0-SNAPSHOT-b645a4b125af27868e93be51f0205cb9f3c1026d
+url: https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json
+fetched: 2026-12-23
+driver: jira
+class: Jira
+unsafe: edit_issue

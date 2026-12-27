@@ -1,0 +1,16 @@
+# Written by hand from the reference of the Web API. Real answers are in <capability>.json.
+answers:
+  api_get: {}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_head: {status: 200, headers: {}}
+  api_put: null
+  api_delete: null
+  api_post: {}
+  api_patch: {}
+  api_ce_task: {"task": {"id": "AYa1", "type": "REPORT", "componentKey": "my_app", "status": "SUCCESS"}}
+  api_hotspots_search: {"paging": {"pageIndex": 1, "pageSize": 100, "total": 1}, "hotspots": [{"key": "AX-9", "component": "my_app:src/app.py", "line": 30, "message": "Make sure that this is safe.", "status": "TO_REVIEW"}], "components": []}
+  api_issues_add_comment: {"issue": {"key": "AX-1", "comments": [{"markdown": "Looks right."}]}}
+  api_issues_do_transition: {"issue": {"key": "AX-1", "issueStatus": "ACCEPTED"}}
+  api_issues_search: {"paging": {"pageIndex": 1, "pageSize": 100, "total": 1}, "issues": [{"key": "AX-1", "rule": "python:S1481", "severity": "MINOR", "component": "my_app:src/app.py", "line": 12, "message": "Remove the unused local variable.", "status": "OPEN", "type": "CODE_SMELL"}], "components": []}
+  api_measures_component: {"component": {"key": "my_app", "measures": [{"metric": "coverage", "value": "83.1"}]}}
+  api_qualitygates_project_status: {"projectStatus": {"status": "ERROR", "conditions": [{"status": "ERROR", "metricKey": "new_coverage", "comparator": "LT", "errorThreshold": "80", "actualValue": "71.4"}]}}

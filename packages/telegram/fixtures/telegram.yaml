@@ -1,0 +1,17 @@
+# A script for a fake of Telegram: an answer for every capability, and the parameters that the
+# check before a call needs. The recorded answers of `ScriptedTelegram` are in <capability>.json.
+samples:
+  send_message: {chat: "@news", text: Hello}
+  edit_message_text: {chat: "@news", message: 42, text: Hello}
+  api_get: {method: getMe}
+  api_download: {path: getMe, to: out}
+  api_post: {method: setMyName}
+answers:
+  send_message: {message_id: 42, chat: {id: 1, type: private}}
+  send_document: {message_id: 43, chat: {id: 1, type: private}}
+  edit_message_text: {message_id: 42, chat: {id: 1, type: private}}
+  get_chat: {id: 1, type: private, first_name: Mia}
+  get_updates: []
+  api_get: {}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_post: true

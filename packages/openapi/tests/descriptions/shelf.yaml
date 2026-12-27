@@ -1,0 +1,110 @@
+openapi: 3.0.3
+info:
+  title: Shelf API
+  version: 2026-01-02          # a date in YAML, a text in the description
+servers:
+  - url: https://{region}.shelf.example/v1/
+    variables:
+      region: {default: eu}
+paths:
+  /shelves/{shelfId}/books:
+    parameters:
+      - $ref: "#/components/parameters/ShelfId"
+      - {name: page, in: query, schema: {type: string}}       # the operation has its own
+    get:
+      operationId: books/list
+      tags: [books, read]
+      summary: List the books  of a shelf
+      parameters:
+        - {name: page, in: query, schema: {type: integer}}
+        - {name: per_page, in: query, schema: {type: integer}}
+        - {name: "genre[]", in: query, schema: {type: array, items: {$ref: "#/components/schemas/Genre"}}}
+        - {name: ids, in: query, explode: false, schema: {type: array, items: {type: integer}}}
+        - {name: words, in: query, style: spaceDelimited, schema: {type: array, items: {type: string}}}
+        - {name: tags, in: query, style: pipeDelimited, schema: {type: array, items: {type: string}}}
+        - {name: where, in: query, style: deepObject, schema: {type: object}}
+        - {name: filter, in: query, content: {application/json: {schema: {type: object}}}}
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: body, in: query, schema: {type: string}}
+        - {name: on, in: query, schema: {type: boolean}}
+        - {name: shelfId, in: query, schema: {oneOf: [{type: integer}, {type: string}]}}
+        - {name: X-Reader, in: header, required: true, schema: {type: string}}
+        - {name: X-Trace, in: header, schema: {type: string}}
+        - {name: Accept, in: header, required: true, schema: {type: string}}
+        - {name: session, in: cookie, required: true, schema: {type: string}}
+      responses:
+        200:
+          description: The books
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Book"}}
+    post:
+      operationId: addBook
+      tags: [books]
+      description: |
+        Add a book. The text is long, and it has "quotes", a \ and """ in it.
+      requestBody: {$ref: "#/components/requestBodies/Book"}
+      responses:
+        "201": {description: Added, content: {application/json: {schema: {$ref: "#/components/schemas/Book"}}}}
+  /books/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    put:
+      operationId: replaceBook
+      tags: [books]
+      requestBody:
+        content: {application/json: {schema: {type: array, items: {type: string}}}}
+      responses: {"204": {description: Done}}
+    patch:
+      operationId: changeBook
+      tags: [books]
+      deprecated: true
+      summary: Change a book.
+      responses: {"200": {description: Done}}
+    delete:
+      operationId: deleteBook
+      tags: [books]
+      responses: {"204": {description: Done}}
+    head:
+      operationId: bookExists
+      tags: [books]
+      responses: {"200": {description: Yes}}
+  /covers/{id}/{size}:           # `size` is not declared
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    servers:
+      - url: https://covers.shelf.example
+    post:
+      operationId: uploadCover
+      tags: [covers]
+      requestBody:
+        required: true
+        content: {image/png: {schema: {type: string, format: binary}}}
+      responses: {"200": {description: Done}}
+    put:
+      operationId: formCover
+      tags: [covers]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded: {schema: {type: object}}
+          multipart/form-data: {schema: {type: object}}
+      responses: {"200": {description: Done}}
+  /settings:
+    options:
+      operationId: settings       # a name the driver uses itself
+      responses: {}
+components:
+  parameters:
+    ShelfId: {name: shelfId, in: path, required: true, schema: {type: string}}
+  requestBodies:
+    Book:
+      required: true
+      content: {application/json: {schema: {$ref: "#/components/schemas/Book"}}}
+  schemas:
+    Genre: {type: string, enum: [crime, poetry]}
+    Book:
+      type: object
+      properties:
+        title: {type: string}
+        sequel: {$ref: "#/components/schemas/Book"}      # refers to itself

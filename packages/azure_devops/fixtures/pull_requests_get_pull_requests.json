@@ -1,0 +1,10 @@
+{
+  "count": 1,
+  "value": [
+    {
+      "pullRequestId": 7,
+      "title": "A change",
+      "status": "active"
+    }
+  ]
+}

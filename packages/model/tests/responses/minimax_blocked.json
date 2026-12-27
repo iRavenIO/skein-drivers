@@ -1,0 +1,36 @@
+{
+  "id": "066b366b8e8beeafd3b8b49f89e00648",
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "",
+        "reasoning_content": "",
+        "role": "assistant",
+        "name": "MiniMax AI",
+        "audio_content": ""
+      }
+    }
+  ],
+  "created": 1780220779,
+  "model": "MiniMax-M4",
+  "object": "chat.completion",
+  "usage": {
+    "total_tokens": 16,
+    "total_characters": 0,
+    "prompt_tokens": 12,
+    "completion_tokens": 4,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "input_sensitive": false,
+  "output_sensitive": true,
+  "input_sensitive_type": 0,
+  "output_sensitive_type": 2,
+  "base_resp": {
+    "status_code": 0,
+    "status_msg": ""
+  }
+}

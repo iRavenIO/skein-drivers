@@ -1,0 +1,18 @@
+# Written by hand from the API reference.
+answers:
+  create_post: {"id": "p1", "channel_id": "c1", "message": "The build passed."}
+  get_posts_for_channel: {"order": ["p1"], "posts": {"p1": {"id": "p1", "message": "The build passed.", "user_id": "u1"}}, "next_post_id": "", "prev_post_id": ""}
+  get_post_thread: {"order": ["p1", "p2"], "posts": {"p1": {"id": "p1", "message": "The build failed."}, "p2": {"id": "p2", "message": "I look.", "root_id": "p1"}}}
+  get_channel_by_name: {"id": "c1", "team_id": "t1", "name": "builds"}
+  get_user_by_email: {"id": "u1", "username": "mia", "email": "mia@example.com"}
+  upload_file: {"file_infos": [{"id": "f1", "name": "report.txt"}]}
+  api_get: {}
+  api_download: {path: out, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  api_head: {"status": 200, "headers": {}}
+  api_put: null
+  api_delete: null
+  api_post: {}
+  api_patch: {}
+samples:
+  api_download: {path: /x, to: out}
+  upload_file: {channel_id: c1, file: null, content: "all good", filename: report.txt}

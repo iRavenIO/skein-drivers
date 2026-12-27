@@ -1,0 +1,99 @@
+# Servers that speak the API of OpenAI or Anthropic (docs/model.md · Profiles).
+# Every value comes from the page in `source`, read on the date in `checked`. A profile without
+# `base_url` needs that setting. A mode the docs do not confirm is not claimed: `json` works
+# with every server.
+
+deepseek:
+  api: openai
+  base_url: https://api.deepseek.com
+  structured_mode: json
+  notes: No JSON schema in response_format. A forced tool fails while the model thinks, which is the default.
+  checked: 2026-12-22
+  source: https://api-docs.deepseek.com/api/create-chat-completion.md
+
+kimi:
+  api: openai
+  base_url: https://api.moonshot.ai/v1
+  structured_mode: native
+  notes: The docs name kimi-k3 and kimi-k3.1-pro as reliable with a JSON schema.
+  checked: 2026-12-22
+  source: https://platform.kimi.ai/docs/guide/response_format.md
+
+glm:
+  api: openai
+  base_url: https://api.z.ai/api/paas/v4
+  structured_mode: json
+  notes: No JSON schema in response_format, and no forced tool.
+  checked: 2026-12-22
+  source: https://docs.z.ai/api-reference/llm/chat-completion.md
+
+qwen:
+  api: openai
+  structured_mode: native
+  notes: "The address has your workspace id: https://<workspace>.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1 in Singapore. A JSON schema works with the listed models only, many of them without thinking."
+  checked: 2026-12-22
+  source: https://www.alibabacloud.com/help/en/model-studio/qwen-structured-output
+
+mistral:
+  api: openai
+  base_url: https://api.mistral.ai/v1
+  structured_mode: native
+  notes: Mistral adds the schema to the system text itself.
+  checked: 2026-12-22
+  source: https://docs.mistral.ai/inference/conversations/structured-output/custom.md
+
+openrouter:
+  api: openai
+  base_url: https://openrouter.ai/api/v1
+  structured_mode: native
+  notes: Only some models take a JSON schema, and it depends on the provider behind the model.
+  checked: 2026-12-22
+  source: https://openrouter.ai/docs/features/structured-outputs
+
+together:
+  api: openai
+  base_url: https://api.together.ai/v1
+  structured_mode: native
+  notes: Only the models of its list take a JSON schema.
+  checked: 2026-12-22
+  source: https://docs.together.ai/docs/json-mode
+
+fireworks:
+  api: openai
+  base_url: https://api.fireworks.ai/inference/v1
+  structured_mode: native
+  notes: A JSON schema turns the reasoning output off.
+  checked: 2026-12-22
+  source: https://docs.fireworks.ai/structured-responses/structured-response-formatting
+
+groq:
+  api: openai
+  base_url: https://api.groq.com/openai/v1
+  structured_mode: native
+  notes: Only a few models take a strict JSON schema. Use json with the others.
+  checked: 2026-12-22
+  source: https://console.groq.com/docs/structured-outputs
+
+ollama:
+  api: openai
+  base_url: http://localhost:11434/v1
+  structured_mode: json
+  notes: Its page on the OpenAI API does not name json_schema, and a forced tool is not supported. Any text works as the key.
+  checked: 2026-12-22
+  source: https://docs.ollama.com/api/openai-compatibility
+
+vllm:
+  api: openai
+  base_url: http://localhost:8000/v1
+  structured_mode: native
+  notes: Some reasoning models need a server option for a JSON schema while they reason.
+  checked: 2026-12-22
+  source: https://docs.vllm.ai/en/latest/features/structured_outputs.html
+
+lmstudio:
+  api: openai
+  base_url: http://localhost:1234/v1
+  structured_mode: native
+  notes: Small models, below 7B parameters, may not manage a JSON schema.
+  checked: 2026-12-22
+  source: https://lmstudio.ai/docs/developer/openai-compat/structured-output

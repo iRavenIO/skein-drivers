@@ -1,0 +1,9 @@
+The files vec1.c, sqlite3.h and sqlite3ext.h in this folder come from SQLite. SQLite is in the
+public domain: https://sqlite.org/copyright.html. vec1.c starts with this notice:
+
+    The author disclaims copyright to this source code.  In place of
+    a legal notice, here is a blessing:
+
+       May you do good and not evil.
+       May you find forgiveness for yourself and forgive others.
+       May you share freely, never taking more than you give.

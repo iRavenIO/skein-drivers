@@ -1,0 +1,9 @@
+file: openapi.json
+sha256: 4ad365448c6f110e5421c938af78c98905768a43c658a3ffd7afb46e6bab82f8
+title: Snyk API
+version: REST
+url: https://api.snyk.io/rest/openapi/2026-09-09
+fetched: 2026-12-25
+driver: snyk
+class: Snyk
+query: version
