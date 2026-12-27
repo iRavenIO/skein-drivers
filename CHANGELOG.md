@@ -48,6 +48,7 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 - A server that repeats the login in its refusal no longer puts the encoded password into the error text.
 - `security: starttls` without a login greets the server again after `STARTTLS`.
 - A login outside ASCII gives a `DriverError` of the kind `auth`.
+- On Python 3.11 an address that breaks off, such as `ann@`, gives a `DriverError` too.
 
 ### skein-drivers-files 0.3.3
 

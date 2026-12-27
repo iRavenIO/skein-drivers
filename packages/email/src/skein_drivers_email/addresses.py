@@ -13,8 +13,16 @@ from skein.sdk.driver import DriverError
 def one(name: str, text: Any) -> Address:
     """The address in a text, `ann@example.com` or `Ann Lee <ann@example.com>`."""
     if isinstance(text, str) and text.isprintable():
-        header: Any = SMTP.header_factory("to", text)
-        if not header.defects and len(header.groups) == 1 and not header.groups[0].display_name:
+        try:
+            header: Any = SMTP.header_factory("to", text)
+        except IndexError:  # Python 3.11 on an address that breaks off, such as `ann@`
+            header = None
+        if (
+            header
+            and not header.defects
+            and len(header.groups) == 1
+            and not header.groups[0].display_name
+        ):
             found: Address = header.addresses[0]
             if found.username and found.domain and found.addr_spec.isascii():
                 return found

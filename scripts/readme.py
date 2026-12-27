@@ -132,7 +132,14 @@ def terminal(command: list[str], cwd: Path, env: dict[str, str]) -> tuple[int, s
     master, slave = os.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, COLUMNS, 0, 0))
     # A CI, `uv run` or the caller's own width would change what is shown.
-    hidden = ("CI", "UV_RUN_RECURSION_DEPTH", "COLUMNS", "FORCE_COLOR")
+    hidden = (
+        "CI",
+        "GITHUB_ACTIONS",
+        "GITLAB_CI",
+        "UV_RUN_RECURSION_DEPTH",
+        "COLUMNS",
+        "FORCE_COLOR",
+    )
     env = {name: value for name, value in env.items() if name not in hidden}
     env |= {"NO_COLOR": "1", "TERM": "dumb", "PYTHONIOENCODING": "utf-8"}
     shown = bytearray()
