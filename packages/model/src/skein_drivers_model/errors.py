@@ -9,12 +9,39 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Any
 
 from skein.sdk.driver import DriverError, ModelRefusal
 
 _KINDS = {429: "rate_limit", 408: "timeout", 401: "auth", 403: "auth"}
 _BUSY = frozenset({409, 425})  # a later try can pass, as after a 5xx
+PAY = "add money, or raise the limit, at the provider"
+_ADMIN = "ask an administrator of the gateway to set the price"
+_CEILING = "wait for the next window, or ask an administrator to raise the ceiling"
+_LIMIT = "raise the limit, or wait until it starts again"
+_RENEW = "renew the plan at the provider"
+# Answers that another try cannot change, by status and code (docs/model.md · Errors).
+_FINAL: dict[tuple[int, str], str] = {
+    (429, "ceiling_reached"): _CEILING,
+    (503, "price_missing"): _ADMIN,
+    (429, "insufficient_quota"): PAY,
+    (429, "credit_balance_exhausted"): PAY,
+    (429, "organization_spend_limit_exceeded"): _LIMIT,
+    (429, "project_spend_limit_exceeded"): _LIMIT,
+    (429, "api_key_spend_limit_exceeded"): _LIMIT,
+    (429, "organization_usage_limit_exceeded"): "ask the provider for a higher usage limit",
+    (429, "enforced_spend_limit_reached"): "wait for next month, or ask for a higher limit",
+    (429, "exceeded_current_quota_error"): PAY,
+    (429, "1113"): PAY,
+    (429, "1308"): _LIMIT,
+    (429, "1309"): _RENEW,
+    (429, "1310"): _LIMIT,
+    (429, "1314"): _RENEW,
+    **{(429, str(code)): _LIMIT for code in range(1316, 1322)},
+    (400, "Arrearage"): PAY,
+}
+_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?(Z|[+-]\d\d:\d\d)")
 MAX_MESSAGE = 300
 # The codes and types of an error object in an answer, besides HTTP statuses (1002, 1004: MiniMax).
 _BODY_KINDS: dict[int | str, str] = {
@@ -70,6 +97,17 @@ def _seconds(retry_after: str | None) -> float | None:
     return seconds if math.isfinite(seconds) and seconds >= 0 else None
 
 
+def _time(value: Any) -> str:
+    """`value` when it is a time as RFC 3339 writes it, else nothing: it is text from outside."""
+    if not isinstance(value, str) or not _TIME.fullmatch(value):
+        return ""
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        return ""
+    return value
+
+
 def from_status(
     provider: str,
     model: str,
@@ -78,17 +116,38 @@ def from_status(
     secrets: Iterable[str] = (),
     retry_after: str | None = None,
     param: str | None = None,
-    code: str | None = None,
+    body: Any = None,
+    quota_is_rate: bool = False,
 ) -> DriverError:
+    """`body` is the error object of the answer. `quota_is_rate`: the server writes
+    `insufficient_quota` for a limit per minute too."""
+    body = body if isinstance(body, dict) else {}
+    if "details" in body:  # an SDK may quote the whole object; only its sentence is kept
+        message = str(body.get("message") or "")
     text = f"{provider} {model}: status {status}: {clean(message, secrets)}"
-    # Two codes of Odin's gateway say more than their status (docs/model.md · Odin).
-    if status == 400 and code == "guard_refused":
+    details = body.get("details")
+    details = details if isinstance(details, dict) else {}
+    found = (body.get("code"), body.get("type"), details.get("error_code"))
+    codes = [str(code) for code in found if isinstance(code, int | str)]
+    if status == 400 and "guard_refused" in codes:
         return ModelRefusal(text)
+    if quota_is_rate:
+        codes = [code for code in codes if code != "insufficient_quota"]
+    advice = next((_FINAL[status, code] for code in codes if (status, code) in _FINAL), None)
+    final = advice is not None
+    if status == 402:
+        advice = PAY
+    resets_at = _time(details.get("resets_at"))
+    if resets_at:
+        text += f" (it works again at {resets_at})"
+    if advice:
+        text += f"; {advice}"
     error = StatusError(
         text,
-        retryable=False if status == 429 and code == "ceiling_reached" else None,
+        retryable=False if final else None,
         kind=kind_of(status),
-        retry_after_s=_seconds(retry_after),
+        retry_after_s=None if final else _seconds(retry_after),
+        data={"resets_at": resets_at} if resets_at else None,
     )
     error.status, error.said, error.param = status, message, param or ""
     return error

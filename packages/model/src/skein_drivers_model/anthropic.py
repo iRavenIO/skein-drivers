@@ -245,6 +245,7 @@ class AnthropicModel(CompatibleModel):
         except anthropic.APIConnectionError as error:
             raise errors.connection(self.provider, model, str(error), secrets) from None
         except anthropic.APIStatusError as error:
+            body = error.body
             raise errors.from_status(
                 self.provider,
                 model,
@@ -252,6 +253,7 @@ class AnthropicModel(CompatibleModel):
                 str(error.message),
                 secrets,
                 error.response.headers.get("retry-after"),
+                body=body.get("error") if isinstance(body, dict) else None,
             ) from None
         except anthropic.AnthropicError as error:
             raise DriverError(

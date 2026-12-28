@@ -8,6 +8,9 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 - A profile `odin` for Huginn, the model gateway of Odin ([docs/model.md](docs/model.md#odin)). Set `base_url` to your installation. It asks for a structured answer with `json`, and for embeddings as numbers.
 - A used-up spending ceiling of Odin (429 `ceiling_reached`) is no longer tried again. A refusal by a guard of Odin (`guard_refused`) has the kind `refusal`. `OpenAIModel` goes by these two codes whatever the profile is, also with only a `base_url`.
+- An answer that says no money is left, or a spending or usage limit is reached, is no longer tried again. The codes of OpenAI, Anthropic, Kimi and GLM are in [docs/model.md](docs/model.md#errors). So is 503 `price_missing` of Odin. The message says what a person can do.
+- `AnthropicModel` reads the code of an error answer, so `ceiling_reached` and `guard_refused` of a gateway behave as in `OpenAIModel`.
+- The time in `details.resets_at` of an answer is in the message and in the `data` of the error.
 
 ### skein-drivers-openapi
 
