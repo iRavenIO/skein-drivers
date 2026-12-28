@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+import os.path
 import re
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -16,12 +17,16 @@ KINDS = {401: "auth", 403: "auth", 404: "not_found", 408: "timeout", 429: "rate_
 RESETS = ("x-ratelimit-reset", "ratelimit-reset")
 REMAINING = ("x-ratelimit-remaining", "ratelimit-remaining")
 EPOCH = 1_000_000_000  # a reset above this is a time, below it a number of seconds
-MAX_MESSAGE = 300
-MAX_CLEANED = 4000  # characters of a text that are looked at for a message of MAX_MESSAGE
-ENDS = " \t\n\"'<>"  # a long text is cut at one of these
+MAX_CLEANED = 4000  # characters of a text that are looked at for a message
+# A long text is cut at one of these. None of them stands in an address; `<` and `>` can.
+ENDS = " \t\n\"'"
 # Control characters, and the signs that turn the direction of writing. They can change what a
 # terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
 CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
+
+
+# `Driver.excerpt`: one line of a text without secrets, of at most so many characters.
+Excerpt = Callable[[str, int], str]
 
 
 def unsent(text: str, kind: str = "invalid_request") -> DriverError:
@@ -89,44 +94,43 @@ def bare(address: str) -> str:
     return USERINFO.sub("", re.split(r"[?#]", address, maxsplit=1)[0])
 
 
-def without_secrets(text: str) -> str:
-    """The start of `text`, with every address and path in it made `bare`. All of a long answer
-    would take the patterns minutes."""
-    if len(text) > MAX_CLEANED:
-        text = text[: _cut(text)]
-    return _masked(text)
+def without_secrets(text: str, excerpt: Excerpt) -> str:
+    """The start of `text` without the secrets that `excerpt` knows, and with every address and
+    path in it made `bare`. All of a long answer would take the patterns minutes."""
+    return _bared(_start(text, excerpt))
 
 
-def with_answer(before: str, answer: str) -> str:
+def with_answer(before: str, answer: str, excerpt: Excerpt) -> str:
     """`before`, which says what was asked, and the service's `answer`, without secrets. A long
     one is cut as `without_secrets` cuts, and the text says so: no part of a word that the cut
     would divide is shown."""
-    text = before + answer
-    if len(text) <= MAX_CLEANED:
-        return _masked(text)
-    text = text[: _cut(text)]
-    if text[len(before) :].strip(ENDS):
-        return f"{_masked(text).rstrip()} ..."
+    shown = _start(before + answer, excerpt)
+    if len(before) + len(answer) <= MAX_CLEANED:
+        return _bared(shown)
+    asked = excerpt(before, MAX_CLEANED)
+    if shown[len(asked) :].strip(ENDS):
+        return f"{_bared(shown).rstrip()} ..."
     note = f"(an answer of {len(answer)} characters without a space to cut it at, not shown)"
-    return f"{_masked(text[: len(before)]).rstrip()} {note}"
+    return f"{_bared(shown[: len(asked)]).rstrip()} {note}"
 
 
-def _cut(text: str) -> int:
-    """Where a long text ends. The cut may divide an address, so it is made before one."""
+def _start(text: str, excerpt: Excerpt) -> str:
+    """The first MAX_CLEANED characters of `text` on one line, without a part of a secret. The cut
+    may divide a secret or an address, so it is made before a word. A secret of several words
+    can still be divided. Then the start alone shows what the whole text hides, and only what
+    both show is taken."""
+    whole = excerpt(text, MAX_CLEANED)
+    if len(text) <= MAX_CLEANED:
+        return whole
     end = max(text.rfind(char, 0, MAX_CLEANED) for char in ENDS)
-    return end if end > 0 else MAX_CLEANED
+    start = excerpt(text[: end if end > 0 else MAX_CLEANED], MAX_CLEANED)
+    return os.path.commonprefix([whole, start])
 
 
-def _masked(text: str) -> str:
+def _bared(text: str) -> str:
     return QUERY.sub(r"\1", USERINFO.sub("", text))
 
 
 def one_line(text: str) -> str:
     """The text on one line, without control characters. Mask it first."""
     return " ".join(CONTROLS.sub(" ", text).split())
-
-
-def short(text: str) -> str:
-    """The text on one line, cut to a short length."""
-    line = one_line(text)
-    return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."

@@ -36,7 +36,7 @@ def made(cls: type[Any], folder: Path) -> Any:
 
 
 def openai_way(folder: Path) -> None:
-    sdk_call("openai", "m", [], ask)
+    sdk_call("openai", "m", str, ask)
 
 
 def gemini_way(folder: Path) -> None:

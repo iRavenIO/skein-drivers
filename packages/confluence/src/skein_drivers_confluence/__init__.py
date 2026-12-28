@@ -4,6 +4,6 @@ from skein_drivers_confluence.driver import ConfluenceApi, ScriptedConfluence
 from skein_drivers_confluence.generated import Confluence
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = ["SKEIN_INTERFACE", "Confluence", "ConfluenceApi", "ScriptedConfluence", "__version__"]

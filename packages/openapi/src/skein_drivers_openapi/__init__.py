@@ -14,7 +14,7 @@ from skein_drivers_openapi.paging import (
 from skein_drivers_openapi.scripted import ScriptedOpenApi
 
 SKEIN_INTERFACE = 1
-__version__ = "0.8.1"
+__version__ = "0.9.0"
 
 __all__ = [
     "SKEIN_INTERFACE",

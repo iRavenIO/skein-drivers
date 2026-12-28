@@ -4,7 +4,7 @@ from skein_drivers_argo_workflows.driver import ArgoWorkflowsApi, ScriptedArgoWo
 from skein_drivers_argo_workflows.generated import ArgoWorkflows
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = [
     "SKEIN_INTERFACE",

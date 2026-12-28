@@ -4,6 +4,6 @@ from skein_drivers_vectors.contract import Hit, Vectors
 from skein_drivers_vectors.sqlite import SqliteVectors
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 __all__ = ["Hit", "SKEIN_INTERFACE", "SqliteVectors", "Vectors", "__version__"]

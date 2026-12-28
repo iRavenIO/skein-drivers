@@ -1031,7 +1031,9 @@ def test_a_long_answer_is_cleaned(tmp_path: Path, text: str) -> None:
         make(tmp_path, api.url).api_get("/x")
     # the message leaves out a long word, so the expressions also get the text itself
     assert error.value.message == f"GET /x: status 500: {left_out(len(text))}"
-    assert without_secrets(text) == text[:4000].replace("?", "")
+    assert without_secrets(text, make(tmp_path, "http://pets.invalid").excerpt) == text[
+        :4000
+    ].replace("?", "")
     # only an expression that runs away takes this long
     assert time.monotonic() - before < 60
 
@@ -1049,9 +1051,13 @@ def test_how_long_a_long_answer_takes(tmp_path: Path, text: str) -> None:
         print(f"speed: {len(body)} characters of {body[:3]!r} in {took:.3f} s{missed}")
 
 
-def test_the_cut_of_a_long_text_leaves_no_half_of_a_password() -> None:
+@pytest.mark.parametrize("password", ["hidden", "hid<den", "hid>den"])
+def test_the_cut_of_a_long_text_leaves_no_half_of_a_password(tmp_path: Path, password: str) -> None:
+    excerpt = make(tmp_path, "http://pets.invalid").excerpt
     long = f"https://a.invalid/?{'x' * 3966} https://me:"
-    assert without_secrets(f"{long}hidden@b.invalid/{'y' * 100}") == "https://a.invalid/"
+    assert (
+        without_secrets(f"{long}{password}@b.invalid/{'y' * 100}", excerpt) == "https://a.invalid/"
+    )
 
 
 @pytest.mark.parametrize(

@@ -4,6 +4,6 @@ from skein_drivers_bitbucket.driver import BitbucketApi, ScriptedBitbucket
 from skein_drivers_bitbucket.generated import Bitbucket
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = ["SKEIN_INTERFACE", "Bitbucket", "BitbucketApi", "ScriptedBitbucket", "__version__"]

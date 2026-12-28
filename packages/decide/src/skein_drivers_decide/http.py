@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 import time
 from collections.abc import Mapping
 from typing import Any
@@ -18,10 +17,6 @@ from skein_drivers_decide import logs
 from skein_drivers_decide.contract import Answer, Decide, Decision, Question, options, question
 
 _KINDS = {401: "auth", 403: "auth", 408: "timeout", 429: "rate_limit"}
-MAX_MESSAGE = 300
-# Control characters, and the signs that turn the direction of writing. They can change what a
-# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
-CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 CLOSE = 1e-6  # how far from 1 the sum of the probabilities may be
 
 
@@ -134,14 +129,11 @@ class ProviderDecide(Decide):
         return DriverError(text, retryable=True, kind="invalid_request")
 
     def _clean(self, text: str) -> str:
-        """The text on one line, without the key, cut to a short length."""
+        """One short line of the text, without a secret."""
         key = self.config.api_key
-        # An HTTP library may quote a header with the line break of a key written out.
-        for form in (key, repr(key)[1:-1], key.strip()):
-            if form:
-                text = text.replace(form, "***")
-        line = " ".join(CONTROLS.sub(" ", text).split())
-        return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
+        if key != key.strip():  # an HTTP library sends and quotes it without the blanks
+            self.secret(key.strip())
+        return self.excerpt(text)
 
     def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         address = (self.config.base_url or self.url).rstrip("/") + self.path

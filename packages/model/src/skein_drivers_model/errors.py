@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -49,7 +49,8 @@ _FINAL: dict[tuple[int, str], str] = {
     (429, "BudgetLimitExceeded"): "raise the budget at the provider",
 }
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?(Z|[+-]\d\d:\d\d)")
-MAX_MESSAGE = 300
+# Makes one line of a text, without a secret and short: `_excerpt` of the driver.
+Excerpt = Callable[[str], str]
 # Control characters, and the signs that turn the direction of writing. They can change what a
 # terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
 CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
@@ -81,19 +82,9 @@ class StatusError(DriverError):
 
 
 def one_line(text: str) -> str:
-    """The text on one line, without control characters. Mask it first."""
+    """The text on one line, without control characters. For a text that may hold a secret, use
+    the `excerpt` of the driver."""
     return " ".join(CONTROLS.sub(" ", text).split())
-
-
-def clean(text: str, secrets: Iterable[str] = ()) -> str:
-    """`text` on one line, without any of `secrets`, cut to a short length."""
-    for secret in secrets:
-        # An HTTP library may quote a header with the line break of a key written out.
-        for form in (secret, repr(secret)[1:-1], secret.strip()) if secret else ():
-            if form:
-                text = text.replace(form, "***")
-    line = one_line(text)
-    return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
 
 
 def kind_of(status: int) -> str:
@@ -128,7 +119,7 @@ def from_status(
     model: str,
     status: int,
     message: str,
-    secrets: Iterable[str] = (),
+    excerpt: Excerpt = one_line,
     retry_after: str | None = None,
     param: str | None = None,
     body: Any = None,
@@ -139,7 +130,7 @@ def from_status(
     body = body if isinstance(body, dict) else {}
     # An SDK may quote `details` whole, so only the sentence of such an answer is shown.
     shown = str(body.get("message") or "") if "details" in body else message
-    text = f"{provider} {model}: status {status}: {clean(shown, secrets)}"
+    text = f"{provider} {model}: status {status}: {excerpt(shown)}"
     details = body.get("details")
     details = details if isinstance(details, dict) else {}
     found = (body.get("code"), body.get("type"), details.get("error_code"))
@@ -205,7 +196,7 @@ def check_answer(
     model: str,
     answer: Any,
     name: str,
-    secrets: Iterable[str] = (),
+    excerpt: Excerpt = one_line,
     may_be_empty: bool = False,
 ) -> None:
     """Raise on a status-200 answer with an `error` object, or without its `name` field."""
@@ -214,7 +205,7 @@ def check_answer(
         found = [_body_kind(field(error, key)) for key in ("code", "type")]
         message = str(field(error, "message") or error)
         raise DriverError(
-            f"{provider} {model}: error in the answer: {clean(message, secrets)}",
+            f"{provider} {model}: error in the answer: {excerpt(message)}",
             kind=next((kind for kind in found if kind), "invalid_request"),
         )
     value = field(answer, name)
@@ -235,14 +226,14 @@ def timeout(provider: str, model: str) -> DriverError:
 
 
 def connection(
-    provider: str, model: str, message: str = "", secrets: Iterable[str] = ()
+    provider: str, model: str, message: str = "", excerpt: Excerpt = one_line
 ) -> DriverError:
-    detail = f": {clean(message, secrets)}" if message else ""
+    detail = f": {excerpt(message)}" if message else ""
     return DriverError(f"{provider} {model}: connection error{detail}", kind="timeout")
 
 
-def refused(provider: str, model: str, text: str, secrets: Iterable[str] = ()) -> ModelRefusal:
-    return ModelRefusal(f"{provider} {model}: the model refused: {clean(text, secrets)}")
+def refused(provider: str, model: str, text: str, excerpt: Excerpt = one_line) -> ModelRefusal:
+    return ModelRefusal(f"{provider} {model}: the model refused: {excerpt(text)}")
 
 
 def truncated(provider: str, model: str) -> DriverError:

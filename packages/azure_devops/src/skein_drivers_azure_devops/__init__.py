@@ -4,6 +4,6 @@ from skein_drivers_azure_devops.driver import AzureDevopsApi, ScriptedAzureDevop
 from skein_drivers_azure_devops.generated import AzureDevops
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = ["SKEIN_INTERFACE", "AzureDevops", "AzureDevopsApi", "ScriptedAzureDevops", "__version__"]

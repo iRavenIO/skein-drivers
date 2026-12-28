@@ -4,6 +4,6 @@ from skein_drivers_s3.driver import S3Files, S3TemporaryFiles
 from skein_drivers_s3.source import S3Source
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 __all__ = ["S3Files", "S3Source", "S3TemporaryFiles", "SKEIN_INTERFACE", "__version__"]

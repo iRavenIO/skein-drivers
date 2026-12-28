@@ -100,7 +100,7 @@ class AnthropicModel(CompatibleModel):
         model = str(response.model or self.config.model)
         stop = _stop(response)
         if stop == "refusal":
-            raise errors.refused(self.provider, model, _text(response), self._secrets())
+            raise errors.refused(self.provider, model, _text(response), self._excerpt)
         calls: list[ToolCall] = []
         if offered:
             raw = [(b.name, b.input) for b in response.content if b.type == "tool_use"]
@@ -149,7 +149,7 @@ class AnthropicModel(CompatibleModel):
         model = str(response.model or self.config.model)
         stop = _stop(response)
         if stop == "refusal":
-            raise errors.refused(self.provider, model, _text(response), self._secrets())
+            raise errors.refused(self.provider, model, _text(response), self._excerpt)
         blocks = response.content
         missing = "the answer has no text"
         text: str | None
@@ -224,14 +224,12 @@ class AnthropicModel(CompatibleModel):
         self.usage(input_tokens=tokens[0], output_tokens=tokens[1])
         # A refusal or a cut answer may have no content.
         empty = errors.field(response, "stop_reason") in ("refusal", "max_tokens")
-        errors.check_answer(
-            self.provider, config.model, response, "content", self._secrets(), empty
-        )
+        errors.check_answer(self.provider, config.model, response, "content", self._excerpt, empty)
         return response, tokens
 
     def _request(self, arguments: dict[str, Any]) -> Any:
         model = self.config.model
-        secrets = self._secrets()
+        excerpt = self._excerpt
         try:
             with logs.quiet():
                 answer = self._client().messages.create(**arguments)
@@ -243,7 +241,7 @@ class AnthropicModel(CompatibleModel):
         except anthropic.APITimeoutError:
             raise errors.timeout(self.provider, model) from None
         except anthropic.APIConnectionError as error:
-            raise errors.connection(self.provider, model, str(error), secrets) from None
+            raise errors.connection(self.provider, model, str(error), excerpt) from None
         except anthropic.APIStatusError as error:
             body = error.body
             raise errors.from_status(
@@ -251,14 +249,14 @@ class AnthropicModel(CompatibleModel):
                 model,
                 error.status_code,
                 str(error.message),
-                secrets,
+                excerpt,
                 error.response.headers.get("retry-after"),
                 body=body.get("error") if isinstance(body, dict) else None,
                 quota_is_rate=self._quota_is_rate(),
             ) from None
         except anthropic.AnthropicError as error:
             raise DriverError(
-                f"anthropic {model}: {errors.clean(str(error), secrets)}", kind="invalid_request"
+                f"anthropic {model}: {excerpt(str(error))}", kind="invalid_request"
             ) from None
 
 

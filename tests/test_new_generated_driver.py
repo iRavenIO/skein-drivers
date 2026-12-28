@@ -48,7 +48,7 @@ def test_a_generated_driver_lints_and_passes_its_tests(
     source = package / "src" / f"skein_drivers_{name}"
     assert f"class {cls}(Driver)" in (source / "generated.py").read_text()
     # The contract has `api_download`, which the runtime got with 0.8.0.
-    assert "skein-drivers-openapi>=0.8.1" in (package / "pyproject.toml").read_text()
+    assert "skein-drivers-openapi>=0.9.0" in (package / "pyproject.toml").read_text()
     assert "url: https://shelf.example" in (package / "vendor" / "VERSION").read_text()
     assert '"add_book": "",' in (package / "tests" / "test_flags.py").read_text()
     for path in package.rglob("*"):  # nothing of the template is left

@@ -4,7 +4,7 @@ from skein_drivers_mcp.contract import Mcp
 from skein_drivers_mcp.driver import McpClient
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "Mcp",

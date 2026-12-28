@@ -12,5 +12,14 @@ def test_every_copy_is_the_same() -> None:
         for line in path.read_text(encoding="utf-8").splitlines()
         if line.startswith("CONTROLS = ")
     }
-    assert len(copies) >= 10, sorted(copies)
+    # The others leave it to `self.excerpt` of the core.
+    assert sorted(Path(name).parts[1] for name in copies) == [
+        "files",
+        "forecast",
+        "local",
+        "model",
+        "openapi",
+        "s3",
+        "vectors",
+    ]
     assert len(set(copies.values())) == 1, copies

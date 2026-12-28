@@ -8,6 +8,7 @@ Tools for people who work on this repository. They are not part of any package.
 |---|---|
 | [new.py](new.py) | Makes a new driver package in `packages/<name>/` from [templates/driver](../templates/driver/README.md), or with `--generated <description>` from [templates/generated](../templates/generated/README.md) |
 | [readme.py](readme.py) | Runs the flow at the top of a README and writes its output into the page |
+| [versions.py](versions.py) | Fails when a package changed since the last tag and has no new version. `make check` runs it |
 | [recall.py](recall.py) | Measures how many of the real nearest neighbours `SqliteVectors` finds |
 | [facts.py](facts.py) | Cuts an OpenAPI description to the facts a driver is made from ([why](../docs/foreign-files.md)) |
 

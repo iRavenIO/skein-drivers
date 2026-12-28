@@ -4,6 +4,6 @@ from skein_drivers_github.driver import GitHubApi, ScriptedGitHub
 from skein_drivers_github.generated import GitHub
 
 SKEIN_INTERFACE = 1
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = ["SKEIN_INTERFACE", "GitHub", "GitHubApi", "ScriptedGitHub", "__version__"]
