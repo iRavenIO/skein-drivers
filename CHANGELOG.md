@@ -2,6 +2,12 @@
 
 Every package has its own version. The packages of 0.4.0 and later are built for interface 1 of the core, those before for interface 0. The first public tag of this repository is `0.5.0`. Older versions have no tag here.
 
+## Unreleased
+
+### skein-drivers-openapi
+
+- An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. No part of the long word is shown, because it can hold a piece of a secret.
+
 ## 0.5.3
 
 27 December 2026. No package changed.

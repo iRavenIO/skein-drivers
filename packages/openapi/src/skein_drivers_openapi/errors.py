@@ -18,6 +18,7 @@ REMAINING = ("x-ratelimit-remaining", "ratelimit-remaining")
 EPOCH = 1_000_000_000  # a reset above this is a time, below it a number of seconds
 MAX_MESSAGE = 300
 MAX_CLEANED = 4000  # characters of a text that are looked at for a message of MAX_MESSAGE
+ENDS = " \t\n\"'<>"  # a long text is cut at one of these
 
 
 def unsent(text: str, kind: str = "invalid_request") -> DriverError:
@@ -89,9 +90,31 @@ def without_secrets(text: str) -> str:
     """The start of `text`, with every address and path in it made `bare`. All of a long answer
     would take the patterns minutes."""
     if len(text) > MAX_CLEANED:
-        # the cut may divide an address, so it is made before one
-        end = max(text.rfind(char, 0, MAX_CLEANED) for char in " \t\n\"'<>")
-        text = text[: end if end > 0 else MAX_CLEANED]
+        text = text[: _cut(text)]
+    return _masked(text)
+
+
+def with_answer(before: str, answer: str) -> str:
+    """`before`, which says what was asked, and the service's `answer`, without secrets. A long
+    one is cut as `without_secrets` cuts, and the text says so: no part of a word that the cut
+    would divide is shown."""
+    text = before + answer
+    if len(text) <= MAX_CLEANED:
+        return _masked(text)
+    text = text[: _cut(text)]
+    if text[len(before) :].strip(ENDS):
+        return f"{_masked(text).rstrip()} ..."
+    note = f"(an answer of {len(answer)} characters without a space to cut it at, not shown)"
+    return f"{_masked(text[: len(before)]).rstrip()} {note}"
+
+
+def _cut(text: str) -> int:
+    """Where a long text ends. The cut may divide an address, so it is made before one."""
+    end = max(text.rfind(char, 0, MAX_CLEANED) for char in ENDS)
+    return end if end > 0 else MAX_CLEANED
+
+
+def _masked(text: str) -> str:
     return QUERY.sub(r"\1", USERINFO.sub("", text))
 
 

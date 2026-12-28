@@ -1017,6 +1017,10 @@ def test_the_mark_of_a_file_call_ends_with_the_call(tmp_path: Path) -> None:
     assert driver._a_file is False
 
 
+def left_out(length: int) -> str:
+    return f"(an answer of {length} characters without a space to cut it at, not shown)"
+
+
 LONG_ANSWERS = ["/" * 40_000, "+/" * 40_000, "/a?" + ":" * 80_000]
 
 
@@ -1025,8 +1029,8 @@ def test_a_long_answer_is_cleaned(tmp_path: Path, text: str) -> None:
     before = time.monotonic()
     with service(always(500, text)) as api, pytest.raises(DriverError) as error:
         make(tmp_path, api.url).api_get("/x")
-    # the message drops a long word, so the expressions also get the text itself
-    assert error.value.message == "GET /x: status 500:"
+    # the message leaves out a long word, so the expressions also get the text itself
+    assert error.value.message == f"GET /x: status 500: {left_out(len(text))}"
     assert without_secrets(text) == text[:4000].replace("?", "")
     # only an expression that runs away takes this long
     assert time.monotonic() - before < 60
@@ -1048,3 +1052,37 @@ def test_how_long_a_long_answer_takes(tmp_path: Path, text: str) -> None:
 def test_the_cut_of_a_long_text_leaves_no_half_of_a_password() -> None:
     long = f"https://a.invalid/?{'x' * 3966} https://me:"
     assert without_secrets(f"{long}hidden@b.invalid/{'y' * 100}") == "https://a.invalid/"
+
+
+@pytest.mark.parametrize(
+    "said, told",
+    [
+        ("x" * 4100, left_out(4100)),
+        ("\n " + "x" * 4100, left_out(4102)),
+        ("no such pet " + "x" * 4100, "no such pet ..."),
+        ("x" * 3900, "x" * 280 + "..."),
+        ("no such pet", "no such pet"),
+    ],
+)
+def test_a_long_word_in_an_answer(tmp_path: Path, said: str, told: str) -> None:
+    with (
+        service(always(500, {"message": said})) as api,
+        pytest.raises(DriverError) as error,
+    ):
+        make(tmp_path, api.url).api_get("/x")
+    assert error.value.message == f"GET /x: status 500: {told}"
+
+
+def test_a_secret_at_the_limit_is_never_shown_in_part(tmp_path: Path) -> None:
+    """A secret that the driver does not know, at every place around the limit. The spaces before
+    it are one in the message, so whatever the cut leaves of it could be seen."""
+    secret = "QJZWVKQJZWVKQJZW"
+    driver = make(tmp_path, "http://pets.invalid")
+    before = "GET /x: status 500: "
+    first = 4000 - len(before) - len("bad ") - len(secret) - 2
+    for spaces in range(first, first + len(secret) + 5):
+        for gap, rest in ((" ", ""), (" ", " tail"), ("y", "")):
+            answer = "bad" + " " * spaces + gap + secret + "z" * 500 + rest
+            message = driver._clean(before, answer)
+            assert not any(part in message for part in ("QJ", "JZ", "ZW", "WV", "VK", "KQ"))
+            assert message == f"{before}bad ..."

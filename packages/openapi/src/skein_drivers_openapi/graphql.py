@@ -59,7 +59,7 @@ def _failed(
     held: dict[str, Any] = {"status": status, "errors": found}
     if data is not None:
         held["data"] = data
-    text = driver._clean(f"the GraphQL API gave an error: {said}")
+    text = driver._clean("the GraphQL API gave an error: ", said)
     return DriverError(text, kind=kind, data=held, retry_after_s=wait_of(kind, headers))
 
 
