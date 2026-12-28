@@ -232,24 +232,28 @@ class GeminiModel(ProviderModel):
         feedback = response.prompt_feedback
         if feedback is not None and feedback.block_reason:
             reason = _word(feedback.block_reason)
-            raise errors.refused(self.provider, model, f"the request was blocked ({reason})")
+            raise errors.refused(
+                self.provider, model, f"the request was blocked ({reason})", self._excerpt
+            )
         if not response.candidates:
             raise errors.unusable(self.provider, model, "the answer is empty")
         reason = _word(response.candidates[0].finish_reason or "STOP")
         if reason in _BLOCKED:
-            raise errors.refused(self.provider, model, f"the answer was blocked ({reason})")
+            raise errors.refused(
+                self.provider, model, f"the answer was blocked ({reason})", self._excerpt
+            )
         return response, model, _STOP.get(reason, reason.lower())
 
     def _sdk(self, model: str, call: Callable[[], Any]) -> Any:
         """Run an SDK call; its errors become `DriverError` (docs/model.md · Errors)."""
-        secrets = self._secrets()
+        excerpt = self._excerpt
         try:
             with logs.quiet():
                 return call()
         except (httpx.TimeoutException, httpx2.TimeoutException):
             raise errors.timeout(self.provider, model) from None
         except (httpx.TransportError, httpx2.TransportError) as error:
-            raise errors.connection(self.provider, model, str(error), secrets) from None
+            raise errors.connection(self.provider, model, str(error), excerpt) from None
         except sdk_errors.APIError as error:
             headers = getattr(error.response, "headers", None) or {}
             # A wrong key is a 400 here; the reason in the details tells it from a bad request.
@@ -259,7 +263,7 @@ class GeminiModel(ProviderModel):
                 model,
                 status,
                 str(error.message or error.status),
-                secrets,
+                excerpt,
                 headers.get("retry-after"),
             ) from None
         except ValueError as error:
@@ -271,7 +275,7 @@ class GeminiModel(ProviderModel):
                 ) from None
             # Otherwise the SDK refused the arguments before it sent them.
             raise DriverError(
-                f"gemini {model}: {errors.clean(str(error), secrets)}", kind="invalid_request"
+                f"gemini {model}: {excerpt(str(error))}", kind="invalid_request"
             ) from None
 
 

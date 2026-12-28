@@ -20,8 +20,9 @@ from skein.sdk.driver import DriverError
 from skein_drivers_oci.contract import DIGEST, Oci, refused
 from skein_drivers_openapi import OpenApiDriver, RequestConfig, ScriptedOpenApi
 from skein_drivers_openapi.driver import NOT_MADE, same_host
-from skein_drivers_openapi.errors import MAX_MESSAGE, kind_of, unsent, wait_of
+from skein_drivers_openapi.errors import kind_of, unsent, wait_of
 
+SHOWN_WHOLE = 300  # a message has at most so many characters
 VERSION = "0.1.0"
 INDEXES = (
     "application/vnd.oci.image.index.v1+json",
@@ -478,7 +479,7 @@ class OciApi(Oci, OpenApiDriver):
         asked = "the registry names an address for the token"
         advice = "which may not get the password: it needs https, and its host in token_hosts"
         text = f"{asked} on {where}, {advice}"
-        if len(text) <= MAX_MESSAGE:
+        if len(text) <= SHOWN_WHOLE:
             text = self._clean(text)
         else:  # the advice first: a long host would push it out of the message
             text = self._clean(f"{asked}, {advice}. The host: ", where)

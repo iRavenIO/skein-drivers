@@ -54,6 +54,7 @@ make live
 
 | Check | Command |
 |---|---|
+| a changed package has a new version | `python scripts/versions.py`, which compares with the last tag |
 | style and types | `ruff check`, `ruff format --check`, `mypy` |
 | tests, no network | `pytest -m "not live"` |
 | the interface rules `L001` to `L028` | `skein lint packages/* templates/*` |

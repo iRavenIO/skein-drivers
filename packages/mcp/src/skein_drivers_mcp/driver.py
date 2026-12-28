@@ -12,11 +12,10 @@ from typing import Any, TypeVar
 from urllib.parse import urlsplit
 
 from skein import Settings, setting
-from skein.sdk.driver import DriverError
+from skein.sdk.driver import Driver, DriverError
 
 from skein_drivers_mcp.client import NAME, VERSION, Client
 from skein_drivers_mcp.contract import Mcp
-from skein_drivers_mcp.errors import short
 from skein_drivers_mcp.headers import parsed
 from skein_drivers_mcp.http import HttpTransport
 from skein_drivers_mcp.masking import masker
@@ -110,7 +109,7 @@ class McpClient(Mcp):
         if result.get("isError"):
             said = text or "it does not say why"
             raise DriverError(
-                short(f"the tool {tool} failed: {said}"), kind="invalid_request", data=found
+                self.excerpt(f"the tool {tool} failed: {said}"), kind="invalid_request", data=found
             )
         return found
 
@@ -124,7 +123,7 @@ class McpClient(Mcp):
                 self.usage(protocol=self._client.version)
             except DriverError as error:
                 raise DriverError(
-                    short(self._mask(error.message)),
+                    self.excerpt(error.message),
                     kind=error.kind,
                     data=self._mask(error.data),
                     retry_after_s=error.retry_after_s,
@@ -145,7 +144,13 @@ class McpClient(Mcp):
 
     def _warning(self, text: str) -> str:
         """A warning that repeats the server: masked, on one line, and no `%` format."""
-        return short(self._mask(text)).replace("%", "%%")
+        return self.excerpt(text).replace("%", "%%")
+
+    def _hide(self, secrets: list[str]) -> None:
+        """Take `secrets` out of the answers, and tell the core, for the errors."""
+        self._mask = masker(secrets)
+        for value in filter(None, secrets):
+            self.secret(value)
 
     def _transport(self) -> Transport:
         config = self.config
@@ -153,7 +158,7 @@ class McpClient(Mcp):
             headers = {} if config.headers is None else parsed(config.headers)
             values = list(headers.values())
             # `Bearer <token>`: the token alone is a secret too.
-            self._mask = masker([*values, *(value.partition(" ")[2] for value in values)])
+            self._hide([*values, *(value.partition(" ")[2] for value in values)])
             agent = f"{NAME}/{VERSION}"
             return HttpTransport(config.url, headers, agent, config.max_answer_mb)
         environment: dict[str, str] = {}
@@ -167,9 +172,21 @@ class McpClient(Mcp):
             environment[name] = os.environ[name]
             if secret:
                 secrets.append(environment[name])
-        self._mask = masker(secrets)
+        self._hide(secrets)
         folder = self.project_root or Path.cwd()
-        return StdioTransport(config.command, config.args, folder, environment, self._mask)
+        return StdioTransport(config.command, config.args, folder, environment, _tail_of(self))
+
+
+def _tail_of(driver: Driver) -> Callable[[str], str]:
+    """Makes one line of a text without its secrets, and does not shorten it. The transport keeps
+    this function, and must not keep the driver: the process ends when the driver goes."""
+    kept = weakref.ref(driver)
+
+    def tail(text: str) -> str:
+        alive = kept()
+        return "" if alive is None else alive.excerpt(text, len(text))
+
+    return tail
 
 
 def _check_url(url: str) -> None:

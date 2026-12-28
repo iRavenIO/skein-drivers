@@ -18,7 +18,6 @@ from skein_drivers_forecast.contract import Forecast, ForecastResult, Values
 
 PATH = "/v1/forecast"
 CONNECT_S = 10.0
-MAX_MESSAGE = 300
 # Control characters, and the signs that turn the direction of writing. They can change what a
 # terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
 CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
@@ -101,7 +100,7 @@ class LocalForecast(Forecast):
 
     def _refused(self, status: int, data: bytes) -> DriverError:
         try:
-            said = _one_line(str(json.loads(data)["error"]))[:MAX_MESSAGE]
+            said = self.excerpt(str(json.loads(data)["error"]))
         except (ValueError, KeyError, TypeError):
             said = "no reason given"
         kind = "unavailable" if status >= 500 else _KINDS.get(status, "invalid_request")

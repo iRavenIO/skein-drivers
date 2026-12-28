@@ -8,8 +8,10 @@ from typing import Any
 import httpx2 as httpx
 import pytest
 from skein.sdk.driver import DriverError
+from skein.testing import driver_for_test
 
 from skein_drivers_model import errors
+from skein_drivers_model.openai import OpenAIModel
 
 
 @pytest.mark.parametrize(
@@ -69,8 +71,10 @@ def test_every_provider_passes_the_kind_and_the_wait_on(provider: Any, tmp_path:
 
 
 @pytest.mark.parametrize("key", ["sk-hidden-0123\n", "sk-hidden\n0123"])
-def test_a_key_with_a_line_break_is_still_masked(key: str) -> None:
+def test_a_key_with_a_line_break_is_still_masked(tmp_path: Path, key: str) -> None:
     # What the HTTP library says of such a key: the line break is written as two characters.
     said = f"Illegal header value {f'Bearer {key}'.encode()!r}"
-    error = errors.connection("p", "m", said, [key])
+    environ = {"SKEIN_DRIVERS__MODEL__API_KEY": key}
+    driver: Any = driver_for_test(OpenAIModel, tmp_path, {"model": "m"}, environ)
+    error = errors.connection("p", "m", said, driver._excerpt)
     assert "hidden" not in error.message and "0123" not in error.message

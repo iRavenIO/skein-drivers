@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import base64
 import mimetypes
-import re
 import smtplib
 import ssl
 from collections.abc import Iterator
@@ -24,10 +22,6 @@ from skein_drivers_email.contract import Email
 
 PORTS = {"starttls": 587, "tls": 465, "none": 25}
 AUTH = (530, 534, 535, 538)
-MAX_MESSAGE = 300
-# Control characters, and the signs that turn the direction of writing. They can change what a
-# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
-CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 POLICY = SMTP.clone(cte_type="7bit")  # every server takes it, whatever the text holds
 
 
@@ -264,14 +258,11 @@ class SmtpEmail(Email):
             raise DriverError(text, kind=kind, data={} if progress.message else nothing) from None
 
     def _clean(self, text: str) -> str:
-        """The text on one line, short and without the password."""
-        password = self.config.password or ""
-        plain = f"\0{self.config.username}\0{password}"  # what AUTH PLAIN sends
-        encoded = [base64.b64encode(one.encode()).decode() for one in (plain, password)]
-        for secret in (encoded[0], password, encoded[1]) if password else ():
-            text = text.replace(secret, "***")
-        line = " ".join(CONTROLS.sub(" ", text).split())
-        return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
+        """One short line of the text, without the password in any form."""
+        if self.config.password:
+            # What AUTH PLAIN sends, in base64: the core knows that form of a secret.
+            self.secret(f"\0{self.config.username}\0{self.config.password}")
+        return self.excerpt(text)
 
 
 def _kind(status: int) -> str:

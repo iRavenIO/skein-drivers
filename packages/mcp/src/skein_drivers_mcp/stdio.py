@@ -85,7 +85,7 @@ class StdioTransport:
         """The error for a process that ended. The next call starts a new one."""
         self._running = None
         code, said = running.stop()
-        said = " ".join(self._mask(said).split())[-MAX_SAID:]  # masked before the cut
+        said = self._mask(said)[-MAX_SAID:]  # masked before the cut
         text = f"{self._name} ended with code {code}: {said or 'it said nothing'}"
         return ServerEnded(text, kind="unavailable", data=data)
 
@@ -148,8 +148,12 @@ class _Running:
             push()
         code = self.process.wait()
         with self._said as stream:
-            stream.seek(max(0, stream.seek(0, os.SEEK_END) - MAX_READ))
-            return code, stream.read().decode(errors="replace").strip()
+            start = max(0, stream.seek(0, os.SEEK_END) - MAX_READ)
+            stream.seek(start)
+            said = stream.read()
+        if start:  # the first line may begin in the middle of a secret
+            said = said.partition(b"\n")[2]
+        return code, said.decode(errors="replace").strip()
 
 
 def _send(stream: IO[bytes], items: queue.Queue[bytes | None]) -> None:

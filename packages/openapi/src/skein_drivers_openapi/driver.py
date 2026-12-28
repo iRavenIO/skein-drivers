@@ -24,7 +24,6 @@ from skein_drivers_openapi.errors import (
     bare,
     kind_of,
     message_of,
-    short,
     unsent,
     wait_of,
     with_answer,
@@ -447,8 +446,7 @@ class OpenApiDriver(Generated):
         return self.headers
 
     def secret(self, value: str) -> None:
-        """Tell the core about a secret that the driver made. The core masks it whole, so it is
-        kept for `_clean` too, which cuts a message."""
+        """Tell the core about a secret that the driver made, and remember it."""
         if value and value not in self._made:
             self._made = (*self._made, value)
         super().secret(value)
@@ -908,15 +906,13 @@ class OpenApiDriver(Generated):
                     self._keep(value, names, name)
 
     def _clean(self, text: str, answer: str = "") -> str:
-        """The text on one line, short and without a secret. The core masks too, but it does not
-        find the half of a secret that a cut leaves."""
+        """One short line of the text, without a secret and without what an address may hide."""
         for secret in filter(None, (self.config.token, *self._made)):
-            # stripped too: an error may write the line break at its end in another way
-            plain = secret.strip() or secret
-            # and as `repr` writes it, with a line break inside it as two characters
-            for form in (plain, repr(plain)[1:-1], base64.b64encode(secret.encode()).decode()):
-                text, answer = text.replace(form, "***"), answer.replace(form, "***")
-        return short(with_answer(text, answer) if answer else without_secrets(text))
+            if secret != secret.strip():  # it is sent and quoted without the blanks
+                self.secret(secret.strip())
+        if answer:
+            return self.excerpt(with_answer(text, answer, self.excerpt))
+        return self.excerpt(without_secrets(text, self.excerpt))
 
 
 def _content(body: Any, media: str) -> dict[str, Any]:

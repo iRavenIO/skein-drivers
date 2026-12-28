@@ -54,8 +54,12 @@ class ProviderModel(Model):
 
     # ---- checks before the request ----------------------------------------------------
 
-    def _secrets(self) -> list[str]:
-        return [self.config.api_key]
+    def _excerpt(self, text: str) -> str:
+        """The text of a provider for an error: one short line without a secret."""
+        key = self.config.api_key
+        if key and key != key.strip():  # an HTTP library sends and quotes it without the blanks
+            self.secret(key.strip())
+        return self.excerpt(text)
 
     def _require(self, feature: str, what: str, verb: str = "take") -> None:
         """Fail before any request when the provider does not offer `feature`."""
@@ -239,8 +243,12 @@ class ProviderSpeech(Speech):
         if feature not in self.features:
             raise DriverError(f"{self.provider} does not take {what}", kind="invalid_request")
 
-    def _secrets(self) -> list[str]:
-        return [self.config.api_key]
+    def _excerpt(self, text: str) -> str:
+        """The text of a provider for an error: one short line without a secret."""
+        key = self.config.api_key
+        if key and key != key.strip():  # an HTTP library sends and quotes it without the blanks
+            self.secret(key.strip())
+        return self.excerpt(text)
 
     def _record(self, started: float, transcript: Transcript, size: int) -> None:
         if self.log is not None:

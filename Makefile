@@ -1,6 +1,7 @@
 .PHONY: check fmt live recall speed
 
 check:
+	uv run python scripts/versions.py
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy packages/*/src templates/*/src

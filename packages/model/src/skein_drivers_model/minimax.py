@@ -105,7 +105,7 @@ class MiniMaxModel(ChatCompletionsModel):
         base = errors.field(response, "base_resp") or {}
         code = int(errors.field(base, "status_code") or 0)
         if code:
-            message = errors.clean(str(errors.field(base, "status_msg") or ""), self._secrets())
+            message = self._excerpt(str(errors.field(base, "status_msg") or ""))
             raise _base_error(self.config.model, code, message)
         for side in ("input", "output"):
             if errors.field(response, f"{side}_sensitive"):
@@ -156,7 +156,7 @@ class MiniMaxSpeech(ProviderSpeech):
             {"model": config.model, "response_format": "verbose_json" if segments else "json"},
             {"file": (file.name, file.data)},
         )
-        _check_base(body, config.model, self._secrets())
+        _check_base(body, config.model, self._excerpt)
         text = body.get("text") if isinstance(body, dict) else None
         if not isinstance(text, str):
             raise errors.unusable(self.provider, config.model, "the answer has no text")
@@ -205,7 +205,7 @@ class MiniMaxSpeech(ProviderSpeech):
                 "audio_setting": {"format": format},
             },
         )
-        _check_base(body, model, self._secrets())
+        _check_base(body, model, self._excerpt)
         data = body.get("data") if isinstance(body, dict) else None
         audio = data.get("audio") if isinstance(data, dict) else None
         try:
@@ -228,7 +228,7 @@ class MiniMaxSpeech(ProviderSpeech):
         json: dict[str, Any] | None = None,
     ) -> Any:
         model = str(((json or {}).get("model")) or self.config.model)
-        secrets = self._secrets()
+        excerpt = self._excerpt
         try:
             with self._http() as client, logs.quiet():
                 response = client.post(url, headers=headers, data=data, files=files, json=json)
@@ -238,14 +238,14 @@ class MiniMaxSpeech(ProviderSpeech):
         except httpx2.TimeoutException:
             raise errors.timeout(self.provider, model) from None
         except httpx2.TransportError as error:
-            raise errors.connection(self.provider, model, str(error), secrets) from None
+            raise errors.connection(self.provider, model, str(error), excerpt) from None
         if response.status_code >= 400:
             raise errors.from_status(
                 self.provider,
                 model,
                 response.status_code,
                 _message(response),
-                secrets,
+                excerpt,
                 response.headers.get("retry-after"),
             )
         try:
@@ -274,10 +274,10 @@ def _message(response: httpx2.Response) -> str:
     return response.text
 
 
-def _check_base(body: Any, model: str, secrets: list[str]) -> None:
+def _check_base(body: Any, model: str, excerpt: errors.Excerpt) -> None:
     """A `base_resp` error in an answer whose status is 200."""
     base = body.get("base_resp") if isinstance(body, dict) else None
     code = int(base.get("status_code") or 0) if isinstance(base, dict) else 0
     if code:
-        message = errors.clean(str(base.get("status_msg") or ""), secrets)  # type: ignore[union-attr]
+        message = excerpt(str(base.get("status_msg") or ""))  # type: ignore[union-attr]
         raise _base_error(model, code, message)

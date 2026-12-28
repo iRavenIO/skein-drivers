@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import time
 from collections.abc import Mapping
 from email.utils import parsedate_to_datetime
@@ -15,10 +14,6 @@ HEADER_MISMATCH = -32020
 MISSING_CAPABILITY = -32021
 UNSUPPORTED_VERSION = -32022
 STATUS = {401: "auth", 403: "auth", 404: "not_found", 408: "timeout", 429: "rate_limit"}
-MAX_MESSAGE = 300
-# Control characters, and the signs that turn the direction of writing. They can change what a
-# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
-CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 
 
 class ServerEnded(DriverError):
@@ -59,9 +54,3 @@ def _seconds(text: str | None) -> float | None:
         return max(0.0, parsedate_to_datetime(text).timestamp() - time.time())
     except (ValueError, OverflowError):
         return None
-
-
-def short(text: str) -> str:
-    """The text on one line, cut to a short length. Mask it first: a cut may divide a secret."""
-    line = " ".join(CONTROLS.sub(" ", text).split())
-    return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."

@@ -61,7 +61,7 @@ SINGULAR_LANGUAGE = frozenset(
 def sdk_call(
     provider: str,
     model: str,
-    secrets: list[str],
+    excerpt: errors.Excerpt,
     call: Callable[[], Any],
     quota_is_rate: bool = False,
 ) -> Any:
@@ -77,14 +77,14 @@ def sdk_call(
     except openai.APITimeoutError:
         raise errors.timeout(provider, model) from None
     except openai.APIConnectionError as error:
-        raise errors.connection(provider, model, str(error), secrets) from None
+        raise errors.connection(provider, model, str(error), excerpt) from None
     except openai.APIStatusError as error:
         raise errors.from_status(
             provider,
             model,
             error.status_code,
             str(error.message),
-            secrets,
+            excerpt,
             error.response.headers.get("retry-after"),
             getattr(error, "param", None),
             error.body,
@@ -92,7 +92,7 @@ def sdk_call(
         ) from None
     except openai.OpenAIError as error:
         raise DriverError(
-            f"{provider} {model}: {errors.clean(str(error), secrets)}", kind="invalid_request"
+            f"{provider} {model}: {excerpt(str(error))}", kind="invalid_request"
         ) from None
 
 
@@ -188,16 +188,16 @@ class ChatCompletionsModel(ProviderModel):
         self.usage(input_tokens=sent_tokens, output_tokens=received_tokens)
         model = str(response.model or config.model)
         self._check(response, model)
-        errors.check_answer(self.provider, model, response, "choices", self._secrets())
+        errors.check_answer(self.provider, model, response, "choices", self._excerpt)
         choice = response.choices[0]
         message = choice.message
         if getattr(message, "refusal", None):
-            raise errors.refused(self.provider, model, str(message.refusal), self._secrets())
+            raise errors.refused(self.provider, model, str(message.refusal), self._excerpt)
         stop = self._stop(str(choice.finish_reason or "stop"))
         answered = message.content or getattr(message, "tool_calls", None)
         if stop == "content_filter" and (structured is not None or not answered):
             raise errors.refused(
-                self.provider, model, "the provider blocked the content", self._secrets()
+                self.provider, model, "the provider blocked the content", self._excerpt
             )
         data = None
         calls: list[ToolCall] = []
@@ -280,7 +280,7 @@ class ChatCompletionsModel(ProviderModel):
         return sdk_call(
             self.provider,
             self.config.model,
-            self._secrets(),
+            self._excerpt,
             lambda: client.chat.completions.create(**arguments),
             self._quota_is_rate(),
         )
@@ -390,7 +390,7 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
             response = sdk_call(
                 self.provider,
                 model,
-                self._secrets(),
+                self._excerpt,
                 lambda: client.embeddings.create(model=model, input=list(texts), **encoding),
                 self._quota_is_rate(),
             )
@@ -532,7 +532,7 @@ class OpenAISpeech(ProviderSpeech):
         response = sdk_call(
             self.provider,
             model,
-            self._secrets(),
+            self._excerpt,
             lambda: client.audio.transcriptions.create(**arguments),
         )
         if usage_type(response) == "tokens":
@@ -569,7 +569,7 @@ class OpenAISpeech(ProviderSpeech):
         response = sdk_call(
             self.provider,
             model,
-            self._secrets(),
+            self._excerpt,
             lambda: client.audio.speech.create(
                 model=model, input=text, voice=chosen, response_format=format
             ),

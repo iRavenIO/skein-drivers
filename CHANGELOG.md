@@ -2,10 +2,13 @@
 
 Every package has its own version. The packages of 0.4.0 and later are built for interface 1 of the core, those before for interface 0. The first public tag of this repository is `0.5.0`. Older versions have no tag here.
 
-## Unreleased
+## 0.6.0
 
-### skein-drivers-model
+28 December 2026. No error of a driver shows a part of a secret any more. The drivers that use `skein-drivers-openapi` ask for 0.9.0.
 
+### skein-drivers-model 0.5.0
+
+- Security: an error never shows a part of a secret that stood where the text was cut, in any form that the core knows, also a secret of another driver or of the step. It needs Skein 0.11.3.
 - An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay. The same holds for the model name and the stop reason in the log.
 - A setting `token_limit` for `OpenAIModel` and `LocalModel`: `max_tokens` or `max_completion_tokens`, for a gateway, Azure, or OpenAI behind an address of your own, when the model refuses `max_tokens` ([docs/model.md](docs/model.md#token_limit)). Without it and without a profile nothing changes. The profiles `kimi` and `groq` now send `max_completion_tokens`.
 - A profile `odin` for Huginn, the model gateway of Odin ([docs/model.md](docs/model.md#odin)). Set `base_url` to your installation. It asks for a structured answer with `json`, and for embeddings as numbers.
@@ -14,72 +17,161 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 - `AnthropicModel` reads the code of an error answer, so `ceiling_reached` and `guard_refused` of a gateway behave as in `OpenAIModel`.
 - The time in `details.resets_at` of an answer is in the message and in the `data` of the error.
 
-### skein-drivers-openapi
+### skein-drivers-openapi 0.9.0
 
+- Security: an error never shows a part of a secret that stood where the text was cut, in any form that the core knows, also a secret of another driver or of the step. It needs Skein 0.11.3. The same holds for the drivers built on this package. Of two secrets where one begins with the other, no rest is left. A password with `<` or `>` in an address is not cut in two. `errors.short` is gone: use `self.excerpt` of the driver.
 - An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay. This also holds for the drivers built on this package.
 - An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. The same holds for the address of a redirect that is not followed, and for a host that a redirect names, when it is refused or cannot be reached. A redirect to a name that no host can have is now an error of the driver, not a `UnicodeError`. No part of the long word is shown, because it can hold a piece of a secret.
 
-### skein-drivers-telegram
+### skein-drivers-telegram 0.1.2
 
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 - A long error text no longer gives an empty message: as in `skein-drivers-openapi`, the message says what was left out. The token in a `/bot<token>` path of that text is still masked.
 
-### skein-drivers-argo-cd
+### skein-drivers-argo-cd 0.1.2
 
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 - A log that fails with an error of one very long word no longer gives an empty message: the message says that it was left out.
 
-### skein-drivers-argo-workflows
+### skein-drivers-argo-workflows 0.1.2
 
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 - A log that fails with an error of one very long word no longer gives an empty message: the message says that it was left out.
 
-### skein-drivers-linear
+### skein-drivers-linear 0.1.2
 
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 - An error of Linear of one very long word no longer gives an empty message: the message says that it was left out.
 
-### skein-drivers-slack
+### skein-drivers-slack 0.1.3
 
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 - An error or a warning of Slack of one very long word no longer gives an empty message: the message says that it was left out.
 - An upload address with a host that cannot exist is now an error of the driver with `sent: False`, not a `UnicodeError`. The message does not show the address.
 
-### skein-drivers-oci
+### skein-drivers-oci 0.1.2
 
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 - A missing platform in an index with a name of one very long word no longer gives an empty message: the message says that it was left out.
 - A token address on a host of a very long name no longer hides the advice about `token_hosts`.
 
-### skein-drivers-http
+### skein-drivers-http 0.1.3
 
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 - A redirect to a refused host of a very long name no longer gives a message that ends before the reason: the message says that it was left out.
 
-### skein-drivers-mcp
+### skein-drivers-mcp 0.1.3
 
+- Security: an error never shows a part of a secret that stood where the text was cut, in any form that the core knows, also a secret of another driver or of the step. It needs Skein 0.11.3. The first line of a very long error output is left out, because it can begin in the middle of a secret.
 - An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay. A warning about the server is also masked and shortened.
 
-### skein-drivers-decide
+### skein-drivers-decide 0.1.4
 
+- Security: an error never shows a part of a secret that stood where the text was cut, in any form that the core knows, also a secret of another driver or of the step. It needs Skein 0.11.3.
 - An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay. The same holds for the model name in the log.
 
-### skein-drivers-email
+### skein-drivers-email 0.1.3
+
+- Security: an error never shows a part of a secret that stood where the text was cut, in any form that the core knows, also a secret of another driver or of the step. It needs Skein 0.11.3. This includes what the login sends in base64.
+- An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay.
+
+### skein-drivers-forecast 0.2.3
+
+- Security: an error never shows a part of a secret that stood where the text was cut, in any form that the core knows, also a secret of another driver or of the step. It needs Skein 0.11.3.
+- An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay. The same holds for the model name in the log.
+
+### skein-drivers-s3 0.1.4
 
 - An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay.
 
-### skein-drivers-forecast
-
-- An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay. The same holds for the model name in the log.
-
-### skein-drivers-s3
-
-- An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay.
-
-### skein-drivers-vectors
+### skein-drivers-vectors 0.1.4
 
 - An error that repeats a name from the database file is on one line and has no control characters and no signs that turn the direction of writing.
 
-### skein-drivers-files
+### skein-drivers-files 0.3.4
 
 - An error that quotes a file is on one line and has no control characters and no signs that turn the direction of writing.
 
-### skein-drivers-local
+### skein-drivers-local 0.1.3
 
+- It asks for the model and the forecast driver that show no part of a secret in an error.
 - The log of the service and the errors of a runner have no control characters and no signs that turn the direction of writing from Ollama or Hugging Face. Line breaks and tabs stay.
+
+### skein-drivers-graphql 0.1.3
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-github 0.1.3
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-gitlab 0.1.3
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-jira 0.1.3
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-bitbucket 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-youtrack 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-confluence 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-notion 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-jenkins 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-artifactory 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-nexus 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-teams 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-azure-devops 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-snyk 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-mattermost 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-discord 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-sentry 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-sonarqube 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
+
+### skein-drivers-gitea 0.1.2
+
+- It asks for `skein-drivers-openapi` 0.9.0, which leaves no part of a secret in an error.
 
 ## 0.5.3
 

@@ -54,55 +54,65 @@ PACKAGES = {
     "gitea": "skein_drivers_gitea",
 }
 VERSIONS = {
-    "files": "0.3.3",
-    "model": "0.4.2",
+    "files": "0.3.4",
+    "model": "0.5.0",
     "search": "0.3.4",
-    "forecast": "0.2.2",
-    "s3": "0.1.3",
-    "vectors": "0.1.3",
-    "decide": "0.1.3",
-    "openapi": "0.8.1",
-    "http": "0.1.2",
-    "graphql": "0.1.2",
+    "forecast": "0.2.3",
+    "s3": "0.1.4",
+    "vectors": "0.1.4",
+    "decide": "0.1.4",
+    "openapi": "0.9.0",
+    "http": "0.1.3",
+    "graphql": "0.1.3",
     "shell": "0.1.2",
-    "email": "0.1.2",
-    "mcp": "0.1.2",
-    "github": "0.1.2",
-    "gitlab": "0.1.2",
-    "jira": "0.1.2",
-    "bitbucket": "0.1.1",
-    "youtrack": "0.1.1",
-    "confluence": "0.1.1",
-    "notion": "0.1.1",
-    "slack": "0.1.2",
-    "local": "0.1.2",
+    "email": "0.1.3",
+    "mcp": "0.1.3",
+    "github": "0.1.3",
+    "gitlab": "0.1.3",
+    "jira": "0.1.3",
+    "bitbucket": "0.1.2",
+    "youtrack": "0.1.2",
+    "confluence": "0.1.2",
+    "notion": "0.1.2",
+    "slack": "0.1.3",
+    "local": "0.1.3",
     "sql": "0.1.1",
     "queue": "0.1.1",
-    "telegram": "0.1.1",
-    "jenkins": "0.1.1",
-    "linear": "0.1.1",
-    "oci": "0.1.1",
-    "artifactory": "0.1.1",
-    "nexus": "0.1.1",
-    "teams": "0.1.1",
-    "azure_devops": "0.1.1",
-    "snyk": "0.1.1",
-    "argo_cd": "0.1.1",
-    "argo_workflows": "0.1.1",
-    "mattermost": "0.1.1",
-    "discord": "0.1.1",
-    "sentry": "0.1.1",
-    "sonarqube": "0.1.1",
-    "gitea": "0.1.1",
+    "telegram": "0.1.2",
+    "jenkins": "0.1.2",
+    "linear": "0.1.2",
+    "oci": "0.1.2",
+    "artifactory": "0.1.2",
+    "nexus": "0.1.2",
+    "teams": "0.1.2",
+    "azure_devops": "0.1.2",
+    "snyk": "0.1.2",
+    "argo_cd": "0.1.2",
+    "argo_workflows": "0.1.2",
+    "mattermost": "0.1.2",
+    "discord": "0.1.2",
+    "sentry": "0.1.2",
+    "sonarqube": "0.1.2",
+    "gitea": "0.1.2",
 }
 # The packages that use something the core got after 0.9.0. 0.9.2: the secrets of a start line,
-# and the variables of a service. 0.10.0: `skein.look`.
-NEWER_CORE = {"github": "0.9.2", "gitlab": "0.9.2", "local": "0.9.2", "openapi": "0.10.0"}
+# and the variables of a service. 0.10.0: `skein.look`. 0.11.3: `Driver.excerpt`.
+NEWER_CORE = {
+    "github": "0.9.2",
+    "gitlab": "0.9.2",
+    "local": "0.9.2",
+    "openapi": "0.11.3",
+    "model": "0.11.3",
+    "decide": "0.11.3",
+    "email": "0.11.3",
+    "mcp": "0.11.3",
+    "forecast": "0.11.3",
+}
 # What a package needs of another one that had a version for interface 0: the first for interface 1.
-# `local` also needs `LocalModel` and `LocalForecast`.
+# `local` needs the model and the forecast driver that show no part of a secret in an error.
 OTHERS = {
     "s3": {"skein-drivers-files>=0.3.1"},
-    "local": {"skein-drivers-model[openai]>=0.4.0", "skein-drivers-forecast>=0.2.0"},
+    "local": {"skein-drivers-model[openai]>=0.5.0", "skein-drivers-forecast>=0.2.3"},
 }
 
 
@@ -133,11 +143,17 @@ def needs_0_10_0(source: str) -> bool:
 
 
 @pytest.mark.parametrize("folder", list(PACKAGES))
-def test_only_a_package_that_uses_core_0_10_0_asks_for_it(folder: str) -> None:
+def test_a_package_asks_for_the_first_core_that_has_what_it_uses(folder: str) -> None:
     files = sorted((ROOT / "packages" / folder / "src").rglob("*.py"))
     assert files
-    uses = [path.name for path in files if needs_0_10_0(path.read_text(encoding="utf-8"))]
-    assert bool(uses) == (NEWER_CORE.get(folder) == "0.10.0"), uses
+    sources = [path.read_text(encoding="utf-8") for path in files]
+    if any("self.excerpt" in source for source in sources):
+        needs = "0.11.3"
+    elif any(needs_0_10_0(source) for source in sources):
+        needs = "0.10.0"
+    else:
+        needs = "0.9.2" if NEWER_CORE.get(folder) == "0.9.2" else "0.9"
+    assert NEWER_CORE.get(folder, "0.9") == needs
 
 
 @pytest.mark.parametrize(
@@ -157,8 +173,8 @@ def test_a_name_of_core_0_10_0_is_seen(source: str, needs: bool) -> None:
     assert needs_0_10_0(source) is needs
 
 
-# The packages that use the runtime for HTTP. All of them ask for 0.8.1: a runtime before it can
-# send the token of a driver to another host after a redirect.
+# The packages that use the runtime for HTTP. All of them ask for 0.9.0: a runtime before it has
+# not every function that they use, and can leave a part of a secret in an error.
 RUNTIME = (
     "argo_cd",
     "argo_workflows",
@@ -195,7 +211,7 @@ def test_what_a_package_needs_of_the_other_packages(folder: str) -> None:
     extras = project.get("optional-dependencies", {}).values()
     needs = {need for group in (project["dependencies"], *extras) for need in group}
     found = {need for need in needs if need.startswith("skein-drivers-")}
-    runtime = "skein-drivers-openapi>=0.8.1" if folder in RUNTIME else ""
+    runtime = "skein-drivers-openapi>=0.9.0" if folder in RUNTIME else ""
     assert found == OTHERS.get(folder, set()) | ({runtime} - {""})
 
 

@@ -35,7 +35,7 @@ Drivers/
     │   ├── fixtures/files.yaml
     │   └── tests/
     ├── model/
-    │   ├── pyproject.toml      # skein-drivers-model: skein-core>=0.9,<2; extras openai = ["openai>=1.40"],
+    │   ├── pyproject.toml      # skein-drivers-model: skein-core>=0.11.3,<2; extras openai = ["openai>=1.40"],
     │   │                       #   anthropic = ["anthropic>=0.40"], minimax = ["openai>=1.40", "httpx2"]
     │   ├── README.md
     │   ├── src/skein_drivers_model/
@@ -279,7 +279,7 @@ The core comes from its public repository on GitHub:
 skein-core = { git = "https://github.com/iRavenIO/Skein", branch = "main" }
 ```
 
-`uv.lock` pins the commit. Each package depends on `skein-core>=0.9,<2`: every core of interface 1. One that uses something newer names that version: `github`, `gitlab` and `local` depend on `skein-core>=0.9.2,<2`, and `openapi` on `skein-core>=0.10.0,<2`. The packages that use `openapi` (`github`, `gitlab`, `graphql`, `http`, `jira`, `slack`) therefore bring in the core at 0.10.0 too. `tests/test_versions.py` checks it. The rules of the interface are in [core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md).
+`uv.lock` pins the commit. Each package depends on `skein-core>=0.9,<2`: every core of interface 1. One that uses something newer names that version: `github`, `gitlab` and `local` depend on `skein-core>=0.9.2,<2`, and the packages whose drivers shorten a text with `self.excerpt` (`decide`, `email`, `forecast`, `mcp`, `model` and `openapi`) on `skein-core>=0.11.3,<2`. The packages that use `openapi` therefore bring in the core at 0.11.3 too. `tests/test_versions.py` checks it. The rules of the interface are in [core docs/18](https://github.com/iRavenIO/Skein/blob/main/docs/18-interface-and-packages.md).
 
 No source may be a path outside this repository: uv reads these sources when a project installs a package straight from GitHub (`uv add "skein-drivers-files @ git+https://github.com/iRavenIO/skein-drivers#subdirectory=packages/files"`), and in that clone `../Core` does not exist (`tests/test_install_sources.py`).
 
