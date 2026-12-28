@@ -26,31 +26,39 @@ PATIENCE = timedelta(hours=4)  # how long an evening waits until the day of the 
 GITHUB = "https://api.github.com/repos/iRavenIO"
 
 
-def ask(url: str, method: str = "GET") -> Any:
-    """The answer as JSON; None when nothing is there."""
+def fetch(url: str, method: str = "GET") -> bytes | None:
+    """What an address answers; None when nothing is there. A question is asked again after a
+    fault of the server, an order never."""
     headers = {"Cache-Control": "no-cache"}
     if url.startswith(GITHUB) and os.environ.get("GH_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
     request = urllib.request.Request(url, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(request, timeout=30) as answer:
-            return json.loads(answer.read() or b"null")
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return None
-        raise
+    for pause in (2, 8, 30, 90, None):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as answer:
+                return bytes(answer.read())
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            if method != "GET" or pause is None or error.code not in (429, 500, 502, 503, 504):
+                raise
+        except OSError:
+            if method != "GET" or pause is None:
+                raise
+        time.sleep(pause)
+    raise AssertionError("the last try answers or raises")
+
+
+def ask(url: str) -> Any:
+    answer = fetch(url)
+    return None if answer is None else json.loads(answer)
 
 
 def packages(repository: str) -> list[str]:
     """What a repository publishes, in its order."""
-    address = f"https://raw.githubusercontent.com/iRavenIO/{repository}/main/.github/order.txt"
-    try:
-        with urllib.request.urlopen(address, timeout=30) as answer:
-            return str(answer.read().decode()).split()
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return [repository]  # one package, with the name of the repository
-        raise
+    order = fetch(f"https://raw.githubusercontent.com/iRavenIO/{repository}/main/.github/order.txt")
+    # Without the file it is one package, with the name of the repository.
+    return [repository] if order is None else order.decode().split()
 
 
 def made(name: str) -> datetime | None:
@@ -97,7 +105,8 @@ def publish_again(repository: str) -> None:
         return
     jobs = ask(f"{GITHUB}/{repository}/actions/runs/{run['id']}/jobs")["jobs"]
     job = next(job for job in jobs if job["name"] == "publish")
-    ask(f"{GITHUB}/{repository}/actions/jobs/{job['id']}/rerun", "POST")
+    if fetch(f"{GITHUB}/{repository}/actions/jobs/{job['id']}/rerun", "POST") is None:
+        sys.exit(f"GitHub did not start the job publish of {newest} again")
     print(f"started the job publish of {newest} again: {run['html_url']}")
 
 
