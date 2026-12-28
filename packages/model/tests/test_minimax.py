@@ -11,6 +11,7 @@ import httpx2 as httpx
 import pytest
 from skein.sdk.driver import DriverError, ModelRefusal
 
+from skein_drivers_model import errors
 from skein_drivers_model.minimax import MiniMaxModel
 
 RESPONSES = Path(__file__).parent / "responses"
@@ -160,3 +161,13 @@ def test_a_blocked_answer_is_a_model_refusal(minimax: Any, tmp_path: Path) -> No
     model = minimax.make(tmp_path, lambda r: httpx.Response(200, json=body))
     with pytest.raises(ModelRefusal, match="refused: the answer was blocked"):
         model.complete("x")
+
+
+@pytest.mark.parametrize("code", [1008, 2053, 2067])
+def test_no_money_at_minimax_says_to_pay(minimax: Any, tmp_path: Path, code: int) -> None:
+    body = {"choices": None, "base_resp": {"status_code": code, "status_msg": "no"}}
+    model = minimax.make(tmp_path, lambda _: httpx.Response(200, json=body))
+    with pytest.raises(DriverError) as error:
+        model.complete("x")
+    assert (error.value.kind, error.value.retryable) == ("invalid_request", False)
+    assert errors.PAY in error.value.message

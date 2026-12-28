@@ -302,12 +302,12 @@ What the driver makes of Huginn's errors:
 | a spending ceiling (budget) is used up | 429 `ceiling_reached` | `rate_limit` | **no** |
 | too many calls or tokens a minute, or too many at once | 429 `rate_limited` | `rate_limit` | yes, after `Retry-After` |
 | no model can serve the call now | 503 `model_unavailable` | `unavailable` | yes, after `Retry-After` when there is one |
-| a model has no price: only an administrator can repair it | 503 `price_missing` | `unavailable` | yes |
+| a model has no price: only an administrator can repair it | 503 `price_missing` | `unavailable` | no |
 | Huginn cannot hold the cost of the call now | 503 `meter_unavailable` | `unavailable` | yes |
 | every provider failed, or none answered in time | 502 `upstream_error`, 504 `upstream_timeout` | `unavailable` | yes |
 | a guard refused the call | 400 `guard_refused` | `refusal` | no |
 
-[Problems](https://odin.iraven.io/docs/problems/) says what to do in Odin about an error. A ceiling is per day, week or month. The error message has the status and the sentence of Huginn, not its code or `details`: when the ceiling starts again is in Odin.
+[Problems](https://odin.iraven.io/docs/problems/) says what to do in Odin about an error. A ceiling is per day, week or month. The error message has the status and the sentence of Huginn. When Huginn says when a ceiling starts again, the message and the `data` of the error have that time.
 
 This was read from Huginn's code on 28 December 2026. It was tried against a stand-in server on the same machine that answers as that code does, and **not against a running Odin**.
 
@@ -423,7 +423,8 @@ model: "<a strong model>"
 | Provider error | Kind | `retryable` |
 |---|---|---|
 | rate limit (429) | `rate_limit` | yes |
-| a used-up spending ceiling of [Odin](#odin) (429 `ceiling_reached`) | `rate_limit` | no |
+| no money left, or a spending or usage limit (429 with a code of the table below) | `rate_limit` | no |
+| a gateway without a price for the call (503 `price_missing`) | `unavailable` | no |
 | a read timeout, a connection error, 408 | `timeout` | yes |
 | server error (5xx), 409, 425 | `unavailable` | yes |
 | authentication, permission (401, 403) | `auth` | no |
@@ -435,6 +436,26 @@ model: "<a strong model>"
 | status 200 without `choices` (Anthropic: `content`), or a body that is text or broken JSON (a web page: check `base_url`) | `invalid_request` | no |
 
 The kinds are the core's ([core docs/08 · Errors](https://github.com/iRavenIO/Skein/blob/main/docs/08-drivers.md#errors)). A `Retry-After` header in seconds becomes `retry_after_s`: the core waits that long before its next try.
+
+These codes say that another try cannot help. The driver goes by the status and the code, never by the words of a message. It reads `code`, `type` and `details.error_code` of the error object. The pages were read on 2026-12-28.
+
+| Server | Status and code | What the message says to do | Page |
+|---|---|---|---|
+| [Odin](#odin) | 429 `ceiling_reached` | wait, or ask an administrator | [Odin](#odin) |
+| [Odin](#odin) | 503 `price_missing` | ask an administrator to set the price | [Odin](#odin) |
+| OpenAI | 429 `insufficient_quota`, `credit_balance_exhausted` | add money | [error codes](https://developers.openai.com/api/docs/guides/error-codes) |
+| OpenAI | 429 `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded`, `organization_usage_limit_exceeded` | raise the limit, or wait | [error codes](https://developers.openai.com/api/docs/guides/error-codes) |
+| Anthropic | 429 `enforced_spend_limit_reached` | wait for next month, or ask for a higher limit | [rate limits](https://platform.claude.com/docs/en/api/rate-limits) |
+| Kimi | 429 `exceeded_current_quota_error` | add money | [errors](https://platform.kimi.ai/docs/api/errors) |
+| GLM | 429 `1113` | add money | [codes](https://docs.z.ai/api-reference/api-code) |
+| GLM | 429 `1308`, `1310`, `1316` to `1321` | raise the limit, or wait | [codes](https://docs.z.ai/api-reference/api-code) |
+| GLM | 429 `1309`, `1314` | renew the plan | [codes](https://docs.z.ai/api-reference/api-code) |
+
+Model Studio (Qwen) also sends 429 `insufficient_quota`, for tokens a second or a minute ([error codes](https://www.alibabacloud.com/help/en/model-studio/error-code)). With the profile `qwen`, or an address at `aliyuncs.com`, that code is tried again.
+
+Some answers were never tried again, and now also say to pay: status 402 ([Anthropic](https://platform.claude.com/docs/en/api/errors), [DeepSeek](https://api-docs.deepseek.com/quick_start/error_codes), [Mistral](https://docs.mistral.ai/resources/error-glossary), [Together](https://docs.together.ai/docs/error-codes), [Fireworks](https://docs.fireworks.ai/guides/inference-error-codes)), Qwen's 400 `Arrearage`, and the codes 1008, 2053 and 2067 of [MiniMax](https://platform.minimax.io/docs/api-reference/errorcode).
+
+An answer can say when it works again, in `details.resets_at`. A time in the form of RFC 3339 is put into the message and into the `data` of the error as `resets_at`. Any other value is left out of both.
 
 The message always names the provider and the model, and the status code when the status is an error; never the API key or the prompt.
 
@@ -465,7 +486,7 @@ The core's `fake()` already builds a dataclass return value from a mapping.
 - **Temperature.** Sent only when the call or the setting gives one. For Anthropic it goes in the request body (`extra_body`), because the typed `create()` of current SDKs has no such parameter.
 - **`stop_reason`.** OpenAI: the choice's `finish_reason` as it is; with `content_filter` a text that was cut short is returned, and an answer without text, or a structured one, is a `refusal`. Anthropic: `end_turn`, `stop_sequence` and `tool_use` give `stop`, `max_tokens` gives `length`, any other value passes through. A refusal (OpenAI's `message.refusal`, Anthropic's `stop_reason` `refusal`) is an error whatever the reason.
 - **A structured answer that is not there.** Anthropic without a text block, OpenAI or Anthropic with text that is not JSON, and any answer that does not fit the schema (extra properties included) are `retryable=True`. A cut answer (`length`) is not.
-- **Statuses.** Retryable: 429, every 5xx, 408, 409 and 425. Not retryable: every other status, and [Odin](#odin)'s 429 `ceiling_reached`.
+- **Statuses.** Retryable: 429, every 5xx, 408, 409 and 425. Not retryable: every other status, and the codes under [Errors](#errors).
 - **Shared code.** `errors.py` builds the errors, `common.py` holds `BaseConfig`, the checks above, the feature check, the log record and the metrics, and `media.py` reads and checks image and audio files, so `openai.py`, `anthropic.py`, `gemini.py` and `minimax.py` only talk to their API.
 - **Tests** mock the SDKs' HTTP package (`httpx2`) with `MockTransport`; the tests every provider must pass are written once and run for every provider (`tests/test_providers.py`). A shared test that needs a feature runs only for the providers that have it, and a provider without it has a test that its call fails as described under [Features](#features).
 

@@ -9,6 +9,7 @@ import json
 import time
 from collections.abc import Callable
 from typing import Any, ClassVar
+from urllib.parse import urlsplit
 
 import openai
 from skein import setting
@@ -57,7 +58,13 @@ SINGULAR_LANGUAGE = frozenset(
 )
 
 
-def sdk_call(provider: str, model: str, secrets: list[str], call: Callable[[], Any]) -> Any:
+def sdk_call(
+    provider: str,
+    model: str,
+    secrets: list[str],
+    call: Callable[[], Any],
+    quota_is_rate: bool = False,
+) -> Any:
     """Run an OpenAI SDK call; its errors become `DriverError` (docs/model.md · Errors)."""
     try:
         with logs.quiet():
@@ -80,7 +87,8 @@ def sdk_call(provider: str, model: str, secrets: list[str], call: Callable[[], A
             secrets,
             error.response.headers.get("retry-after"),
             getattr(error, "param", None),
-            getattr(error, "code", None),
+            error.body,
+            quota_is_rate,
         ) from None
     except openai.OpenAIError as error:
         raise DriverError(
@@ -263,6 +271,10 @@ class ChatCompletionsModel(ProviderModel):
     def _check(self, response: Any, model: str) -> None:
         """Raise on an answer that is an error although its status is 200."""
 
+    def _quota_is_rate(self) -> bool:
+        """True for a server whose `insufficient_quota` can pass in a minute."""
+        return False
+
     def _request(self, arguments: dict[str, Any]) -> Any:
         client = self._client()
         return sdk_call(
@@ -270,6 +282,7 @@ class ChatCompletionsModel(ProviderModel):
             self.config.model,
             self._secrets(),
             lambda: client.chat.completions.create(**arguments),
+            self._quota_is_rate(),
         )
 
 
@@ -291,6 +304,12 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
         )
 
     config: Config  # the core sets it before a capability runs
+
+    def _quota_is_rate(self) -> bool:
+        """Model Studio (Qwen) sends `insufficient_quota` for tokens a minute
+        (docs/model.md · Errors)."""
+        host = urlsplit(self._base_url()).hostname or ""
+        return self.config.profile == "qwen" or host.endswith(".aliyuncs.com")
 
     def _client(self) -> Any:
         """The SDK client. The SDK's own retries are off: the core repeats a call
@@ -357,6 +376,7 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
                 model,
                 self._secrets(),
                 lambda: client.embeddings.create(model=model, input=list(texts), **encoding),
+                self._quota_is_rate(),
             )
         except (AttributeError, ValueError):  # how the SDK fails on an answer without vectors
             raise DriverError(

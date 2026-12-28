@@ -32,6 +32,8 @@ _KINDS = {
     1004: "auth",
     1013: "unavailable",  # internal error
 }
+# No money or credit left (docs/model.md · Errors).
+_NO_MONEY = frozenset({1008, 2053, 2067})
 # Text to speech (docs/providers.md · MiniMax · Text to speech): "less than 10,000 characters"
 MAX_SPEAK_CHARACTERS = 9_999
 SPEAK_FORMATS = frozenset({"mp3", "pcm", "flac", "wav", "pcmu_raw", "pcmu_wav", "opus"})
@@ -104,10 +106,7 @@ class MiniMaxModel(ChatCompletionsModel):
         code = int(errors.field(base, "status_code") or 0)
         if code:
             message = errors.clean(str(errors.field(base, "status_msg") or ""), self._secrets())
-            raise DriverError(
-                f"minimax {self.config.model}: status {code}: {message}",
-                kind=_KINDS.get(code, "invalid_request"),
-            )
+            raise _base_error(self.config.model, code, message)
         for side in ("input", "output"):
             if errors.field(response, f"{side}_sensitive"):
                 kind = errors.field(response, f"{side}_sensitive_type")
@@ -255,6 +254,14 @@ class MiniMaxSpeech(ProviderSpeech):
             raise errors.unusable(self.provider, model, "the answer is not JSON") from None
 
 
+def _base_error(model: str, code: int, message: str) -> DriverError:
+    advice = f"; {errors.PAY}" if code in _NO_MONEY else ""
+    return DriverError(
+        f"minimax {model}: status {code}: {message}{advice}",
+        kind=_KINDS.get(code, "invalid_request"),
+    )
+
+
 def _message(response: httpx2.Response) -> str:
     """The message of MiniMax's error body, or the body as text."""
     try:
@@ -273,6 +280,4 @@ def _check_base(body: Any, model: str, secrets: list[str]) -> None:
     code = int(base.get("status_code") or 0) if isinstance(base, dict) else 0
     if code:
         message = errors.clean(str(base.get("status_msg") or ""), secrets)  # type: ignore[union-attr]
-        raise DriverError(
-            f"minimax {model}: status {code}: {message}", kind=_KINDS.get(code, "invalid_request")
-        )
+        raise _base_error(model, code, message)
