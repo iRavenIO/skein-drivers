@@ -8,6 +8,10 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 - An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. No part of the long word is shown, because it can hold a piece of a secret.
 
+### skein-drivers-telegram
+
+- A long error text no longer gives an empty message: as in `skein-drivers-openapi`, the message says what was left out. The token in a `/bot<token>` path of that text is still masked.
+
 ## 0.5.3
 
 27 December 2026. No package changed.
