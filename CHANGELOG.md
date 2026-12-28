@@ -6,7 +6,7 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 ### skein-drivers-openapi
 
-- An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. The same holds for the address of a redirect that is not followed. No part of the long word is shown, because it can hold a piece of a secret.
+- An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. The same holds for the address of a redirect that is not followed, and for a host that a redirect names, when it is refused or cannot be reached. A redirect to a name that no host can have is now an error of the driver, not a `UnicodeError`. No part of the long word is shown, because it can hold a piece of a secret.
 
 ### skein-drivers-telegram
 
@@ -31,6 +31,11 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 ### skein-drivers-oci
 
 - A missing platform in an index with a name of one very long word no longer gives an empty message: the message says that it was left out.
+- A token address on a host of a very long name no longer hides the advice about `token_hosts`.
+
+### skein-drivers-http
+
+- A redirect to a refused host of a very long name no longer gives a message that ends before the reason: the message says that it was left out.
 
 ## 0.5.3
 
