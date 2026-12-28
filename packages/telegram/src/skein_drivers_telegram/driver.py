@@ -131,8 +131,8 @@ class TelegramApi(Telegram, OpenApiDriver):
     def _shown(self, url: httpx.URL) -> str:
         return IN_A_PATH.sub("/bot***", super()._shown(url))
 
-    def _clean(self, text: str) -> str:
-        return super()._clean(IN_A_PATH.sub("/bot***", text))
+    def _clean(self, text: str, answer: str = "") -> str:
+        return super()._clean(IN_A_PATH.sub("/bot***", text), IN_A_PATH.sub("/bot***", answer))
 
     def _refusal(self, url: httpx.URL) -> str:
         """The path holds the token, so no other host gets it, also after a redirect."""
@@ -175,7 +175,7 @@ class TelegramApi(Telegram, OpenApiDriver):
             held["migrate_to_chat_id"] = more["migrate_to_chat_id"]
         wait = more.get("retry_after")
         return DriverError(
-            self._clean(f"{shown}: status {status}: {said}"),
+            self._clean(f"{shown}: status {status}: ", said),
             kind=kind,
             data=held,
             retry_after_s=float(wait) if isinstance(wait, int) else None,

@@ -308,3 +308,21 @@ def test_a_file_that_is_too_large_is_not_read(tmp_path: Path) -> None:
             tracemalloc.stop()
     assert error.value.data == {"sent": False} and web.asked == []
     assert peak < 5_000_000
+
+
+@pytest.mark.parametrize("own", [True, False], ids=["telegram", "other"])
+def test_a_long_word_with_a_token_in_an_error(tmp_path: Path, own: bool) -> None:
+    """Another bot's token, which only the shape of its path gives away, in Telegram's own error
+    and in one that is not."""
+    other = "/bot999:token-of-another"
+    for said, told in (
+        (f"at {other} " + "x" * 4100, "at /bot*** ..."),
+        (f"at {other}", "at /bot***"),
+        (other + "/" + "x" * 4100, None),
+    ):
+        body = {"ok": False, "description": said} if own else {"message": said}
+        with service(says(body, 400)) as api, pytest.raises(DriverError) as error:
+            make(tmp_path, api.url).get_chat("1")
+        message = error.value.message
+        assert "another" not in message and "status 400: " in message
+        assert message.endswith(told or "without a space to cut it at, not shown)")
