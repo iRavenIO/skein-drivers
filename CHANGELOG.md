@@ -7,7 +7,7 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 ### skein-drivers-model
 
 - A profile `odin` for Huginn, the model gateway of Odin ([docs/model.md](docs/model.md#odin)). Set `base_url` to your installation. It asks for a structured answer with `json`, and for embeddings as numbers.
-- A used-up spending ceiling of Odin (429 `ceiling_reached`) is no longer tried again. A refusal by a guard of Odin (`guard_refused`) has the kind `refusal`. Other providers are not changed.
+- A used-up spending ceiling of Odin (429 `ceiling_reached`) is no longer tried again. A refusal by a guard of Odin (`guard_refused`) has the kind `refusal`. `OpenAIModel` goes by these two codes whatever the profile is, also with only a `base_url`.
 
 ### skein-drivers-openapi
 

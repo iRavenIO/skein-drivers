@@ -280,11 +280,15 @@ model: "<a model name of your Odin>"
 embedding_model: "<an embedding model name of your Odin>"  # only for embed
 ```
 
-- **Key.** `api_key` is a key of Odin with the scope `huginn.call`. The driver sends it as `Authorization: Bearer`. The key of the provider stays in Odin.
+- **Key.** `api_key` is a key of Odin with the scope `huginn.call`. The driver sends it as `Authorization: Bearer`. The key of the provider stays in Odin. Put the key in the variable `SKEIN_DRIVERS__MODEL__API_KEY`. [The first call](https://odin.iraven.io/docs/first-call/) shows how to get to a first answer: add a provider, add a model with its price, make a name, make a key with `huginn.call`.
 - **Model.** `model` and `embedding_model` are names that your Odin has, not names of a provider. The result's `model` is the name you asked for.
 - **Structured answers.** The profile uses `json`, which works with every provider behind a name. Huginn passes the body to a provider with the API of OpenAI as it is. For Anthropic and Gemini it translates the body, and refuses a JSON schema in `response_format` ([chat.go](https://github.com/iRavenIO/huginn/blob/main/internal/xlate/chat.go)). Set `native` only when every provider of your name takes a JSON schema in the form of OpenAI. `tool` is translated too, if the model takes a forced tool.
 - **Embeddings.** With this profile the driver asks for numbers (`encoding_format: float`). Without it the SDK asks for base64, which Huginn refuses when Gemini serves the name.
-- **Token limit.** The driver sends `max_tokens`. A provider with the API of OpenAI gets it unchanged, and OpenAI's newer models refuse it.
+- **Token limit.** The driver sends `max_tokens`, and a provider with the API of OpenAI gets it unchanged. OpenAI's current models refuse it: when one of them serves the name, every `complete` and `structured` fails with 400. The way out is this setting, where `4000` stands for your limit. A step's own `max_tokens` then has no effect. This was not tried at OpenAI.
+
+  ```yaml
+  extra_params: {max_tokens: null, max_completion_tokens: 4000}
+  ```
 - **Pictures.** Huginn takes no GIF for Gemini.
 
 What the driver makes of Huginn's errors:
@@ -293,14 +297,17 @@ What the driver makes of Huginn's errors:
 |---|---|---|---|
 | wrong, revoked or expired key | 401 `invalid_key` | `auth` | no |
 | the key has not the scope | 403 `forbidden` | `auth` | no |
+| the key is right, but a rule of the organisation refused the call | 403 `rule_refused` | `auth` | no |
 | no such model name, or the key may not use it | 404 `name_not_found` | `invalid_request` | no |
 | a spending ceiling (budget) is used up | 429 `ceiling_reached` | `rate_limit` | **no** |
 | too many calls or tokens a minute, or too many at once | 429 `rate_limited` | `rate_limit` | yes, after `Retry-After` |
 | no model can serve the call now | 503 `model_unavailable` | `unavailable` | yes, after `Retry-After` when there is one |
+| a model has no price: only an administrator can repair it | 503 `price_missing` | `unavailable` | yes |
+| Huginn cannot hold the cost of the call now | 503 `meter_unavailable` | `unavailable` | yes |
 | every provider failed, or none answered in time | 502 `upstream_error`, 504 `upstream_timeout` | `unavailable` | yes |
 | a guard refused the call | 400 `guard_refused` | `refusal` | no |
 
-A ceiling is per day, week or month. The error message has the status and the sentence of Huginn, not its code or `details`: when the ceiling starts again is in Odin.
+[Problems](https://odin.iraven.io/docs/problems/) says what to do in Odin about an error. A ceiling is per day, week or month. The error message has the status and the sentence of Huginn, not its code or `details`: when the ceiling starts again is in Odin.
 
 This was read from Huginn's code on 28 December 2026. It was tried against a stand-in server on the same machine that answers as that code does, and **not against a running Odin**.
 
