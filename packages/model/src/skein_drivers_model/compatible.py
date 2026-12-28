@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable
 from importlib import resources
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 from skein import setting
@@ -115,6 +116,12 @@ class CompatibleModel(ProviderModel):
 
     def _base_url(self) -> str:
         return self._from_profile("base_url", "")
+
+    def _quota_is_rate(self) -> bool:
+        """Model Studio (Qwen) sends `insufficient_quota` for tokens a minute
+        (docs/model.md · Errors)."""
+        host = urlsplit(self._base_url()).hostname or ""
+        return self.config.profile == "qwen" or host.endswith(".aliyuncs.com")
 
     def _mode(self) -> str:
         return self._from_profile("structured_mode", "native")

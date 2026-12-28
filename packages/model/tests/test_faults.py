@@ -339,3 +339,27 @@ def test_content_that_openai_blocks_is_a_refusal(tmp_path: Path, capability: str
     model._client = lambda: client  # type: ignore[method-assign]
     error = failure(model, capability)
     assert isinstance(error, ModelRefusal) and not error.retryable
+
+
+# ---- Model Studio (Qwen) -----------------------------------------------------------------
+
+
+def test_the_quota_a_minute_at_an_address_of_qwen_is_tried_again(
+    server: Any, tmp_path: Path
+) -> None:
+    requests: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(1)
+        error = {"type": "insufficient_quota", "code": "insufficient_quota", "message": "No."}
+        body = {"type": "error", "error": error}
+        return httpx.Response(429, json=body, headers={"retry-after": "0"})
+
+    # The handler answers: nothing leaves the machine.
+    address = "https://dashscope-intl.aliyuncs.com/apps/anthropic"
+    model = server.make(tmp_path, handler, base_url=address)
+    model.call_retries = 3
+    with pytest.raises(DriverError) as raised:
+        model.complete("x")
+    assert len(requests) == 3
+    assert raised.value.retryable

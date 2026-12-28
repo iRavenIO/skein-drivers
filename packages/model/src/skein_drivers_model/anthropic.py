@@ -254,6 +254,7 @@ class AnthropicModel(CompatibleModel):
                 secrets,
                 error.response.headers.get("retry-after"),
                 body=body.get("error") if isinstance(body, dict) else None,
+                quota_is_rate=self._quota_is_rate(),
             ) from None
         except anthropic.AnthropicError as error:
             raise DriverError(

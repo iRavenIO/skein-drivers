@@ -74,6 +74,7 @@ def failed(
     status: int,
     error: dict[str, Any],
     profile: str = "",
+    **settings: Any,
 ) -> DriverError:
     server.status = status
     error = {"message": "Refused.", **error}
@@ -81,7 +82,7 @@ def failed(
     model = driver_for_test(
         CLASSES[api],
         folder,
-        {"base_url": server.url, "model": "m", "profile": profile},
+        {"base_url": server.url, "model": "m", "profile": profile, **settings},
         {"SKEIN_DRIVERS__MODEL__API_KEY": KEY},
     )
     model.call_retries = 3  # what a binding has in a run
@@ -109,6 +110,12 @@ def failed(
         ("openai", 429, {"code": "1314"}, "rate_limit", "renew"),
         ("openai", 429, {"code": "1316"}, "rate_limit", "limit"),
         ("openai", 429, {"code": "1321"}, "rate_limit", "limit"),
+        ("openai", 429, {"code": "1311"}, "rate_limit", "another model"),
+        ("openai", 429, {"code": "1315"}, "rate_limit", "another key"),
+        ("openai", 429, {"code": "PrepaidBillOverdue"}, "rate_limit", "overdue bill"),
+        ("openai", 429, {"code": "PostpaidBillOverdue"}, "rate_limit", "overdue bill"),
+        ("openai", 429, {"code": "CommodityNotPurchased"}, "rate_limit", "buy the workspace"),
+        ("openai", 429, {"code": "BudgetLimitExceeded"}, "rate_limit", "raise the budget"),
         ("openai", 503, {"code": "price_missing"}, "unavailable", "administrator"),
         ("anthropic", 503, {"code": "price_missing"}, "unavailable", "administrator"),
         ("anthropic", 429, {"code": "ceiling_reached"}, "rate_limit", "administrator"),
@@ -150,6 +157,7 @@ def test_a_guard_of_a_gateway_refuses(tmp_path: Path, server: Server, api: str) 
         ("openai", 429, {"code": "rate_limit_exceeded"}),
         ("openai", 429, {"code": "rate_limited"}),
         ("openai", 429, {"code": "1302"}),
+        ("openai", 429, {"code": "1313"}),
         ("openai", 503, {"code": "model_unavailable"}),
         ("anthropic", 429, {"type": "rate_limit_error"}),
         ("anthropic", 429, {"code": "rate_limited"}),
@@ -166,6 +174,13 @@ def test_the_quota_a_minute_of_qwen_is_tried_again(tmp_path: Path, server: Serve
     error = {"code": "insufficient_quota", "type": "insufficient_quota"}
     found = failed(tmp_path, server, "openai", 429, error, profile="qwen")
     assert (server.requests, found.retryable) == (3, True)
+
+
+def test_a_refused_setting_is_found_in_the_details(tmp_path: Path, server: Server) -> None:
+    error = {"details": {"feature": "temperature"}}
+    found = failed(tmp_path, server, "anthropic", 400, error, temperature=0.5)
+    assert server.requests == 2  # the second one without the temperature
+    assert "feature" not in found.message
 
 
 @pytest.mark.parametrize("api", ["openai", "anthropic"])
