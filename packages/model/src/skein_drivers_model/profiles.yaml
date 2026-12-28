@@ -47,7 +47,6 @@ openrouter:
   api: openai
   base_url: https://openrouter.ai/api/v1
   structured_mode: native
-  token_limit: max_completion_tokens
   notes: Only some models take a JSON schema, and it depends on the provider behind the model.
   checked: 2026-12-22
   source: https://openrouter.ai/docs/features/structured-outputs

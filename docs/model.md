@@ -271,18 +271,20 @@ The values come from the servers' own docs on the day in the last column. Nobody
 
 ### `token_limit`
 
-Chat Completions has two names for the limit of an answer: `max_tokens`, the older one, and `max_completion_tokens`. `token_limit` says which one `OpenAIModel` and `LocalModel` send. The value of the limit does not change: it is the `max_tokens` of the call, else of the settings. Any other value of `token_limit` is an error before the first request. Only one of the two is sent, and the driver does not try the other one when a server refuses it.
+Chat Completions has two names for the limit of an answer: `max_tokens`, the older one, and `max_completion_tokens`. `token_limit` says which one `OpenAIModel` and `LocalModel` send. The value of the limit does not change: it is the `max_tokens` of the call, else of the settings. Any other value of `token_limit` is an error before the first request. The driver itself sends one of the two, and does not try the other one when a server refuses it. [`extra_params`](#extra_params) can add the other one. `token_limit` is the way to change the name.
+
+Set it when a model refuses `max_tokens` behind an address of your own: a gateway, Azure, or OpenAI behind a proxy.
 
 ```yaml
 # config/drivers/model.yaml
-base_url: "https://gateway.example/v1"
+base_url: "https://gateway.example/v1"  # or Azure, or OpenAI behind your proxy
 token_limit: max_completion_tokens
 model: "<the model name>"
 ```
 
 The setting beats the profile. Without both, the driver sends `max_completion_tokens` to OpenAI itself and `max_tokens` when `base_url` is set. A limit in [`extra_params`](#extra_params) under the other name takes the place of the driver's, when a setting or a profile names the field.
 
-A profile names `max_completion_tokens` where the page of the server calls `max_tokens` deprecated. Nobody has tried this live.
+A profile names `max_completion_tokens` where the page of the server calls `max_tokens` deprecated, but not for `openrouter`. Nobody has tried this live.
 
 | Profile | Sent | What the page says | Read on |
 |---|---|---|---|
@@ -291,7 +293,7 @@ A profile names `max_completion_tokens` where the page of the server calls `max_
 | `glm` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://docs.z.ai/api-reference/llm/chat-completion.md) |
 | `qwen` | `max_tokens` | `max_tokens` will be deprecated; `max_completion_tokens` works with the listed models only. For one of them you can set `token_limit` | [28 December 2026](https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions) |
 | `mistral` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://docs.mistral.ai/api/endpoint/chat) |
-| `openrouter` | `max_completion_tokens` | `max_tokens` is deprecated | [28 December 2026](https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion.md) |
+| `openrouter` | `max_tokens` | it depends on the model, so you can set `token_limit`. `max_tokens` is deprecated, but most models in [the list](https://openrouter.ai/api/v1/models) name only that one, and [a provider ignores](https://openrouter.ai/docs/guides/routing/provider-selection.md) a parameter it does not know | [28 December 2026](https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion.md) |
 | `together` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://docs.together.ai/reference/chat-completions.md) |
 | `fireworks` | `max_tokens` | takes both; `max_completion_tokens` is another name for `max_tokens` | [28 December 2026](https://docs.fireworks.ai/api-reference/post-chatcompletions.md) |
 | `groq` | `max_completion_tokens` | `max_tokens` is deprecated | [28 December 2026](https://console.groq.com/docs/api-reference) |
