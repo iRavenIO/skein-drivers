@@ -111,8 +111,9 @@ Settings of `model`:
 | `on_unsupported` | `drop` | `drop` leaves out an optional setting that the model refuses. `fail` raises its error. |
 | `extra_params` | `{}` | Added to the body of each request. |
 | `base_url` | empty; MiniMax `https://api.minimax.io/v1` | Another endpoint. OpenAI, local, Anthropic and MiniMax. |
-| `profile` | empty | A known server: sets `base_url` and `structured_mode`. OpenAI, local and Anthropic. |
+| `profile` | empty | A known server: sets `base_url`, `structured_mode` and for some the `token_limit`. OpenAI, local and Anthropic. |
 | `structured_mode` | empty | `native`, `tool` or `json`. Empty: that of the profile, else `native`. OpenAI, local and Anthropic. |
+| `token_limit` | empty | `max_tokens` or `max_completion_tokens`. Empty: that of the profile, else by `base_url`. OpenAI and local. |
 | `organization` | empty | OpenAI and local. |
 | `embedding_model` | empty | The model of `embed`. OpenAI, local and Gemini. |
 | `reasoning_effort` | empty | MiniMax: `low`, `medium`, `high`, `xhigh` or `max`. |

@@ -22,6 +22,8 @@ from skein_drivers_model.common import BaseConfig, ProviderModel
 from skein_drivers_model.contract import Completion
 
 STRUCTURED_MODES = ("native", "tool", "json")
+# The two names of the token limit in Chat Completions.
+TOKEN_LIMITS = ("max_tokens", "max_completion_tokens")
 # What the probe sends for an optional setting that the binding does not set.
 PROBE_VALUES = {"temperature": 0.2}
 CLASSES = {

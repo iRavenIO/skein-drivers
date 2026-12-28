@@ -204,6 +204,7 @@ A repeated call may be billed again: set `call_retries: 1` when that matters mor
 | `structured_mode` | `""` | how `structured` asks: `native`, `tool` or `json` ([below](#structured_mode)); empty means the profile's, else `native` |
 | `organization` | `""` | |
 | `max_tokens` | `1024` | when the call gives `0` |
+| `token_limit` | `""` | the field that carries that limit: `max_tokens` or `max_completion_tokens` ([below](#token_limit)); empty means the profile's, else by `base_url` |
 | `temperature` | `None` | when the call gives `None`; `None` sends nothing |
 | `timeout_s` | `60.0` | per request |
 | `log_prompts` | `false` | log prompt and answer text at debug level |
@@ -240,7 +241,7 @@ Other servers speak the API of OpenAI or Anthropic without everything in it. `ba
 
 ### Profiles
 
-`profile` names a known server. It gives `base_url` and `structured_mode` when the binding does not set them itself:
+`profile` names a known server. It gives `base_url`, `structured_mode` and, for some servers, [`token_limit`](#token_limit) when the binding does not set them itself:
 
 ```yaml
 # config/drivers/model.yaml
@@ -268,6 +269,37 @@ model: "<the model name>"
 
 The values come from the servers' own docs on the day in the last column. Nobody has tried them live. A name that is not in the table, a profile for the other class, and a profile without its address are errors before the first request.
 
+### `token_limit`
+
+Chat Completions has two names for the limit of an answer: `max_tokens`, the older one, and `max_completion_tokens`. `token_limit` says which one `OpenAIModel` and `LocalModel` send. The value of the limit does not change: it is the `max_tokens` of the call, else of the settings. Any other value of `token_limit` is an error before the first request. Only one of the two is sent, and the driver does not try the other one when a server refuses it.
+
+```yaml
+# config/drivers/model.yaml
+base_url: "https://gateway.example/v1"
+token_limit: max_completion_tokens
+model: "<the model name>"
+```
+
+The setting beats the profile. Without both, the driver sends `max_completion_tokens` to OpenAI itself and `max_tokens` when `base_url` is set. A limit in [`extra_params`](#extra_params) under the other name takes the place of the driver's, when a setting or a profile names the field.
+
+A profile names `max_completion_tokens` where the page of the server calls `max_tokens` deprecated. Nobody has tried this live.
+
+| Profile | Sent | What the page says | Read on |
+|---|---|---|---|
+| `deepseek` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://api-docs.deepseek.com/api/create-chat-completion.md) |
+| `kimi` | `max_completion_tokens` | `max_tokens` is deprecated | [28 December 2026](https://platform.kimi.ai/docs/api/chat.md) |
+| `glm` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://docs.z.ai/api-reference/llm/chat-completion.md) |
+| `qwen` | `max_tokens` | `max_tokens` will be deprecated; `max_completion_tokens` works with the listed models only. For one of them you can set `token_limit` | [28 December 2026](https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions) |
+| `mistral` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://docs.mistral.ai/api/endpoint/chat) |
+| `openrouter` | `max_completion_tokens` | `max_tokens` is deprecated | [28 December 2026](https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion.md) |
+| `together` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://docs.together.ai/reference/chat-completions.md) |
+| `fireworks` | `max_tokens` | takes both; `max_completion_tokens` is another name for `max_tokens` | [28 December 2026](https://docs.fireworks.ai/api-reference/post-chatcompletions.md) |
+| `groq` | `max_completion_tokens` | `max_tokens` is deprecated | [28 December 2026](https://console.groq.com/docs/api-reference) |
+| `ollama` | `max_tokens` | takes both | [28 December 2026](https://docs.ollama.com/api/openai-compatibility.md) |
+| `vllm` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://docs.vllm.ai/en/latest/serving/online_serving/openai_compatible_server/) |
+| `lmstudio` | `max_tokens` | names `max_tokens` only | [28 December 2026](https://lmstudio.ai/docs/developer/openai-compat/chat-completions) |
+| `odin` | `max_tokens` | depends on the provider behind the name ([below](#odin)) | [28 December 2026](https://github.com/iRavenIO/huginn/blob/main/internal/driver/openai/driver.go) |
+
 ### Odin
 
 [Odin](https://odin.iraven.io) has a model gateway, Huginn. It answers in the form of OpenAI, so `OpenAIModel` reaches it with a `base_url`:
@@ -284,11 +316,7 @@ embedding_model: "<an embedding model name of your Odin>"  # only for embed
 - **Model.** `model` and `embedding_model` are names that your Odin has, not names of a provider. The result's `model` is the name you asked for.
 - **Structured answers.** The profile uses `json`, which works with every provider behind a name. Huginn passes the body to a provider with the API of OpenAI as it is. For Anthropic and Gemini it translates the body, and refuses a JSON schema in `response_format` ([chat.go](https://github.com/iRavenIO/huginn/blob/main/internal/xlate/chat.go)). Set `native` only when every provider of your name takes a JSON schema in the form of OpenAI. `tool` is translated too, if the model takes a forced tool.
 - **Embeddings.** With this profile the driver asks for numbers (`encoding_format: float`). Without it the SDK asks for base64, which Huginn refuses when Gemini serves the name.
-- **Token limit.** The driver sends `max_tokens`, and a provider with the API of OpenAI gets it unchanged. OpenAI's current models refuse it: when one of them serves the name, every `complete` and `structured` fails with 400. The way out is this setting, where `4000` stands for your limit. A step's own `max_tokens` then has no effect. This was not tried at OpenAI.
-
-  ```yaml
-  extra_params: {max_tokens: null, max_completion_tokens: 4000}
-  ```
+- **Token limit.** The driver sends `max_tokens`. OpenAI's current models refuse it: when one of them serves the name, set `token_limit: max_completion_tokens` ([above](#token_limit)). The limit of a step keeps working. The profile does not set it, because Huginn passes the body unchanged to a provider with the API of OpenAI, and such a server may know only `max_tokens`. For Anthropic and Gemini Huginn translates both names.
 - **Pictures.** Huginn takes no GIF for Gemini.
 
 What the driver makes of Huginn's errors:
@@ -488,7 +516,7 @@ The core's `fake()` already builds a dataclass return value from a mapping.
 ## Details of the implementation
 
 - **Checked before any request** (kind `invalid_request`, in the contract's `precheck`): the schema (the subset above, and an object at the top, because the providers take only that), the `name` (1 to 64 letters, digits, `-` or `_`), and each `history` turn (`user` or `assistant`, with text).
-- **Token limit.** OpenAI: `max_completion_tokens` (its current models refuse `max_tokens`); with `base_url` set, `max_tokens`, which compatible servers still expect. Anthropic: `max_tokens`.
+- **Token limit.** OpenAI: `max_completion_tokens` (its current models refuse `max_tokens`); with `base_url` set, `max_tokens`, which compatible servers still expect. [`token_limit`](#token_limit) or a profile can name the other one. Anthropic: `max_tokens`.
 - **Temperature.** Sent only when the call or the setting gives one. For Anthropic it goes in the request body (`extra_body`), because the typed `create()` of current SDKs has no such parameter.
 - **`stop_reason`.** OpenAI: the choice's `finish_reason` as it is; with `content_filter` a text that was cut short is returned, and an answer without text, or a structured one, is a `refusal`. Anthropic: `end_turn`, `stop_sequence` and `tool_use` give `stop`, `max_tokens` gives `length`, any other value passes through. A refusal (OpenAI's `message.refusal`, Anthropic's `stop_reason` `refusal`) is an error whatever the reason.
 - **A structured answer that is not there.** Anthropic without a text block, OpenAI or Anthropic with text that is not JSON, and any answer that does not fit the schema (extra properties included) are `retryable=True`. A cut answer (`length`) is not.
