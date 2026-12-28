@@ -50,6 +50,9 @@ _FINAL: dict[tuple[int, str], str] = {
 }
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?(Z|[+-]\d\d:\d\d)")
 MAX_MESSAGE = 300
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 # The codes and types of an error object in an answer, besides HTTP statuses (1002, 1004: MiniMax).
 _BODY_KINDS: dict[int | str, str] = {
     1002: "rate_limit",
@@ -77,6 +80,11 @@ class StatusError(DriverError):
     param = ""  # the field the provider blames, when it says
 
 
+def one_line(text: str) -> str:
+    """The text on one line, without control characters. Mask it first."""
+    return " ".join(CONTROLS.sub(" ", text).split())
+
+
 def clean(text: str, secrets: Iterable[str] = ()) -> str:
     """`text` on one line, without any of `secrets`, cut to a short length."""
     for secret in secrets:
@@ -84,8 +92,8 @@ def clean(text: str, secrets: Iterable[str] = ()) -> str:
         for form in (secret, repr(secret)[1:-1], secret.strip()) if secret else ():
             if form:
                 text = text.replace(form, "***")
-    one_line = " ".join(text.split())
-    return one_line if len(one_line) <= MAX_MESSAGE else one_line[:MAX_MESSAGE] + "..."
+    line = one_line(text)
+    return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
 
 
 def kind_of(status: int) -> str:
@@ -248,4 +256,6 @@ def truncated(provider: str, model: str) -> DriverError:
 def unusable(provider: str, model: str, problem: str) -> DriverError:
     """An answer that is not JSON, or does not fit the schema. The step's retry asks again;
     with this kind the core does not repeat the call by itself."""
-    return DriverError(f"{provider} {model}: {problem}", retryable=True, kind="invalid_request")
+    return DriverError(
+        f"{provider} {model}: {one_line(problem)}", retryable=True, kind="invalid_request"
+    )

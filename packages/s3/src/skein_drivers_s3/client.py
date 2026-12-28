@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import re
 from collections.abc import Iterator, Mapping
 from typing import Any
 
@@ -34,6 +35,9 @@ AUTH = {
 }
 BUSY = {"429", "SlowDown", "Throttling", "ThrottlingException", "TooManyRequests"}
 SLOW = {"408", "RequestTimeout"}
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 
 
 class S3Config(LocalFiles.Config):
@@ -112,6 +116,11 @@ def split(uri: str) -> tuple[str, str]:
     return bucket, key
 
 
+def _one_line(text: str) -> str:
+    """The text on one line, without control characters."""
+    return " ".join(CONTROLS.sub(" ", text).split())
+
+
 def is_missing(error: aws.ClientError) -> bool:
     return str(error.response.get("Error", {}).get("Code")) in MISSING
 
@@ -126,8 +135,9 @@ def fail(error: Exception, shown: str) -> DriverError:
     if isinstance(error, aws.ConnectTimeoutError | aws.ReadTimeoutError):
         return DriverError(f"{shown}: the store did not answer in time", kind="timeout")
     if isinstance(error, aws.HTTPClientError | aws.IncompleteReadError | aws.ConnectionError):
-        return DriverError(f"{shown}: the connection failed: {error}", kind="unavailable")
-    return DriverError(f"{shown}: {error}", kind="invalid_request")
+        text = _one_line(f"{shown}: the connection failed: {error}")
+        return DriverError(text, kind="unavailable")
+    return DriverError(_one_line(f"{shown}: {error}"), kind="invalid_request")
 
 
 def _refused(error: aws.ClientError, shown: str) -> DriverError:
@@ -142,7 +152,7 @@ def _refused(error: aws.ClientError, shown: str) -> DriverError:
     if names & CHANGED:
         text = f"{shown}: the object changed during the run"
         return DriverError(text, kind="invalid_request")
-    text = f"{shown}: {code}: {message}"
+    text = _one_line(f"{shown}: {code}: {message}")
     if names & AUTH:
         return DriverError(text, kind="auth")
     if names & BUSY:

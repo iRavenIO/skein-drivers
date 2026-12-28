@@ -19,6 +19,9 @@ EPOCH = 1_000_000_000  # a reset above this is a time, below it a number of seco
 MAX_MESSAGE = 300
 MAX_CLEANED = 4000  # characters of a text that are looked at for a message of MAX_MESSAGE
 ENDS = " \t\n\"'<>"  # a long text is cut at one of these
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 
 
 def unsent(text: str, kind: str = "invalid_request") -> DriverError:
@@ -118,7 +121,12 @@ def _masked(text: str) -> str:
     return QUERY.sub(r"\1", USERINFO.sub("", text))
 
 
+def one_line(text: str) -> str:
+    """The text on one line, without control characters. Mask it first."""
+    return " ".join(CONTROLS.sub(" ", text).split())
+
+
 def short(text: str) -> str:
     """The text on one line, cut to a short length."""
-    line = " ".join(text.split())
+    line = one_line(text)
     return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
