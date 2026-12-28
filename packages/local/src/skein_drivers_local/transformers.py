@@ -14,7 +14,7 @@ from pathlib import Path
 from socketserver import TCPServer
 from typing import Any
 
-from skein_drivers_local.runner import Runner
+from skein_drivers_local.runner import Runner, printable
 from skein_drivers_local.timestral import FILES, INSTALL, Timestral, package
 
 MAX_BODY = 64 * 1024 * 1024
@@ -94,7 +94,10 @@ class TransformersRunner(Runner):
             )
         except Exception as error:  # the package has many kinds, and all mean the same here
             raise RuntimeError(
-                f"cannot get {self.config.model} from Hugging Face: {type(error).__name__}: {error}"
+                printable(
+                    f"cannot get {self.config.model} from Hugging Face: "
+                    f"{type(error).__name__}: {error}"
+                )
             ) from None
         folder = Path(found)  # its name is the commit
         self.note(f"has {self.config.model}@{folder.name}")

@@ -9,6 +9,7 @@ import contextlib
 import csv
 import json
 import os
+import re
 import stat
 import struct
 import uuid
@@ -44,6 +45,14 @@ from skein_drivers_files.indexing import (
 )
 
 T = TypeVar("T")
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
+
+
+def _one_line(text: str) -> str:
+    """The text on one line, without control characters: a parser quotes the file."""
+    return " ".join(CONTROLS.sub(" ", text).split())
 
 
 def _fail(error: Exception, path: str) -> DriverError:
@@ -51,15 +60,17 @@ def _fail(error: Exception, path: str) -> DriverError:
     if isinstance(error, DriverError):
         return error
     if isinstance(error, FileNotFoundError):
-        return DriverError(f"{path}: no such file", kind="invalid_request")
+        return DriverError(_one_line(f"{path}: no such file"), kind="invalid_request")
     if isinstance(error, IsADirectoryError | NotADirectoryError):
-        return DriverError(f"{path}: not a file", kind="invalid_request")
+        return DriverError(_one_line(f"{path}: not a file"), kind="invalid_request")
     if isinstance(error, UnicodeError):
-        return DriverError(f"{path}: cannot decode the file: {error}", kind="invalid_request")
+        return DriverError(
+            _one_line(f"{path}: cannot decode the file: {error}"), kind="invalid_request"
+        )
     if isinstance(error, FormatError):
-        return DriverError(f"{path}: {error}", kind="invalid_request")
+        return DriverError(_one_line(f"{path}: {error}"), kind="invalid_request")
     if isinstance(error, OSError):
-        return DriverError(f"{path}: {error.strerror or error}", kind="unavailable")
+        return DriverError(_one_line(f"{path}: {error.strerror or error}"), kind="unavailable")
     raise error
 
 

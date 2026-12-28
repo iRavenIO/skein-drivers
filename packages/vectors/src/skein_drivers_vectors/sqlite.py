@@ -6,6 +6,7 @@ import array
 import contextlib
 import json
 import math
+import re
 import sqlite3
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -24,6 +25,9 @@ MIN_TRAINING = 512  # vec1 refuses to train on fewer vectors
 MAX_K = 2**25  # vec1's largest K
 WAIT_S = 30.0  # for another writer of the same file
 BUSY = (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 
 
 @dataclass(frozen=True)
@@ -304,7 +308,7 @@ class SqliteVectors(Vectors):
             address = f"{target.absolute().as_uri()}?mode={'rwc' if write else 'ro'}"
             connection = sqlite3.connect(address, uri=True, timeout=WAIT_S, isolation_level=None)
         except (sqlite3.Error, OSError) as error:
-            raise DriverError(f"{db}: {error}", kind="unavailable") from None
+            raise DriverError(_one_line(f"{db}: {error}"), kind="unavailable") from None
         try:
             load_extension(connection, self.config.extension_path)
             if write:
@@ -315,9 +319,9 @@ class SqliteVectors(Vectors):
         except sqlite3.Error as error:
             later = _code(error) in (*BUSY, sqlite3.SQLITE_IOERR, sqlite3.SQLITE_FULL)
             kind = "unavailable" if later else "invalid_request"
-            raise DriverError(f"{db}: {error}", kind=kind) from None
+            raise DriverError(_one_line(f"{db}: {error}"), kind=kind) from None
         except (OverflowError, UnicodeError) as error:  # a value SQLite cannot take
-            raise refuse(f"{db}: {error}") from None
+            raise refuse(_one_line(f"{db}: {error}")) from None
         finally:
             connection.close()  # without a COMMIT nothing of the transaction stays
 
@@ -329,6 +333,11 @@ class SqliteVectors(Vectors):
 def _code(error: sqlite3.Error) -> int:
     """SQLite's primary result code."""
     return int(getattr(error, "sqlite_errorcode", 0)) & 0xFF
+
+
+def _one_line(text: str) -> str:
+    """The text on one line, without control characters: SQLite repeats names of the file."""
+    return " ".join(CONTROLS.sub(" ", text).split())
 
 
 def library() -> Path | None:
@@ -352,7 +361,7 @@ def load_extension(connection: sqlite3.Connection, extension_path: str) -> None:
         except sqlite3.Error as error:
             if _code(error) in BUSY:  # loading reads the file, which another job may hold
                 raise
-            problem = f"cannot load {path}: {error}"
+            problem = _one_line(f"cannot load {path}: {error}")
     raise refuse(
         f"{problem}. Two things are needed: a Python whose sqlite3 allows extensions (from uv or "
         "Homebrew, not from python.org), and the vec1 library, compiled at install by a C "

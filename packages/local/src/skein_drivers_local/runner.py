@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import re
 import socket
 from abc import ABC, abstractmethod
 from typing import Any
+
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
+
+
+def printable(text: str) -> str:
+    """The text without control characters. The lines and tabs of a traceback stay."""
+    return CONTROLS.sub(lambda found: found[0] if found[0] in "\n\t" else " ", text)
 
 
 class Runner(ABC):
@@ -48,4 +58,4 @@ class Runner(ABC):
 
     def note(self, text: str) -> None:
         """A line in the log of the service: the output of its job goes there."""
-        print(text, flush=True)
+        print(printable(text), flush=True)
