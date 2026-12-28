@@ -19,6 +19,9 @@ from skein_drivers_forecast.contract import Forecast, ForecastResult, Values
 PATH = "/v1/forecast"
 CONNECT_S = 10.0
 MAX_MESSAGE = 300
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 _KINDS = {401: "auth", 403: "auth", 404: "not_found", 408: "timeout", 429: "rate_limit"}
 
 
@@ -53,7 +56,7 @@ class LocalForecast(Forecast):
         if self.log is not None:
             self.log.info(
                 "forecast call",
-                model=result.model,
+                model=_one_line(result.model),
                 horizon=horizon,
                 duration_ms=round((time.monotonic() - started) * 1000),
             )
@@ -69,7 +72,7 @@ class LocalForecast(Forecast):
                 connection.connect()
             except OSError as error:
                 raise DriverError(
-                    f"nothing answers at {_shown(self.config.base_url)}: {error}",
+                    _one_line(f"nothing answers at {_shown(self.config.base_url)}: {error}"),
                     kind="unavailable",
                     data={"sent": False},
                 ) from None
@@ -85,7 +88,9 @@ class LocalForecast(Forecast):
             ) from None
         except (OSError, http.client.HTTPException) as error:
             raise DriverError(
-                f"{_shown(self.config.base_url)} broke off: {type(error).__name__} {error}",
+                _one_line(
+                    f"{_shown(self.config.base_url)} broke off: {type(error).__name__} {error}"
+                ),
                 kind="unavailable",
             ) from None
         finally:
@@ -96,7 +101,7 @@ class LocalForecast(Forecast):
 
     def _refused(self, status: int, data: bytes) -> DriverError:
         try:
-            said = str(json.loads(data)["error"])[:MAX_MESSAGE]
+            said = _one_line(str(json.loads(data)["error"]))[:MAX_MESSAGE]
         except (ValueError, KeyError, TypeError):
             said = "no reason given"
         kind = "unavailable" if status >= 500 else _KINDS.get(status, "invalid_request")
@@ -105,6 +110,11 @@ class LocalForecast(Forecast):
             kind=kind,
             data={"status": status},
         )
+
+
+def _one_line(text: str) -> str:
+    """The text on one line, without control characters."""
+    return " ".join(CONTROLS.sub(" ", text).split())
 
 
 def _address(url: str) -> SplitResult:
@@ -137,7 +147,7 @@ def _result(data: bytes, horizon: int, quantiles: Sequence[float]) -> ForecastRe
         model = str(answer["model"])
     except (ValueError, KeyError, TypeError) as error:
         raise DriverError(
-            f"the answer of the server is no forecast: {type(error).__name__} {error}",
+            _one_line(f"the answer of the server is no forecast: {type(error).__name__} {error}"),
             kind="invalid_request",
         ) from None
     return ForecastResult(dict(zip(quantiles, rows, strict=True)), horizon, model)

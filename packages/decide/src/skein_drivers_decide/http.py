@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from collections.abc import Mapping
 from typing import Any
@@ -18,6 +19,9 @@ from skein_drivers_decide.contract import Answer, Decide, Decision, Question, op
 
 _KINDS = {401: "auth", 403: "auth", 408: "timeout", 429: "rate_limit"}
 MAX_MESSAGE = 300
+# Control characters, and the signs that turn the direction of writing. They can change what a
+# terminal shows. Joiners stay, so emoji and the letters of every language stay as they are.
+CONTROLS = re.compile("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]")
 CLOSE = 1e-6  # how far from 1 the sum of the probabilities may be
 
 
@@ -64,7 +68,7 @@ class ProviderDecide(Decide):
             self.log.info(
                 "decide call",
                 provider=self.provider,
-                model=str(body.get("model") or self.config.model),
+                model=self._clean(str(body.get("model") or self.config.model)),
                 questions=len(asked),
                 duration_ms=round((time.monotonic() - started) * 1000),
                 input_tokens=sent,
@@ -136,7 +140,7 @@ class ProviderDecide(Decide):
         for form in (key, repr(key)[1:-1], key.strip()):
             if form:
                 text = text.replace(form, "***")
-        line = " ".join(text.split())
+        line = " ".join(CONTROLS.sub(" ", text).split())
         return line if len(line) <= MAX_MESSAGE else line[:MAX_MESSAGE] + "..."
 
     def _post(self, body: dict[str, Any]) -> dict[str, Any]:

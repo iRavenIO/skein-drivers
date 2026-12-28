@@ -199,12 +199,12 @@ class ProviderModel(Model):
         if self.log is not None:
             fields: dict[str, Any] = {
                 "provider": self.provider,
-                "model": completion.model,
+                "model": errors.one_line(completion.model),
                 "capability": capability,
                 "input_tokens": completion.input_tokens,
                 "output_tokens": completion.output_tokens,
                 "duration_ms": round((time.monotonic() - started) * 1000),
-                "stop_reason": completion.stop_reason,
+                "stop_reason": errors.one_line(completion.stop_reason),
             }
             if images:
                 fields["images"] = images
@@ -247,7 +247,7 @@ class ProviderSpeech(Speech):
             self.log.info(
                 "speech call",
                 provider=self.provider,
-                model=transcript.model,
+                model=errors.one_line(transcript.model),
                 capability="transcribe",
                 bytes=size,
                 duration_s=transcript.duration_s,
@@ -312,7 +312,7 @@ class ProviderSpeech(Speech):
             self.log.info(
                 "speech call",
                 provider=self.provider,
-                model=spoken.model,
+                model=errors.one_line(spoken.model),
                 capability="speak",
                 characters=characters,
                 bytes=spoken.bytes,

@@ -415,7 +415,7 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
             self.log.info(
                 "model call",
                 provider=self.provider,
-                model=answer.model,
+                model=errors.one_line(answer.model),
                 capability="embed",
                 texts=len(texts),
                 input_tokens=tokens,

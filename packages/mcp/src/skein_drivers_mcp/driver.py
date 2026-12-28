@@ -140,8 +140,12 @@ class McpClient(Mcp):
         return Client(
             transport,
             self.config.timeout,
-            lambda text: None if log is None else log.warning(text.replace("%", "%%")),
+            lambda text: None if log is None else log.warning(self._warning(text)),
         )
+
+    def _warning(self, text: str) -> str:
+        """A warning that repeats the server: masked, on one line, and no `%` format."""
+        return short(self._mask(text)).replace("%", "%%")
 
     def _transport(self) -> Transport:
         config = self.config
