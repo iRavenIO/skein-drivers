@@ -9,7 +9,6 @@ import json
 import time
 from collections.abc import Callable
 from typing import Any, ClassVar
-from urllib.parse import urlsplit
 
 import openai
 from skein import setting
@@ -304,12 +303,6 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
         )
 
     config: Config  # the core sets it before a capability runs
-
-    def _quota_is_rate(self) -> bool:
-        """Model Studio (Qwen) sends `insufficient_quota` for tokens a minute
-        (docs/model.md · Errors)."""
-        host = urlsplit(self._base_url()).hostname or ""
-        return self.config.profile == "qwen" or host.endswith(".aliyuncs.com")
 
     def _client(self) -> Any:
         """The SDK client. The SDK's own retries are off: the core repeats a call

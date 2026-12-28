@@ -444,14 +444,20 @@ These codes say that another try cannot help. The driver goes by the status and 
 | [Odin](#odin) | 429 `ceiling_reached` | wait, or ask an administrator | [Odin](#odin) |
 | [Odin](#odin) | 503 `price_missing` | ask an administrator to set the price | [Odin](#odin) |
 | OpenAI | 429 `insufficient_quota`, `credit_balance_exhausted` | add money | [error codes](https://developers.openai.com/api/docs/guides/error-codes) |
-| OpenAI | 429 `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded`, `organization_usage_limit_exceeded` | raise the limit, or wait | [error codes](https://developers.openai.com/api/docs/guides/error-codes) |
+| OpenAI | 429 `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded` | raise the limit, or wait | [error codes](https://developers.openai.com/api/docs/guides/error-codes) |
+| OpenAI | 429 `organization_usage_limit_exceeded` | ask the provider for a higher usage limit | [error codes](https://developers.openai.com/api/docs/guides/error-codes) |
 | Anthropic | 429 `enforced_spend_limit_reached` | wait for next month, or ask for a higher limit | [rate limits](https://platform.claude.com/docs/en/api/rate-limits) |
 | Kimi | 429 `exceeded_current_quota_error` | add money | [errors](https://platform.kimi.ai/docs/api/errors) |
 | GLM | 429 `1113` | add money | [codes](https://docs.z.ai/api-reference/api-code) |
 | GLM | 429 `1308`, `1310`, `1316` to `1321` | raise the limit, or wait | [codes](https://docs.z.ai/api-reference/api-code) |
 | GLM | 429 `1309`, `1314` | renew the plan | [codes](https://docs.z.ai/api-reference/api-code) |
+| GLM | 429 `1311` | choose another model, or a plan that has this one | [codes](https://docs.z.ai/api-reference/api-code) |
+| GLM | 429 `1315` | use another key | [codes](https://docs.z.ai/api-reference/api-code) |
+| Qwen | 429 `PrepaidBillOverdue`, `PostpaidBillOverdue` | pay the overdue bill | [error codes](https://www.alibabacloud.com/help/en/model-studio/error-code) |
+| Qwen | 429 `CommodityNotPurchased` | buy the workspace service | [error codes](https://www.alibabacloud.com/help/en/model-studio/error-code) |
+| Qwen | 429 `BudgetLimitExceeded` | raise the budget | [error codes](https://www.alibabacloud.com/help/en/model-studio/error-code) |
 
-Model Studio (Qwen) also sends 429 `insufficient_quota`, for tokens a second or a minute ([error codes](https://www.alibabacloud.com/help/en/model-studio/error-code)). With the profile `qwen`, or an address at `aliyuncs.com`, that code is tried again.
+Model Studio (Qwen) also sends 429 `insufficient_quota`, for tokens a second or a minute ([error codes](https://www.alibabacloud.com/help/en/model-studio/error-code)). With the profile `qwen`, or an address at `aliyuncs.com`, that code is tried again. For a gateway of your own in front of Qwen, set `profile: qwen` with your `base_url` (for `OpenAIModel`, which the profile is for).
 
 Some answers were never tried again, and now also say to pay: status 402 ([Anthropic](https://platform.claude.com/docs/en/api/errors), [DeepSeek](https://api-docs.deepseek.com/quick_start/error_codes), [Mistral](https://docs.mistral.ai/resources/error-glossary), [Together](https://docs.together.ai/docs/error-codes), [Fireworks](https://docs.fireworks.ai/guides/inference-error-codes)), Qwen's 400 `Arrearage`, and the codes 1008, 2053 and 2067 of [MiniMax](https://platform.minimax.io/docs/api-reference/errorcode).
 

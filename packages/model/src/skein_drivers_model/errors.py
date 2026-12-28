@@ -21,6 +21,7 @@ _ADMIN = "ask an administrator of the gateway to set the price"
 _CEILING = "wait for the next window, or ask an administrator to raise the ceiling"
 _LIMIT = "raise the limit, or wait until it starts again"
 _RENEW = "renew the plan at the provider"
+_OVERDUE = "pay the overdue bill at the provider"
 # Answers that another try cannot change, by status and code (docs/model.md · Errors).
 _FINAL: dict[tuple[int, str], str] = {
     (429, "ceiling_reached"): _CEILING,
@@ -37,9 +38,15 @@ _FINAL: dict[tuple[int, str], str] = {
     (429, "1308"): _LIMIT,
     (429, "1309"): _RENEW,
     (429, "1310"): _LIMIT,
+    (429, "1311"): "choose another model, or a plan that has this one",
     (429, "1314"): _RENEW,
+    (429, "1315"): "use another key: this one is for another product",
     **{(429, str(code)): _LIMIT for code in range(1316, 1322)},
     (400, "Arrearage"): PAY,
+    (429, "PrepaidBillOverdue"): _OVERDUE,
+    (429, "PostpaidBillOverdue"): _OVERDUE,
+    (429, "CommodityNotPurchased"): "buy the workspace service at the provider",
+    (429, "BudgetLimitExceeded"): "raise the budget at the provider",
 }
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?(Z|[+-]\d\d:\d\d)")
 MAX_MESSAGE = 300
@@ -122,9 +129,9 @@ def from_status(
     """`body` is the error object of the answer. `quota_is_rate`: the server writes
     `insufficient_quota` for a limit per minute too."""
     body = body if isinstance(body, dict) else {}
-    if "details" in body:  # an SDK may quote the whole object; only its sentence is kept
-        message = str(body.get("message") or "")
-    text = f"{provider} {model}: status {status}: {clean(message, secrets)}"
+    # An SDK may quote `details` whole, so only the sentence of such an answer is shown.
+    shown = str(body.get("message") or "") if "details" in body else message
+    text = f"{provider} {model}: status {status}: {clean(shown, secrets)}"
     details = body.get("details")
     details = details if isinstance(details, dict) else {}
     found = (body.get("code"), body.get("type"), details.get("error_code"))
