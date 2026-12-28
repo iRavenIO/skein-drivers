@@ -192,3 +192,12 @@ def test_a_name_that_is_events_hides_no_secret(tmp_path: Path, name: str, given:
         driver = make(tmp_path, web.url)
         getattr(driver, name)(*given)
     assert "pass-of-events" not in driver._clean("said pass-of-events")
+
+
+def test_a_log_that_fails_with_a_very_long_word(tmp_path: Path) -> None:
+    line = json.dumps({"error": {"message": "x" * 4100}})
+    with service(says(line)) as web, pytest.raises(DriverError) as error:
+        make(tmp_path, web.url).application_service_pod_logs("shop", "pod")
+    assert error.value.message.endswith(
+        ": (an answer of 4100 characters without a space to cut it at, not shown)"
+    )

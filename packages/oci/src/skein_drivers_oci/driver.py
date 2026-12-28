@@ -182,9 +182,11 @@ class OciApi(Oci, OpenApiDriver):
             return image
         if too_deep:
             text = f"{repository}: an index inside an index, more than {MAX_DEPTH} deep"
+            text = self._clean(text)
         else:
-            text = f"there is no image for {wanted}: there are {', '.join(names) or 'none'}"
-        raise DriverError(self._clean(text), kind="invalid_request")
+            said = ", ".join(names) or "none"
+            text = self._clean(f"there is no image for {wanted}: there are ", said)
+        raise DriverError(text, kind="invalid_request")
 
     def _entries(self, index: Mapping[str, Any], wanted: str, names: list[str]) -> list[str]:
         """What may lead to the image: the entries for `wanted` first, then the inner indexes.

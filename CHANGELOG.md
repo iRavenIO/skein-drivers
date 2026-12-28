@@ -6,11 +6,31 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 ### skein-drivers-openapi
 
-- An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. No part of the long word is shown, because it can hold a piece of a secret.
+- An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. The same holds for the address of a redirect that is not followed. No part of the long word is shown, because it can hold a piece of a secret.
 
 ### skein-drivers-telegram
 
 - A long error text no longer gives an empty message: as in `skein-drivers-openapi`, the message says what was left out. The token in a `/bot<token>` path of that text is still masked.
+
+### skein-drivers-argo-cd
+
+- A log that fails with an error of one very long word no longer gives an empty message: the message says that it was left out.
+
+### skein-drivers-argo-workflows
+
+- A log that fails with an error of one very long word no longer gives an empty message: the message says that it was left out.
+
+### skein-drivers-linear
+
+- An error of Linear of one very long word no longer gives an empty message: the message says that it was left out.
+
+### skein-drivers-slack
+
+- An error or a warning of Slack of one very long word no longer gives an empty message: the message says that it was left out.
+
+### skein-drivers-oci
+
+- A missing platform in an index with a name of one very long word no longer gives an empty message: the message says that it was left out.
 
 ## 0.5.3
 

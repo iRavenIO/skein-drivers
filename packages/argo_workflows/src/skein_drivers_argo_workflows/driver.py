@@ -123,7 +123,8 @@ class ArgoWorkflowsApi(ArgoWorkflows, OpenApiDriver):
             try:
                 row = json.loads(line)
                 if "error" in row:
-                    said = self._clean(f"{shown}: {row['error'].get('message', 'the log failed')}")
+                    told = str(row["error"].get("message", "the log failed"))
+                    said = self._clean(f"{shown}: ", told)
                     raise DriverError(said, kind="unavailable")
                 found.append(row["result"])
             except (ValueError, KeyError, TypeError, AttributeError):

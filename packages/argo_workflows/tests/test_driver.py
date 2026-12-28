@@ -170,3 +170,12 @@ def test_an_artifact_behind_a_path_may_be_a_web_page(tmp_path: Path) -> None:
         driver = make(tmp_path, web.url + "/argo")
         found = driver.artifact_service_get_output_artifact("ns", "w", "node", "report")
     assert found == "<html>report</html>"
+
+
+def test_a_log_that_fails_with_a_very_long_word(tmp_path: Path) -> None:
+    line = json.dumps({"error": {"message": "x" * 4100}})
+    with service(says(line)) as web, pytest.raises(DriverError) as error:
+        make(tmp_path, web.url).workflow_service_workflow_logs("ns", "w")
+    assert error.value.message.endswith(
+        ": (an answer of 4100 characters without a space to cut it at, not shown)"
+    )

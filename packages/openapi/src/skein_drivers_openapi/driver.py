@@ -535,9 +535,9 @@ class OpenApiDriver(Generated):
             place = response.headers.get("location", "")
             if method not in READ_ONLY or not place:
                 there = bare(place) or "no address"
-                text = f"{shown}: status {response.status_code}: it is at {there}"
+                text = f"{shown}: status {response.status_code}: it is at "
                 raise DriverError(
-                    self._clean(text),
+                    self._clean(text, there),
                     kind="invalid_request",
                     data={"status": response.status_code},
                 )

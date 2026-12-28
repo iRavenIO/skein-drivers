@@ -736,3 +736,15 @@ def test_a_call_during_another_is_not_changed_by_it(tmp_path: Path, held: str) -
         assert slow.result(10)["digest"] == DIGEST
     (listed,) = [a for a in web.asked if a.path.endswith("/tags/list")]
     assert "content-type" not in listed.headers
+
+
+def test_a_platform_of_a_very_long_word_is_left_out(tmp_path: Path) -> None:
+    platform = {"os": "linux", "architecture": "x" * 4094}
+    index = index_of({"digest": DIGEST, "platform": platform})
+    answer = service(lambda asked: found(index, INDEX))
+    with answer as web, pytest.raises(DriverError) as error:
+        make(tmp_path, web.url, None).image_config(REPO, "v1", platform="windows/amd64")
+    assert error.value.message == (
+        "there is no image for windows/amd64: there are "
+        "(an answer of 4100 characters without a space to cut it at, not shown)"
+    )

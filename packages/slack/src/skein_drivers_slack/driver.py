@@ -129,13 +129,13 @@ class SlackApi(Slack, OpenApiDriver):
             kind = kind_of(code)
             more = {name: answer[name] for name in ("needed", "arg") if answer.get(name)}
             raise DriverError(
-                self._clean(f"{method}: {code}{details(answer)}"),
+                self._clean(f"{method}: ", f"{code}{details(answer)}"),
                 kind=kind,
                 data={"status": response.status_code, "error": code, **more},
                 retry_after_s=wait_of(kind, response.headers),
             )
         if answer.get("warning") and self.log is not None:
-            text = self._clean(f"{method}: Slack warns: {answer['warning']}")
+            text = self._clean(f"{method}: Slack warns: ", str(answer["warning"]))
             self.log.warning(text.replace("%", "%%"))
         return answer
 
