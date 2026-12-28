@@ -87,7 +87,7 @@ class Login:
             kind = "rate_limit" if status == 429 else "unavailable" if status == 408 else kind
             said = " ".join(str(answer.get(k) or "") for k in ("error", "error_description"))
             # Masked before it is cut, so no half of a secret stays.
-            raise unsent(driver._clean(f"{where}: status {status}: {said}"), kind)
+            raise unsent(driver._clean(f"{where}: status {status}: ", said), kind)
         try:
             token, life = answer["access_token"], float(answer["expires_in"])
             if not (isinstance(token, str) and token.isascii() and token.isprintable() and token):

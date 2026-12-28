@@ -27,6 +27,7 @@ from skein_drivers_openapi.errors import (
     short,
     unsent,
     wait_of,
+    with_answer,
     without_secrets,
 )
 from skein_drivers_openapi.login import Login
@@ -846,7 +847,7 @@ class OpenApiDriver(Generated):
         except ValueError:
             said = response.text
         return DriverError(
-            self._clean(f"{shown}: status {status}: {said}"),
+            self._clean(f"{shown}: status {status}: ", said),
             kind=kind,
             data={"status": status},
             retry_after_s=wait_of(kind, response.headers),
@@ -903,7 +904,7 @@ class OpenApiDriver(Generated):
                 else:
                     self._keep(value, names, name)
 
-    def _clean(self, text: str) -> str:
+    def _clean(self, text: str, answer: str = "") -> str:
         """The text on one line, short and without a secret. The core masks too, but it does not
         find the half of a secret that a cut leaves."""
         for secret in filter(None, (self.config.token, *self._made)):
@@ -911,8 +912,8 @@ class OpenApiDriver(Generated):
             plain = secret.strip() or secret
             # and as `repr` writes it, with a line break inside it as two characters
             for form in (plain, repr(plain)[1:-1], base64.b64encode(secret.encode()).decode()):
-                text = text.replace(form, "***")
-        return short(without_secrets(text))
+                text, answer = text.replace(form, "***"), answer.replace(form, "***")
+        return short(with_answer(text, answer) if answer else without_secrets(text))
 
 
 def _content(body: Any, media: str) -> dict[str, Any]:
