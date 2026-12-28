@@ -97,3 +97,10 @@ lmstudio:
   notes: Small models, below 7B parameters, may not manage a JSON schema.
   checked: 2026-12-22
   source: https://lmstudio.ai/docs/developer/openai-compat/structured-output
+
+odin:
+  api: openai
+  structured_mode: json
+  notes: "The address is that of your installation: https://<your Odin>/huginn/v1. Read from Huginn's code: a JSON schema in response_format is refused when an Anthropic or Gemini provider serves the model name."
+  checked: 2026-12-28
+  source: https://github.com/iRavenIO/huginn/blob/main/internal/xlate/chat.go

@@ -4,6 +4,11 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 ## Unreleased
 
+### skein-drivers-model
+
+- A profile `odin` for Huginn, the model gateway of Odin ([docs/model.md](docs/model.md#odin)). Set `base_url` to your installation. It asks for a structured answer with `json`, and for embeddings as numbers.
+- A used-up spending ceiling of Odin (429 `ceiling_reached`) is no longer tried again. A refusal by a guard of Odin (`guard_refused`) has the kind `refusal`. Other providers are not changed.
+
 ### skein-drivers-openapi
 
 - An error whose answer is one very long word no longer gives an empty message. The message says that the answer was left out, and how long it was. Words before the long one are shown, and `...` says that the answer goes on. The same holds for the address of a redirect that is not followed, and for a host that a redirect names, when it is refused or cannot be reached. A redirect to a name that no host can have is now an error of the driver, not a `UnicodeError`. No part of the long word is shown, because it can hold a piece of a secret.
