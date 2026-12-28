@@ -17,7 +17,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from skein_drivers_local.relay import Relay
-from skein_drivers_local.runner import Runner
+from skein_drivers_local.runner import Runner, printable
 
 DEFAULT_PORT = 11434
 LOOK_S = 2.0  # how long an Ollama that may run has to answer
@@ -165,7 +165,8 @@ class OllamaRunner(Runner):
         wanted = self.config.revision.removeprefix("sha256:")
         if not digest.startswith(wanted):
             raise RuntimeError(
-                f"{self.model} has the revision {digest[:12]}, not {wanted}. `ollama pull` brings "
+                f"{self.model} has the revision {printable(digest[:12])}, not {wanted}. "
+                "`ollama pull` brings "
                 "the newest one; an older one needs a name of its own"
             )
         self.note(f"{self.model} has the revision {digest[:12]}")
@@ -194,7 +195,7 @@ class OllamaRunner(Runner):
     def _asked(self, answers: Iterator[dict[str, Any]] | list[dict[str, Any]]) -> None:
         for answer in answers:
             if "error" in answer:
-                raise RuntimeError(f"Ollama cannot use {self.model}: {answer['error']}")
+                raise RuntimeError(printable(f"Ollama cannot use {self.model}: {answer['error']}"))
 
 
 class _Api:

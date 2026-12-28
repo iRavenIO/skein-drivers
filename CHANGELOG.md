@@ -69,6 +69,18 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 - An error message that repeats the text of a service is on one line and has no control characters and no signs that turn the direction of writing. Letters of every language and joined emoji stay.
 
+### skein-drivers-vectors
+
+- An error that repeats a name from the database file is on one line and has no control characters and no signs that turn the direction of writing.
+
+### skein-drivers-files
+
+- An error that quotes a file is on one line and has no control characters and no signs that turn the direction of writing.
+
+### skein-drivers-local
+
+- The log of the service and the errors of a runner have no control characters and no signs that turn the direction of writing from Ollama or Hugging Face. Line breaks and tabs stay.
+
 ## 0.5.3
 
 27 December 2026. No package changed.
