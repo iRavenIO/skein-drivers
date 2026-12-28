@@ -1,4 +1,4 @@
-.PHONY: check fmt live recall
+.PHONY: check fmt live recall speed
 
 check:
 	uv run ruff check .
@@ -8,6 +8,10 @@ check:
 	uv run pytest -q
 	uv run skein lint packages/* templates/*
 	uv run skein docs packages/* --out wiki/ --check
+
+# The times, only reported; never a part of check.
+speed:
+	uv run pytest -m speed -q -rP
 
 # Real APIs, with the keys in the environment; a test without its key is skipped.
 live:

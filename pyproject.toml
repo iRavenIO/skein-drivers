@@ -127,9 +127,10 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "templates", "tests"]
-addopts = "-m 'not live and not slow' --import-mode=importlib"
+addopts = "-m 'not live and not slow and not speed' --import-mode=importlib"
 pythonpath = ["scripts", "templates/driver/src", "templates/generated/src", "packages/email/tests", "packages/mcp/tests", "packages/local/tests", "packages/sql/tests", "packages/queue/tests"]
 markers = [
   "live: talks to a real provider; needs a key in the environment",
   "slow: takes minutes; run by hand with -m slow",
+  "speed: measures and reports times; run with make speed",
 ]

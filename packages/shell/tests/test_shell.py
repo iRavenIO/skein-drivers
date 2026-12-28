@@ -293,10 +293,10 @@ def test_a_setting_that_makes_no_sense(tmp_path: Path, tool: str, wrong: dict[st
 
 
 def test_a_child_that_stays_does_not_hold_the_call(tmp_path: Path, tool: str) -> None:
-    code = "import subprocess; subprocess.Popen(['/bin/sleep', '5']); print('done')"
+    code = "import subprocess; subprocess.Popen(['/bin/sleep', '60']); print('done')"
     started = time.monotonic()
     assert make(tmp_path, tool).run(tool, [code])["stdout"] == "done\n"
-    assert time.monotonic() - started < 4
+    assert time.monotonic() - started < 30
 
 
 def test_a_file_that_cannot_run(tmp_path: Path) -> None:
