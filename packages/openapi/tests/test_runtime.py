@@ -1093,3 +1093,24 @@ def test_a_redirect_of_a_change_to_a_very_long_address(tmp_path: Path) -> None:
     with service(moved) as api, pytest.raises(DriverError) as error:
         make(tmp_path, api.url).api_post("/x", {})
     assert error.value.message == f"POST /x: status 302: it is at {left_out(4100)}"
+
+
+@pytest.mark.parametrize("download", [False, True], ids=["get", "download"])
+@pytest.mark.parametrize("host", ["x" * 4100, "x" * 100, f"{'x' * 100}..y"])
+def test_a_redirect_to_a_host_that_is_no_name(tmp_path: Path, host: str, download: bool) -> None:
+    moved = Reply(302, b"", {"Location": f"http://{host}/y"})
+    with service(lambda asked: moved) as api, pytest.raises(DriverError) as error:
+        driver = make(tmp_path, api.url)
+        driver.api_download("/x", "out") if download else driver.api_get("/x")
+    assert error.value.message == "GET /x: the service gave an address that is none"
+    assert error.value.kind == "unavailable"
+
+
+@pytest.mark.parametrize("download", [False, True], ids=["get", "download"])
+def test_no_connection_to_a_host_of_a_very_long_name(tmp_path: Path, download: bool) -> None:
+    moved = Reply(302, b"", {"Location": f"http://{'x.' * 2100}y/y"})
+    with service(lambda asked: moved) as api, pytest.raises(DriverError) as error:
+        driver = make(tmp_path, api.url)
+        driver.api_download("/x", "out") if download else driver.api_get("/x")
+    assert error.value.message.startswith("GET /y: cannot connect to (an answer of ")
+    assert error.value.message.endswith(" without a space to cut it at, not shown)")

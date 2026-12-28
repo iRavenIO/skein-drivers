@@ -544,10 +544,15 @@ class OpenApiDriver(Generated):
             target = self._join(response, place)
             if refusal := self._barred(target):
                 raise DriverError(
-                    self._clean(f"{shown}: redirected, but {refusal}"),
+                    self._clean(f"{shown}: redirected, but ", refusal),
                     kind="invalid_request",
                     data={"status": response.status_code},
                 )
+            try:  # as the connection will: a label that is empty or too long raises there
+                target.raw_host.decode("ascii").encode("idna")
+            except UnicodeError:
+                text = self._clean(f"{shown}: the service gave an address that is none")
+                raise DriverError(text, kind="unavailable") from None
             if not same_host(target, request.url):  # the token stays with the service
                 sent = httpx.Headers(common)
             request = client.build_request(method, target, headers=sent)
@@ -637,8 +642,8 @@ class OpenApiDriver(Generated):
             return response
         except NOT_MADE as error:
             to = connection.socket_of(self.config.base_url) or request.url.host
-            text = f"{shown}: cannot connect to {to}: {error}{connection.hint(error)}"
-            text = self._clean(text)
+            said = f"{to}: {error}{connection.hint(error)}"  # a redirect names `to`
+            text = self._clean(f"{shown}: cannot connect to ", said)
             raise unsent(text, "unavailable") from None
         except httpx.TimeoutException:
             raise DriverError(f"{shown}: no answer in time", kind="timeout") from None
@@ -666,8 +671,8 @@ class OpenApiDriver(Generated):
                 response.close()
         except NOT_MADE as error:
             to = connection.socket_of(self.config.base_url) or request.url.host
-            text = f"{shown}: cannot connect to {to}: {error}{connection.hint(error)}"
-            text = self._clean(text)
+            said = f"{to}: {error}{connection.hint(error)}"  # a redirect names `to`
+            text = self._clean(f"{shown}: cannot connect to ", said)
             if sink.last is None:
                 raise unsent(text, "unavailable") from None
             # the service was asked already, and sent us on

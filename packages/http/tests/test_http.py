@@ -403,3 +403,12 @@ def test_api_takes_no_body_for_a_method_that_has_none(tmp_path: Path, method: st
         make(tmp_path, web.url).api(method, "/x", body={"a": 1})
     assert (error.value.kind, error.value.data) == ("invalid_request", {"sent": False})
     assert web.asked == []
+
+
+def test_a_redirect_to_a_refused_host_of_a_very_long_name(tmp_path: Path) -> None:
+    moved = always(302, Location=f"http://{'x' * 4100}/y")
+    with service(moved) as web, pytest.raises(DriverError) as error:
+        make(tmp_path, web.url).get("/x")
+    assert error.value.message.startswith("GET /x: redirected, but (an answer of ")
+    assert error.value.message.endswith(" characters without a space to cut it at, not shown)")
+    assert error.value.kind == "invalid_request"

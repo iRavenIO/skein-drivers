@@ -20,7 +20,7 @@ from skein.sdk.driver import DriverError
 from skein_drivers_oci.contract import DIGEST, Oci, refused
 from skein_drivers_openapi import OpenApiDriver, RequestConfig, ScriptedOpenApi
 from skein_drivers_openapi.driver import NOT_MADE, same_host
-from skein_drivers_openapi.errors import kind_of, unsent, wait_of
+from skein_drivers_openapi.errors import MAX_MESSAGE, kind_of, unsent, wait_of
 
 VERSION = "0.1.0"
 INDEXES = (
@@ -475,11 +475,14 @@ class OciApi(Oci, OpenApiDriver):
             ):
                 return url
         where = url.host or "no host"
-        text = (
-            f"the registry names an address for the token on {where}, which may not get the "
-            "password: it needs https, and its host in token_hosts"
-        )
-        raise DriverError(self._clean(text), kind="auth", data={"status": 401})
+        asked = "the registry names an address for the token"
+        advice = "which may not get the password: it needs https, and its host in token_hosts"
+        text = f"{asked} on {where}, {advice}"
+        if len(text) <= MAX_MESSAGE:
+            text = self._clean(text)
+        else:  # the advice first: a long host would push it out of the message
+            text = self._clean(f"{asked}, {advice}. The host: ", where)
+        raise DriverError(text, kind="auth", data={"status": 401})
 
     def _token(self, asked: Mapping[str, str], shown: str) -> tuple[str, float]:
         """A token for what the registry asked, and the time until which it is good."""

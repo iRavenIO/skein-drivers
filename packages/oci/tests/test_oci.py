@@ -748,3 +748,15 @@ def test_a_platform_of_a_very_long_word_is_left_out(tmp_path: Path) -> None:
         "there is no image for windows/amd64: there are "
         "(an answer of 4100 characters without a space to cut it at, not shown)"
     )
+
+
+@pytest.mark.parametrize("length", [300, 4100])
+def test_a_long_token_host_does_not_push_out_the_advice(tmp_path: Path, length: int) -> None:
+    api = make(tmp_path, "https://registry.example")
+    with pytest.raises(DriverError) as error:
+        api._token_address(f"https://{'x' * length}/token")
+    told = "it needs https, and its host in token_hosts. The host: "
+    assert told in error.value.message
+    assert error.value.message.endswith(
+        "characters without a space to cut it at, not shown)" if length > 4000 else "x..."
+    )
