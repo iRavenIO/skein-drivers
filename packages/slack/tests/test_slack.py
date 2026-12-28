@@ -414,6 +414,16 @@ def test_an_address_for_the_file_that_is_not_safe(tmp_path: Path, address: str) 
     assert len(web.asked) == 1
 
 
+@pytest.mark.parametrize("host", ["a" * 100, "x..y"], ids=["long label", "empty label"])
+def test_an_address_for_the_file_that_no_host_can_have(tmp_path: Path, host: str) -> None:
+    address = f"https://{host}/u"
+    with service(upload({}, address=address)) as web, pytest.raises(DriverError) as error:
+        make(tmp_path, web.url).files_upload(content="x", filename="a.txt")
+    assert error.value.data["sent"] is False
+    assert host not in error.value.message and "/u" not in error.value.message
+    assert len(web.asked) == 1
+
+
 @pytest.mark.parametrize(
     "given",
     [

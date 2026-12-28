@@ -22,7 +22,7 @@ from skein_drivers_openapi import (
     ScriptedOpenApi,
     values,
 )
-from skein_drivers_openapi.driver import same_host
+from skein_drivers_openapi.connection import possible_host, same_host
 from skein_drivers_openapi.errors import wait_of
 from skein_drivers_slack.contract import FORM, Slack
 from skein_drivers_slack.errors import details, kind_of
@@ -196,6 +196,9 @@ class SlackApi(Slack, OpenApiDriver):
         safe = url.scheme == "https" and url.host
         if not safe and not same_host(url, httpx.URL(self._base())):
             text = f"{shown}: Slack gave no https address for it"
+            raise DriverError(text, kind="unavailable")
+        if not possible_host(url):
+            text = f"{shown}: Slack gave an address that is none"
             raise DriverError(text, kind="unavailable")
         headers = {
             "User-Agent": self.config.user_agent,

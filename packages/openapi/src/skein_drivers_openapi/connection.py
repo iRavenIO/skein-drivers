@@ -38,6 +38,15 @@ def same_host(one: httpx.URL, other: httpx.URL) -> bool:
     return a == b
 
 
+def possible_host(url: httpx.URL) -> bool:
+    """Whether a connection can take the host: a label that is empty or too long raises there."""
+    try:
+        url.raw_host.decode("ascii").encode("idna")
+    except UnicodeError:
+        return False
+    return True
+
+
 def refused(error: BaseException | None) -> bool:
     """Whether the certificate of the server did not pass the check. The words differ with the
     system, so the class of the error says it."""

@@ -32,6 +32,7 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 ### skein-drivers-slack
 
 - An error or a warning of Slack of one very long word no longer gives an empty message: the message says that it was left out.
+- An upload address with a host that cannot exist is now an error of the driver with `sent: False`, not a `UnicodeError`. The message does not show the address.
 
 ### skein-drivers-oci
 
