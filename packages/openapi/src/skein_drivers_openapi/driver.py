@@ -18,7 +18,7 @@ from skein.sdk.calls import current
 from skein.sdk.driver import DriverError, capability_flags
 
 from skein_drivers_openapi import connection, download, graphql, logs, values
-from skein_drivers_openapi.connection import LOCAL
+from skein_drivers_openapi.connection import LOCAL, possible_host
 from skein_drivers_openapi.connection import same_host as same_host  # http and slack use it
 from skein_drivers_openapi.errors import (
     bare,
@@ -548,11 +548,9 @@ class OpenApiDriver(Generated):
                     kind="invalid_request",
                     data={"status": response.status_code},
                 )
-            try:  # as the connection will: a label that is empty or too long raises there
-                target.raw_host.decode("ascii").encode("idna")
-            except UnicodeError:
+            if not possible_host(target):
                 text = self._clean(f"{shown}: the service gave an address that is none")
-                raise DriverError(text, kind="unavailable") from None
+                raise DriverError(text, kind="unavailable")
             if not same_host(target, request.url):  # the token stays with the service
                 sent = httpx.Headers(common)
             request = client.build_request(method, target, headers=sent)
