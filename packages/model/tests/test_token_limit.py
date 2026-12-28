@@ -116,7 +116,7 @@ def test_without_the_setting_a_server_that_takes_the_new_name_refuses(
     assert [limits(body) for body in server.seen] == [{OLD: 700}]
 
 
-@pytest.mark.parametrize("profile", ["groq", "kimi", "openrouter"])
+@pytest.mark.parametrize("profile", ["groq", "kimi"])
 def test_a_profile_gives_the_field_and_a_setting_beats_it(
     tmp_path: Path, server: Server, profile: str
 ) -> None:
@@ -125,6 +125,13 @@ def test_a_profile_gives_the_field_and_a_setting_beats_it(
     server.takes = OLD
     make(tmp_path, server, profile=profile, token_limit=OLD).complete("Say ok.", max_tokens=9)
     assert [limits(body) for body in server.seen] == [{NEW: 9}, {OLD: 9}]
+
+
+def test_openrouter_keeps_the_old_name_unless_set(tmp_path: Path, server: Server) -> None:
+    make(tmp_path, server, profile="openrouter").complete("Say ok.", max_tokens=9)
+    server.takes = NEW
+    make(tmp_path, server, profile="openrouter", token_limit=NEW).complete("Say ok.", max_tokens=9)
+    assert [limits(body) for body in server.seen] == [{OLD: 9}, {NEW: 9}]
 
 
 @pytest.mark.parametrize(("name", "other"), [(OLD, NEW), (NEW, OLD)])

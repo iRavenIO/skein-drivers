@@ -6,7 +6,7 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 ### skein-drivers-model
 
-- A setting `token_limit` for `OpenAIModel` and `LocalModel`: `max_tokens` or `max_completion_tokens`, for a gateway in front of a model that refuses `max_tokens` ([docs/model.md](docs/model.md#token_limit)). Without it and without a profile nothing changes. The profiles `kimi`, `openrouter` and `groq` now send `max_completion_tokens`.
+- A setting `token_limit` for `OpenAIModel` and `LocalModel`: `max_tokens` or `max_completion_tokens`, for a gateway, Azure, or OpenAI behind an address of your own, when the model refuses `max_tokens` ([docs/model.md](docs/model.md#token_limit)). Without it and without a profile nothing changes. The profiles `kimi` and `groq` now send `max_completion_tokens`.
 - A profile `odin` for Huginn, the model gateway of Odin ([docs/model.md](docs/model.md#odin)). Set `base_url` to your installation. It asks for a structured answer with `json`, and for embeddings as numbers.
 - A used-up spending ceiling of Odin (429 `ceiling_reached`) is no longer tried again. A refusal by a guard of Odin (`guard_refused`) has the kind `refusal`. `OpenAIModel` goes by these two codes whatever the profile is, also with only a `base_url`.
 - An answer that says no money is left, or a spending or usage limit is reached, is no longer tried again. The codes of OpenAI, Anthropic, Kimi and GLM are in [docs/model.md](docs/model.md#errors). So is 503 `price_missing` of Odin. The message says what a person can do.
