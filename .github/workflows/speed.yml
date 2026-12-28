@@ -1,0 +1,44 @@
+name: Speed
+
+# The times depend on the machine, so this check is not required. A missed limit keeps it green.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UV_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen --all-packages --all-extras --all-groups
+      - name: Measure and write the summary
+        run: |
+          status=0
+          make speed > speed.txt 2>&1 || status=$?
+          cat speed.txt
+          if [ "$status" -ne 0 ]; then
+            first="The speed tests did not run to the end."
+          elif grep -q "^speed:.*MISSED" speed.txt; then
+            first="A limit was missed."
+          else
+            first="Every limit was held."
+          fi
+          {
+            echo "$first"
+            echo
+            echo '```'
+            if [ "$status" -ne 0 ]; then tail -n 40 speed.txt; else grep "^speed:" speed.txt; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

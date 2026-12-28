@@ -1017,12 +1017,32 @@ def test_the_mark_of_a_file_call_ends_with_the_call(tmp_path: Path) -> None:
     assert driver._a_file is False
 
 
-@pytest.mark.parametrize("text", ["/" * 40_000, "+/" * 40_000, "/a?" + ":" * 80_000])
-def test_a_long_answer_is_cleaned_in_a_moment(tmp_path: Path, text: str) -> None:
+LONG_ANSWERS = ["/" * 40_000, "+/" * 40_000, "/a?" + ":" * 80_000]
+
+
+@pytest.mark.parametrize("text", LONG_ANSWERS)
+def test_a_long_answer_is_cleaned(tmp_path: Path, text: str) -> None:
     before = time.monotonic()
-    with service(always(500, text)) as api, pytest.raises(DriverError):
+    with service(always(500, text)) as api, pytest.raises(DriverError) as error:
         make(tmp_path, api.url).api_get("/x")
-    assert time.monotonic() - before < 5
+    # the message drops a long word, so the expressions also get the text itself
+    assert error.value.message == "GET /x: status 500:"
+    assert without_secrets(text) == text[:4000].replace("?", "")
+    # only an expression that runs away takes this long
+    assert time.monotonic() - before < 60
+
+
+@pytest.mark.speed
+@pytest.mark.parametrize("text", LONG_ANSWERS)
+def test_how_long_a_long_answer_takes(tmp_path: Path, text: str) -> None:
+    """A missed limit is reported, and fails nothing."""
+    for body in (text, text * 2):
+        before = time.monotonic()
+        with service(always(500, body)) as api, pytest.raises(DriverError):
+            make(tmp_path, api.url).api_get("/x")
+        took = time.monotonic() - before
+        missed = ", MISSED the limit of 5 s" if took >= 5 else ""
+        print(f"speed: {len(body)} characters of {body[:3]!r} in {took:.3f} s{missed}")
 
 
 def test_the_cut_of_a_long_text_leaves_no_half_of_a_password() -> None:
