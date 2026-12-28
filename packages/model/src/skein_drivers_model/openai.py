@@ -17,6 +17,7 @@ from skein.sdk.driver import DriverError
 from skein_drivers_model import errors, logs
 from skein_drivers_model.common import ProviderModel, ProviderSpeech, SpeechConfig
 from skein_drivers_model.compatible import (
+    TOKEN_LIMITS,
     CompatibleConfig,
     CompatibleModel,
     json_object,
@@ -301,6 +302,18 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
         embedding_model: str = setting(
             "", doc="The model of embed, for example text-embedding-3-small. Empty: no embed."
         )
+        token_limit: str = setting(
+            "",
+            doc="The field of the token limit: max_tokens or max_completion_tokens. Empty: the "
+            "profile's, else max_tokens with a base_url and max_completion_tokens without.",
+        )
+
+        def __post_init__(self) -> None:
+            super().__post_init__()
+            if self.token_limit and self.token_limit not in TOKEN_LIMITS:
+                raise ValueError(
+                    f"token_limit is max_tokens or max_completion_tokens, not {self.token_limit!r}"
+                )
 
     config: Config  # the core sets it before a capability runs
 
@@ -320,8 +333,18 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
         return self.config.api_key
 
     def _limit_key(self) -> str:
-        """Other servers still take `max_tokens`."""
-        return "max_tokens" if self._base_url() else super()._limit_key()
+        """The setting `token_limit`, else the profile's. Without both, `max_tokens` for
+        another server and `max_completion_tokens` for OpenAI."""
+        default = "max_tokens" if self._base_url() else super()._limit_key()
+        return self._from_profile("token_limit", default)
+
+    def _extend(self, arguments: dict[str, Any]) -> None:
+        """A limit under the other name in `extra_params` takes the place of the driver's, so
+        that the two are not sent together."""
+        chosen = self._from_profile("token_limit", "")
+        extra = self.config.extra_params
+        if chosen and any(extra.get(name) is not None for name in TOKEN_LIMITS if name != chosen):
+            del arguments[chosen]
 
     # ---- structured answers of other servers (docs/model.md · structured_mode) ------------
 

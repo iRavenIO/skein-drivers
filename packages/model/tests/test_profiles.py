@@ -10,7 +10,7 @@ import pytest
 from skein.testing import driver_for_test
 
 from skein_drivers_model.anthropic import AnthropicModel
-from skein_drivers_model.compatible import STRUCTURED_MODES, profiles
+from skein_drivers_model.compatible import STRUCTURED_MODES, TOKEN_LIMITS, profiles
 from skein_drivers_model.openai import OpenAIModel
 
 NAMES = {
@@ -33,11 +33,12 @@ def address(model: Any) -> str:
 def test_every_profile_is_complete() -> None:
     assert set(profiles()) == NAMES
     for name, profile in profiles().items():
-        assert set(profile) - {"base_url"} == {
+        assert set(profile) - {"base_url", "token_limit"} == {
             "api", "structured_mode", "notes", "checked", "source",
         }, name  # fmt: skip
         assert profile["api"] in ("openai", "anthropic"), name
         assert profile["structured_mode"] in STRUCTURED_MODES, name
+        assert profile.get("token_limit", "max_tokens") in TOKEN_LIMITS, name
         assert isinstance(profile["checked"], datetime.date), name
         assert profile["source"].startswith("https://"), name
         if "base_url" not in profile:

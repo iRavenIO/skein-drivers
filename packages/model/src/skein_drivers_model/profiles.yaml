@@ -1,7 +1,7 @@
 # Servers that speak the API of OpenAI or Anthropic (docs/model.md · Profiles).
 # Every value comes from the page in `source`, read on the date in `checked`. A profile without
 # `base_url` needs that setting. A mode the docs do not confirm is not claimed: `json` works
-# with every server.
+# with every server. The page and the date of `token_limit` are in docs/model.md · token_limit.
 
 deepseek:
   api: openai
@@ -15,6 +15,7 @@ kimi:
   api: openai
   base_url: https://api.moonshot.ai/v1
   structured_mode: native
+  token_limit: max_completion_tokens
   notes: The docs name kimi-k3 and kimi-k3.1-pro as reliable with a JSON schema.
   checked: 2026-12-22
   source: https://platform.kimi.ai/docs/guide/response_format.md
@@ -46,6 +47,7 @@ openrouter:
   api: openai
   base_url: https://openrouter.ai/api/v1
   structured_mode: native
+  token_limit: max_completion_tokens
   notes: Only some models take a JSON schema, and it depends on the provider behind the model.
   checked: 2026-12-22
   source: https://openrouter.ai/docs/features/structured-outputs
@@ -70,6 +72,7 @@ groq:
   api: openai
   base_url: https://api.groq.com/openai/v1
   structured_mode: native
+  token_limit: max_completion_tokens
   notes: Only a few models take a strict JSON schema. Use json with the others.
   checked: 2026-12-22
   source: https://console.groq.com/docs/structured-outputs
