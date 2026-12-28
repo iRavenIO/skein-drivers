@@ -1086,3 +1086,10 @@ def test_a_secret_at_the_limit_is_never_shown_in_part(tmp_path: Path) -> None:
             message = driver._clean(before, answer)
             assert not any(part in message for part in ("QJ", "JZ", "ZW", "WV", "VK", "KQ"))
             assert message == f"{before}bad ..."
+
+
+def test_a_redirect_of_a_change_to_a_very_long_address(tmp_path: Path) -> None:
+    moved = always(302, {}, location="/" + "x" * 4099)
+    with service(moved) as api, pytest.raises(DriverError) as error:
+        make(tmp_path, api.url).api_post("/x", {})
+    assert error.value.message == f"POST /x: status 302: it is at {left_out(4100)}"

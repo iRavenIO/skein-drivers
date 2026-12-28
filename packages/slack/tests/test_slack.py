@@ -531,3 +531,16 @@ def test_the_libraries_of_http_do_not_log_the_upload_address(
     assert "/upload/" not in caplog.text
     assert "the upload of a file" in caplog.text
     assert "files.completeUploadExternal" in caplog.text  # the other addresses hold no secret
+
+
+def test_an_error_and_a_warning_of_a_very_long_word(tmp_path: Path) -> None:
+    left_out = "(an answer of 4100 characters without a space to cut it at, not shown)"
+    refused = service(says({"ok": False, "error": "x" * 4100}))
+    with refused as web, pytest.raises(DriverError) as error:
+        make(tmp_path, web.url).api_get("/pins.list")
+    assert error.value.message == f"pins.list: {left_out}"
+    with service(says({"ok": True, "warning": "x" * 4100})) as web:
+        slack = make(tmp_path, web.url)
+        slack.api_get("/pins.list")
+    (record,) = [r for r in slack.log.records if r["level"] == "warning"]
+    assert f"pins.list: Slack warns: {left_out}" in str(record)

@@ -302,3 +302,11 @@ def test_a_page_has_at_most_250_issues(tmp_path: Path, page_size: int) -> None:
     with service(says(page(["1"], None))) as web:
         make(tmp_path, web.url, page_size=page_size).issues(limit=1000)
         assert sent(web.asked[0])["variables"]["first"] == 250
+
+
+def test_an_error_of_a_very_long_word(tmp_path: Path) -> None:
+    body = {"errors": [{"message": "x" * 4100}]}
+    with service(says(body)) as api, pytest.raises(DriverError) as error:
+        make(tmp_path, api.url).issue("ENG-1")
+    left_out = "(an answer of 4100 characters without a space to cut it at, not shown)"
+    assert error.value.message == f"Linear gave an error: {left_out}"

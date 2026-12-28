@@ -162,7 +162,7 @@ class LinearApi(contract.Linear, OpenApiDriver):
         held: dict[str, Any] = {"status": status, "errors": errors}
         if answer.get("data") is not None:
             held["data"] = answer["data"]  # a part of a mutation may have been done
-        text = self._clean(f"Linear gave an error: {'; '.join(said)}")
+        text = self._clean("Linear gave an error: ", "; ".join(said))
         return DriverError(text, kind=kind, data=held, retry_after_s=_wait(kind, response.headers))
 
 
