@@ -7,8 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       new:
-        description: How many new projects to make on PyPI. An account may make 4 in 24 hours.
-        default: "4"
+        description: How many new projects to make on PyPI. An account may make 4 in 24 hours. Empty for all it allows.
 
 permissions:
   contents: read
@@ -52,9 +51,9 @@ jobs:
         with:
           name: packages
           path: dist/
-      - run: python3 .github/release.py choose "$NEW"
+      - run: python3 .github/release.py choose "${NEW:-$(python3 .github/new_projects.py room)}"
         env:
-          NEW: ${{ inputs.new || '4' }}
+          NEW: ${{ inputs.new }}
       - run: python3 .github/release.py check
       # Without the secret the action signs in to PyPI as this workflow (trusted publishing).
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

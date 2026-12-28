@@ -1,0 +1,28 @@
+name: New packages
+
+# The packages that PyPI did not take yet: 4 each evening, for all repositories of Skein together. See ../new_projects.py.
+on:
+  schedule:
+    - cron: "0 19 * * *" # 20:00 in Amsterdam in winter
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-packages
+
+jobs:
+  tonight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      actions: write # to start the job `publish` of the newest tag again
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 .github/new_projects.py tonight
+        env:
+          GH_TOKEN: ${{ github.token }}
