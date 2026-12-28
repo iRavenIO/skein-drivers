@@ -263,9 +263,46 @@ model: "<the model name>"
 | `ollama` | openai | `http://localhost:11434/v1` | `json` | Its page on the OpenAI API does not name json_schema, and a forced tool is not supported. Any text works as the key. | [22 December 2026](https://docs.ollama.com/api/openai-compatibility) |
 | `vllm` | openai | `http://localhost:8000/v1` | `native` | Some reasoning models need a server option for a JSON schema while they reason. | [22 December 2026](https://docs.vllm.ai/en/latest/features/structured_outputs.html) |
 | `lmstudio` | openai | `http://localhost:1234/v1` | `native` | Small models, below 7B parameters, may not manage a JSON schema. | [22 December 2026](https://lmstudio.ai/docs/developer/openai-compat/structured-output) |
+| `odin` | openai | set it yourself | `json` | The address is that of your installation: https://&lt;your Odin&gt;/huginn/v1. Read from Huginn's code: a JSON schema in response_format is refused when an Anthropic or Gemini provider serves the model name. | [28 December 2026](https://github.com/iRavenIO/huginn/blob/main/internal/xlate/chat.go) |
 <!-- end of profiles -->
 
 The values come from the servers' own docs on the day in the last column. Nobody has tried them live. A name that is not in the table, a profile for the other class, and a profile without its address are errors before the first request.
+
+### Odin
+
+[Odin](https://odin.iraven.io) has a model gateway, Huginn. It answers in the form of OpenAI, so `OpenAIModel` reaches it with a `base_url`:
+
+```yaml
+# config/drivers/model.yaml
+profile: odin
+base_url: "https://<your Odin>/huginn/v1"
+model: "<a model name of your Odin>"
+embedding_model: "<an embedding model name of your Odin>"  # only for embed
+```
+
+- **Key.** `api_key` is a key of Odin with the scope `huginn.call`. The driver sends it as `Authorization: Bearer`. The key of the provider stays in Odin.
+- **Model.** `model` and `embedding_model` are names that your Odin has, not names of a provider. The result's `model` is the name you asked for.
+- **Structured answers.** The profile uses `json`, which works with every provider behind a name. Huginn passes the body to a provider with the API of OpenAI as it is. For Anthropic and Gemini it translates the body, and refuses a JSON schema in `response_format` ([chat.go](https://github.com/iRavenIO/huginn/blob/main/internal/xlate/chat.go)). Set `native` only when every provider of your name takes a JSON schema in the form of OpenAI. `tool` is translated too, if the model takes a forced tool.
+- **Embeddings.** With this profile the driver asks for numbers (`encoding_format: float`). Without it the SDK asks for base64, which Huginn refuses when Gemini serves the name.
+- **Token limit.** The driver sends `max_tokens`. A provider with the API of OpenAI gets it unchanged, and OpenAI's newer models refuse it.
+- **Pictures.** Huginn takes no GIF for Gemini.
+
+What the driver makes of Huginn's errors:
+
+| Situation | Status and code | Kind | Tried again |
+|---|---|---|---|
+| wrong, revoked or expired key | 401 `invalid_key` | `auth` | no |
+| the key has not the scope | 403 `forbidden` | `auth` | no |
+| no such model name, or the key may not use it | 404 `name_not_found` | `invalid_request` | no |
+| a spending ceiling (budget) is used up | 429 `ceiling_reached` | `rate_limit` | **no** |
+| too many calls or tokens a minute, or too many at once | 429 `rate_limited` | `rate_limit` | yes, after `Retry-After` |
+| no model can serve the call now | 503 `model_unavailable` | `unavailable` | yes, after `Retry-After` when there is one |
+| every provider failed, or none answered in time | 502 `upstream_error`, 504 `upstream_timeout` | `unavailable` | yes |
+| a guard refused the call | 400 `guard_refused` | `refusal` | no |
+
+A ceiling is per day, week or month. The error message has the status and the sentence of Huginn, not its code or `details`: when the ceiling starts again is in Odin.
+
+This was read from Huginn's code on 28 December 2026. It was tried against a stand-in server on the same machine that answers as that code does, and **not against a running Odin**.
 
 ### A server without a key
 
@@ -379,11 +416,12 @@ model: "<a strong model>"
 | Provider error | Kind | `retryable` |
 |---|---|---|
 | rate limit (429) | `rate_limit` | yes |
+| a used-up spending ceiling of [Odin](#odin) (429 `ceiling_reached`) | `rate_limit` | no |
 | a read timeout, a connection error, 408 | `timeout` | yes |
 | server error (5xx), 409, 425 | `unavailable` | yes |
 | authentication, permission (401, 403) | `auth` | no |
 | every other status (400, 402, 404, 413, 422) and every check before a request | `invalid_request` | no |
-| the model refused, or the provider blocked the content | `refusal` | no |
+| the model refused, the provider blocked the content, or a guard of [Odin](#odin) refused the call | `refusal` | no |
 | the answer is not JSON or does not fit (`structured`, tool calls) | `invalid_request` | yes: the step's retry asks again |
 | `stop_reason` is `length` on `structured` (the JSON is cut) or on an answer with tool calls | `invalid_request` | no; raise `max_tokens` |
 | status 200 with an `error` object | from its code or type: `rate_limit`, `auth`, `unavailable`, else `invalid_request` | as the kind says |
@@ -420,7 +458,7 @@ The core's `fake()` already builds a dataclass return value from a mapping.
 - **Temperature.** Sent only when the call or the setting gives one. For Anthropic it goes in the request body (`extra_body`), because the typed `create()` of current SDKs has no such parameter.
 - **`stop_reason`.** OpenAI: the choice's `finish_reason` as it is; with `content_filter` a text that was cut short is returned, and an answer without text, or a structured one, is a `refusal`. Anthropic: `end_turn`, `stop_sequence` and `tool_use` give `stop`, `max_tokens` gives `length`, any other value passes through. A refusal (OpenAI's `message.refusal`, Anthropic's `stop_reason` `refusal`) is an error whatever the reason.
 - **A structured answer that is not there.** Anthropic without a text block, OpenAI or Anthropic with text that is not JSON, and any answer that does not fit the schema (extra properties included) are `retryable=True`. A cut answer (`length`) is not.
-- **Statuses.** Retryable: 429, every 5xx, 408, 409 and 425. Not retryable: every other status.
+- **Statuses.** Retryable: 429, every 5xx, 408, 409 and 425. Not retryable: every other status, and [Odin](#odin)'s 429 `ceiling_reached`.
 - **Shared code.** `errors.py` builds the errors, `common.py` holds `BaseConfig`, the checks above, the feature check, the log record and the metrics, and `media.py` reads and checks image and audio files, so `openai.py`, `anthropic.py`, `gemini.py` and `minimax.py` only talk to their API.
 - **Tests** mock the SDKs' HTTP package (`httpx2`) with `MockTransport`; the tests every provider must pass are written once and run for every provider (`tests/test_providers.py`). A shared test that needs a feature runs only for the providers that have it, and a provider without it has a test that its call fails as described under [Features](#features).
 

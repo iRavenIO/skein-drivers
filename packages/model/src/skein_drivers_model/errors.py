@@ -78,9 +78,15 @@ def from_status(
     secrets: Iterable[str] = (),
     retry_after: str | None = None,
     param: str | None = None,
+    code: str | None = None,
 ) -> DriverError:
+    text = f"{provider} {model}: status {status}: {clean(message, secrets)}"
+    # Two codes of Odin's gateway say more than their status (docs/model.md · Odin).
+    if status == 400 and code == "guard_refused":
+        return ModelRefusal(text)
     error = StatusError(
-        f"{provider} {model}: status {status}: {clean(message, secrets)}",
+        text,
+        retryable=False if status == 429 and code == "ceiling_reached" else None,
         kind=kind_of(status),
         retry_after_s=_seconds(retry_after),
     )

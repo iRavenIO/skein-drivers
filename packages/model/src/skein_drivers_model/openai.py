@@ -80,6 +80,7 @@ def sdk_call(provider: str, model: str, secrets: list[str], call: Callable[[], A
             secrets,
             error.response.headers.get("retry-after"),
             getattr(error, "param", None),
+            getattr(error, "code", None),
         ) from None
     except openai.OpenAIError as error:
         raise DriverError(
@@ -346,12 +347,16 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
             )
         started = time.monotonic()
         client = self._client()
+        # The SDK asks for base64 unless told, which Odin's gateway refuses for some providers.
+        encoding: dict[str, Any] = (
+            {"encoding_format": "float"} if self.config.profile == "odin" else {}
+        )
         try:
             response = sdk_call(
                 self.provider,
                 model,
                 self._secrets(),
-                lambda: client.embeddings.create(model=model, input=list(texts)),
+                lambda: client.embeddings.create(model=model, input=list(texts), **encoding),
             )
         except (AttributeError, ValueError):  # how the SDK fails on an answer without vectors
             raise DriverError(

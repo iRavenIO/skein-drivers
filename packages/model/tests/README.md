@@ -29,6 +29,7 @@ The tests of [`skein-drivers-model`](../README.md). They check the contract, its
 | [test_schema.py](test_schema.py) | The schema subset |
 | [test_structured_modes.py](test_structured_modes.py) | Ways to ask for a structured answer, and the Anthropic address |
 | [test_profiles.py](test_profiles.py) | Profiles of compatible servers |
+| [test_odin.py](test_odin.py) | The profile `odin`, against a stand-in for Odin on this machine |
 | [test_probe.py](test_probe.py) | The probe |
 | [test_two_bindings.py](test_two_bindings.py) | Two bindings of one class |
 | [test_unsupported.py](test_unsupported.py) | Refused settings, `extra_params`, usage |

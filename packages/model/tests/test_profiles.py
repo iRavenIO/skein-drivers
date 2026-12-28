@@ -15,7 +15,7 @@ from skein_drivers_model.openai import OpenAIModel
 
 NAMES = {
     "deepseek", "kimi", "glm", "qwen", "mistral", "openrouter", "together", "fireworks",
-    "groq", "ollama", "vllm", "lmstudio",
+    "groq", "ollama", "vllm", "lmstudio", "odin",
 }  # fmt: skip
 DOCS = Path(__file__).parents[3] / "docs" / "model.md"
 START, END = "<!-- profiles: made by test_profiles.py -->\n", "<!-- end of profiles -->\n"
