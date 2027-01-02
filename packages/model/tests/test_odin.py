@@ -6,14 +6,18 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Iterator
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
+from skein.sdk import retry
 from skein.sdk.driver import DriverError, ModelRefusal
 from skein.testing import driver_for_test
 
+from skein_drivers_model.compatible import profiles
+from skein_drivers_model.contract import Left
 from skein_drivers_model.openai import OpenAIModel
 
 KEY = "odk_test-key-0123456789"
@@ -80,7 +84,12 @@ class _Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.seen.append(
-            {"path": self.path, "key": self.headers["Authorization"], "body": body}
+            {
+                "path": self.path,
+                "key": self.headers["Authorization"],
+                "body": body,
+                "headers": dict(self.headers),
+            }
         )
         status, answer, headers = self.server.answer
         data = json.dumps(answer).encode()
@@ -276,3 +285,145 @@ def test_a_guard_that_refuses(tmp_path: Path, server: Server) -> None:
     error = failed(tmp_path, server)
     assert isinstance(error, ModelRefusal)
     assert (error.kind, error.retryable) == ("refusal", False)
+
+
+LEFT = {"Odin-Run-Ceiling-Left": "70", "Odin-Run-Calls-Left": "3"}
+
+
+def busy(**headers: str) -> tuple[int, dict[str, Any], dict[str, str]]:
+    given = {name.replace("_", "-"): value for name, value in headers.items()}
+    return 503, refusal_of_a_call(503, "model_unavailable", "Not now."), given
+
+
+def waits(driver: Any, monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """The waits between the tries, by a clock that stands still."""
+    found: list[float] = []
+    driver.call_retries = 3
+    retried = retry.call_with_retry
+    monkeypatch.setattr(
+        retry, "call_with_retry", lambda fn, **more: retried(fn, sleep=found.append, **more)
+    )
+    return found
+
+
+def test_what_is_left_of_the_run(tmp_path: Path, server: Server) -> None:
+    driver, calls = make(tmp_path, server), []
+    driver.recorder = lambda call, error: calls.append(call)
+    assert driver.complete("Hi").left is None
+    server.answer = (200, completion("Hello"), LEFT)
+    assert driver.complete("Hi").left == Left(credits=70, calls=3)
+    server.answer = (200, completion("Hello"), {"Odin-Run-Ceiling-Left": "70"})
+    assert driver.complete("Hi").left == Left(credits=70, calls=None)
+    server.answer = (200, completion("Hello"), {"Odin-Run-Ceiling-Left": "much"})
+    assert driver.complete("Hi").left is None
+    vectors = {"object": "list", "model": "embed", "usage": {"prompt_tokens": 1, "total_tokens": 1}}
+    data = [{"object": "embedding", "index": 0, "embedding": [0.5]}]
+    server.answer = (200, {**vectors, "data": data}, LEFT)
+    assert driver.embed(["Hi"]).left == Left(credits=70, calls=3)
+    left = [call.extra.get("left") for call in calls]
+    both = {"credits": 70, "calls": 3}
+    assert left == [None, both, {"credits": 70, "calls": None}, None, both]
+
+
+def test_a_refusal_says_what_is_left_too(tmp_path: Path, server: Server) -> None:
+    driver, calls = make(tmp_path, server), []
+    driver.recorder = lambda call, error: calls.append(call)
+    status, body, _ = busy()
+    server.answer = (status, body, {**LEFT, "Odin-Retry": "no", "Odin-Tried": "4"})
+    with pytest.raises(DriverError) as error:
+        driver.complete("Hi")
+    assert error.value.data["tried"] == 4
+    assert [call.extra["left"] for call in calls] == [{"credits": 70, "calls": 3}]
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [
+        ({"Odin_Retry": "no"}, []),
+        ({"Odin_Retry": "no", "Retry_After": "7"}, []),
+        ({"Odin_Retry": "after", "Retry_After": "7"}, [7.0, 7.0]),
+        ({"Odin_Retry": "yes"}, [0.0, 0.0]),
+        ({"Retry_After": "2"}, [2.0, 2.0]),
+        ({"Odin_Retry": "perhaps", "Retry_After": "2"}, [2.0, 2.0]),
+    ],
+)
+def test_the_gateway_decides_about_another_try(
+    tmp_path: Path,
+    server: Server,
+    monkeypatch: pytest.MonkeyPatch,
+    headers: dict[str, str],
+    expected: list[float],
+) -> None:
+    driver = make(tmp_path, server)
+    found = waits(driver, monkeypatch)
+    server.answer = busy(**headers)
+    with pytest.raises(DriverError):
+        driver.complete("Hi")
+    assert found == expected and len(server.seen) == len(expected) + 1
+
+
+@pytest.mark.parametrize(("seconds", "tries"), [("5", 3), ("3600", 1)])
+def test_a_ceiling_that_ends_soon(
+    tmp_path: Path, server: Server, monkeypatch: pytest.MonkeyPatch, seconds: str, tries: int
+) -> None:
+    driver = make(tmp_path, server)
+    waits(driver, monkeypatch)
+    body = refusal_of_a_call(429, "ceiling_reached", "A spending ceiling is reached.")
+    server.answer = (429, body, {"Odin-Retry": "after", "Retry-After": seconds})
+    with pytest.raises(DriverError):
+        driver.complete("Hi")
+    assert len(server.seen) == tries
+
+
+def test_a_body_that_did_not_arrive_is_sent_again(
+    tmp_path: Path, server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    driver = make(tmp_path, server)
+    waits(driver, monkeypatch)
+    server.answer = (400, refusal_of_a_call(400, "invalid_request", "No."), {"Odin-Retry": "yes"})
+    with pytest.raises(DriverError) as error:
+        driver.complete("Hi")
+    assert error.value.kind == "unavailable" and len(server.seen) == 3
+
+
+@dataclass(frozen=True)
+class Trace:
+    """As `self.trace` of the core."""
+
+    trace_id: str = "a" * 32
+    span_id: str = "b" * 16
+    traceparent: str = f"00-{'a' * 32}-{'b' * 16}-01"
+
+
+def test_the_trace_of_the_call(
+    tmp_path: Path, server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    names = ("traceparent", "odin-trace-id", "odin-parent-id")
+    monkeypatch.setattr(OpenAIModel, "trace", None, raising=False)
+    make(tmp_path, server).complete("Hi")
+    monkeypatch.setattr(OpenAIModel, "trace", Trace(), raising=False)
+    make(tmp_path, server).complete("Hi")
+    sent = [{k.lower(): v for k, v in seen["headers"].items()} for seen in server.seen]
+    assert [[one.get(name) for name in names] for one in sent] == [
+        [None] * 3,
+        [Trace.traceparent, Trace.trace_id, Trace.span_id],
+    ]
+
+
+def test_another_profile_hears_and_sends_nothing(
+    tmp_path: Path, server: Server, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(OpenAIModel, "trace", Trace(), raising=False)
+    driver = make(tmp_path, server, profile="")
+    found = waits(driver, monkeypatch)
+    server.answer = (200, completion("Hello"), LEFT)
+    assert driver.complete("Hi").left is None
+    server.answer = busy(Odin_Retry="no", Odin_Tried="4", Retry_After="2")
+    with pytest.raises(DriverError) as error:
+        driver.complete("Hi")
+    assert found == [2.0, 2.0] and "tried" not in error.value.data
+    assert not [n for s in server.seen for n in s["headers"] if "trace" in n.lower()]
+
+
+def test_only_the_gateway_of_odin_is_named() -> None:
+    assert [name for name, profile in profiles().items() if "gateway" in profile] == ["odin"]

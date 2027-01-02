@@ -57,7 +57,7 @@ PACKAGES = {
 VERSIONS = {
     "agent": "0.1.0",
     "files": "0.3.4",
-    "model": "0.5.0",
+    "model": "0.6.0",
     "search": "0.3.4",
     "forecast": "0.2.3",
     "s3": "0.1.4",

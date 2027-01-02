@@ -32,6 +32,7 @@ class Completion:
     output_tokens: int
     stop_reason: str          # "stop", "length", or the provider's own value
     calls: list[ToolCall] = field(default_factory=list)  # the tools the model chose
+    left: Left | None = None  # what a gateway leaves the run: `credits` and `calls`; else None
 
 
 class Model(Driver):
@@ -337,9 +338,29 @@ What the driver makes of Huginn's errors:
 | every provider failed, or none answered in time | 502 `upstream_error`, 504 `upstream_timeout` | `unavailable` | yes |
 | a guard refused the call | 400 `guard_refused` | `refusal` | no |
 
+"Tried again" is what the driver does by itself. Huginn can say otherwise for one call ([below](#what-a-gateway-can-tell-the-driver)).
+
 [Problems](https://odin.iraven.io/docs/problems/) says what to do in Odin about an error. A ceiling is per day, week or month. The error message has the status and the sentence of Huginn. When Huginn says when a ceiling starts again, the message and the `data` of the error have that time.
 
 This was read from Huginn's code on 28 December 2026. It was tried against a stand-in server on the same machine that answers as that code does, and **not against a running Odin**.
+
+### What a gateway can tell the driver
+
+A gateway stands between the driver and the providers, so it knows things that no provider says. A profile with the part `gateway` names the headers for them. Only `odin` has one. With any other profile the driver reads none of these headers and sends none.
+
+| Header of the profile `odin` | What the driver does with it |
+|---|---|
+| `odin-run-ceiling-left`, `odin-run-calls-left` | puts them into `left` of the answer, as `credits` and `calls`, and into the record of the call as `extra.left`, also for a refusal. One that is not sent is `None` |
+| `odin-retry: no` | does not make the call again, whatever the status |
+| `odin-retry: after` | makes it again after the seconds of `Retry-After` |
+| `odin-retry: yes` | makes it again at once |
+| `odin-tried` | puts the number of tries at providers into `data["tried"]` of the error |
+
+- Without `odin-retry` the status decides, as in the table above.
+- How often a call is made again stays with `call_retries`.
+- A spending ceiling that starts again later than `call_retry_max_wait_s` is not waited for: the call fails at once.
+
+The driver also tells the gateway where the call stands in the trace of the run: `traceparent`, and `odin-trace-id` and `odin-parent-id`, which are the names of Huginn. This needs a core from 0.12.0. Outside a job nothing is sent.
 
 ### A server without a key
 

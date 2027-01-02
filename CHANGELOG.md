@@ -4,6 +4,12 @@ Every package has its own version. The packages of 0.4.0 and later are built for
 
 ## Unreleased
 
+### skein-drivers-model 0.6.0
+
+- The profile `odin` hears what the gateway says beside an answer. `Completion` and `Embeddings` have `left`: the credits and calls that the run may still use. It is `None` with every other profile ([docs/model.md](docs/model.md#what-a-gateway-can-tell-the-driver)).
+- The gateway decides whether a refused call is made again, and after how long. The driver no longer repeats what the gateway has tried in vain.
+- With this profile and a core from 0.12.0, each call carries the trace of the run, so that a call in the gateway can be found from the line of the flow. No other profile sends it.
+
 ### skein-drivers-agent 0.1.0
 
 - New. The contract `Agent` hands a piece of work to an agent: `start`, `state`, `answer` and `stop`. Nothing in it waits, and one key gives one run ([docs/agent.md](docs/agent.md)).

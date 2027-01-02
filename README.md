@@ -133,7 +133,7 @@ A driver has a contract (what it can do) and implementations (how).
 
 Two packages also write the files that start the flows of a project: `gitlab-ci` in `skein-drivers-gitlab` ([how](docs/gitlab.md#start-flows-from-gitlab-ci)) and `github-actions` in `skein-drivers-github` ([how](docs/github.md#start-flows-from-github-actions)).
 
-Status: version 0.6.0 of the repository. `agent` at 0.1.0, `forecast` at 0.2.3, `model` at 0.5.0, `openapi` at 0.9.0, `queue` and `sql` at 0.1.1, `files` and `search` at 0.3.4, `decide`, `s3` and `vectors` at 0.1.4, `email`, `github`, `gitlab`, `graphql`, `http`, `jira`, `local`, `mcp` and `slack` at 0.1.3, and all others at 0.1.2 (see [CHANGELOG.md](CHANGELOG.md)).
+Status: version 0.6.0 of the repository. `agent` at 0.1.0, `forecast` at 0.2.3, `model` at 0.6.0, `openapi` at 0.9.0, `queue` and `sql` at 0.1.1, `files` and `search` at 0.3.4, `decide`, `s3` and `vectors` at 0.1.4, `email`, `github`, `gitlab`, `graphql`, `http`, `jira`, `local`, `mcp` and `slack` at 0.1.3, and all others at 0.1.2 (see [CHANGELOG.md](CHANGELOG.md)).
 
 What was tried against a real service:
 
