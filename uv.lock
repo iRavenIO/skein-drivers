@@ -13,6 +13,7 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "skein-drivers-agent",
     "skein-drivers-argo-cd",
     "skein-drivers-argo-workflows",
     "skein-drivers-artifactory",
@@ -2884,6 +2885,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "skein-drivers-agent"
+version = "0.1.0"
+source = { editable = "packages/agent" }
+dependencies = [
+    { name = "jsonschema" },
+    { name = "pyyaml" },
+    { name = "skein-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jsonschema", specifier = ">=4.18,<5" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "skein-core", git = "https://github.com/iRavenIO/Skein?branch=main" },
+]
+
+[[package]]
 name = "skein-drivers-argo-cd"
 version = "0.1.2"
 source = { editable = "packages/argo_cd" }
@@ -3558,6 +3576,7 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "skein-drivers-agent" },
     { name = "skein-drivers-argo-cd" },
     { name = "skein-drivers-argo-workflows" },
     { name = "skein-drivers-artifactory" },
@@ -3598,6 +3617,7 @@ dev = [
     { name = "skein-drivers-telegram" },
     { name = "skein-drivers-vectors" },
     { name = "skein-drivers-youtrack" },
+    { name = "types-jsonschema" },
     { name = "types-pyyaml" },
 ]
 
@@ -3611,6 +3631,7 @@ dev = [
     { name = "mypy" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff" },
+    { name = "skein-drivers-agent", editable = "packages/agent" },
     { name = "skein-drivers-argo-cd", editable = "packages/argo_cd" },
     { name = "skein-drivers-argo-workflows", editable = "packages/argo_workflows" },
     { name = "skein-drivers-artifactory", editable = "packages/artifactory" },
@@ -3651,6 +3672,7 @@ dev = [
     { name = "skein-drivers-telegram", editable = "packages/telegram" },
     { name = "skein-drivers-vectors", editable = "packages/vectors" },
     { name = "skein-drivers-youtrack", editable = "packages/youtrack" },
+    { name = "types-jsonschema" },
     { name = "types-pyyaml" },
 ]
 
@@ -3789,6 +3811,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ee/9f/c5201d42a484c061e528825fc8e2d565f5abd50a4ced6fb7d29c4ec99b2b/truststore-0.10.5.tar.gz", hash = "sha256:30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd", size = 28091, upload-time = "2026-10-12T22:27:31.808Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl", hash = "sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c", size = 19017, upload-time = "2026-10-12T22:27:30.377Z" },
+]
+
+[[package]]
+name = "types-jsonschema"
+version = "4.26.0.20261230"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "referencing" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e6/74/4b088b75b4e7104085686da5605ca4d5adc637a485e2e04a30f7c6af5ff5/types_jsonschema-4.26.0.20261230.tar.gz", hash = "sha256:7e2ba816c3fea7a131ba818d7768c75c6bd347969a1acba9e4d9d81ac15d6eb1", size = 17100, upload-time = "2026-12-30T08:46:18.741Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/48/c9/c672329ba87b42100e0ae8c5c5a3883f3df462558c9907bc824c079ce20a/types_jsonschema-4.26.0.20261230-py3-none-any.whl", hash = "sha256:d0ad70345499692a1a427645e64616dd83af1c44ea4a7b51ba92f71b35ca1ae8", size = 16204, upload-time = "2026-12-30T08:46:17.996Z" },
 ]
 
 [[package]]

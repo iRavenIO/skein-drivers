@@ -72,6 +72,14 @@ Drivers/
     │       ├── http.py         # ProviderDecide: what the services share
     │       ├── typesafe.py     # TypeSafeDecide, OpenRouterDecide, PerplexityDecide
     │       └── openai.py       # OpenAIDecide
+    ├── agent/                  # skein-drivers-agent: skein, PyYAML, jsonschema
+    │   └── src/skein_drivers_agent/
+    │       ├── contract.py     # Agent, AgentRun, AgentState
+    │       ├── forms.py        # the form of a result
+    │       ├── scripted.py     # ScriptedAgent(Agent): the fake
+    │       ├── command.py      # CommandAgent(Agent): a program is the agent
+    │       ├── beside.py       # the process beside a run of CommandAgent
+    │       └── folder.py       # the folder that both share
     ├── forecast/               # skein-drivers-forecast: skein only
     │   └── src/skein_drivers_forecast/
     │       ├── contract.py     # Forecast, ForecastResult

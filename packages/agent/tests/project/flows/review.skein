@@ -1,0 +1,7 @@
+FLOW: Review a change
+
+  SCENARIO: Main
+    WHEN an agent is asked to review the change
+      AS [asked]
+    WAIT for the agent {asked.id}
+      AS [review]

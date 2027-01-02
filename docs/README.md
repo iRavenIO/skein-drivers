@@ -13,6 +13,7 @@ The written specification of the drivers: one document for each driver, and docu
 | [providers.md](providers.md) | What each model provider offers |
 | [search.md](search.md) | The `search` driver |
 | [decide.md](decide.md) | The `decide` driver |
+| [agent.md](agent.md) | The `agent` driver |
 | [forecast.md](forecast.md) | The `forecast` driver |
 | [vectors.md](vectors.md) | The `vectors` driver |
 | [sql.md](sql.md) | The `sql` contract |

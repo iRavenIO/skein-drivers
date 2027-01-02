@@ -1,0 +1,22 @@
+# A fake script for the Agent contract: scripted answers, no I/O. `ScriptedAgent` is the fake that
+# also keeps its runs, counts their cost and checks a form.
+samples:
+  start:
+    task: "Review the change."
+    key: "k-1"
+    form: {type: object, properties: {verdict: {type: string}}}
+    tools: ["git"]
+    profile: "review"
+    ceiling: 5
+    place: {read: ["src/"]}
+  state: {id: "run-1"}
+  answer: {id: "run-1", text: "main"}
+  stop: {id: "run-1"}
+answers:
+  start: {id: "run-1", provider: "scripted"}
+  state:
+    $sequence:
+      - {status: "running", cost: 1, unit: "asks"}
+      - {status: "done", result: "The change is good.", cost: 2, unit: "asks"}
+  answer: null
+  stop: null
