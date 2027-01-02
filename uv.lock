@@ -3276,7 +3276,7 @@ requires-dist = [
 
 [[package]]
 name = "skein-drivers-model"
-version = "0.5.0"
+version = "0.6.0"
 source = { editable = "packages/model" }
 dependencies = [
     { name = "skein-core" },

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
+from dataclasses import asdict
 from typing import Any, ClassVar
 
 import openai
@@ -23,7 +24,8 @@ from skein_drivers_model.compatible import (
     json_object,
     json_rule,
 )
-from skein_drivers_model.contract import Completion, Embeddings, ToolCall
+from skein_drivers_model.contract import Completion, Embeddings, Left, ToolCall
+from skein_drivers_model.gateway import Gateway
 from skein_drivers_model.media import OPENAI_AUDIO, OPENAI_IMAGES, Image, ImageLimits, load_audio
 from skein_drivers_model.schema import sendable, strict
 from skein_drivers_model.speech import Segment, Spoken, Transcript
@@ -64,8 +66,10 @@ def sdk_call(
     excerpt: errors.Excerpt,
     call: Callable[[], Any],
     quota_is_rate: bool = False,
+    refused: Callable[[DriverError, Any], None] | None = None,
 ) -> Any:
-    """Run an OpenAI SDK call; its errors become `DriverError` (docs/model.md · Errors)."""
+    """Run an OpenAI SDK call; its errors become `DriverError` (docs/model.md · Errors).
+    `refused` gets the error of a refusal and the headers of the answer."""
     try:
         with logs.quiet():
             answer = call()
@@ -79,7 +83,7 @@ def sdk_call(
     except openai.APIConnectionError as error:
         raise errors.connection(provider, model, str(error), excerpt) from None
     except openai.APIStatusError as error:
-        raise errors.from_status(
+        refusal = errors.from_status(
             provider,
             model,
             error.status_code,
@@ -89,7 +93,10 @@ def sdk_call(
             getattr(error, "param", None),
             error.body,
             quota_is_rate,
-        ) from None
+        )
+        if refused is not None:
+            refused(refusal, error.response.headers)
+        raise refusal from None
     except openai.OpenAIError as error:
         raise DriverError(
             f"{provider} {model}: {excerpt(str(error))}", kind="invalid_request"
@@ -181,7 +188,9 @@ class ChatCompletionsModel(ProviderModel):
         if config.extra_params:  # the SDK merges `extra_body` into the body last
             arguments["extra_body"] = {**arguments.get("extra_body", {}), **config.extra_params}
         started = time.monotonic()
-        response = self._with_optional(optional, lambda sent: self._request({**arguments, **sent}))
+        response, left = self._with_optional(
+            optional, lambda sent: self._request({**arguments, **sent})
+        )
         usage = response.usage
         sent_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
         received_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
@@ -227,6 +236,7 @@ class ChatCompletionsModel(ProviderModel):
             output_tokens=received_tokens,
             stop_reason=stop,
             calls=calls,
+            left=left,
         )
         self._record(capability, started, completion, prompt, system, images)
         return completion
@@ -275,15 +285,46 @@ class ChatCompletionsModel(ProviderModel):
         """True for a server whose `insufficient_quota` can pass in a minute."""
         return False
 
-    def _request(self, arguments: dict[str, Any]) -> Any:
-        client = self._client()
-        return sdk_call(
-            self.provider,
-            self.config.model,
-            self._excerpt,
-            lambda: client.chat.completions.create(**arguments),
-            self._quota_is_rate(),
-        )
+    def _gateway(self) -> Gateway | None:
+        """The gateway in front of the provider, when the binding's profile names its headers."""
+        return None
+
+    def _request(self, arguments: dict[str, Any]) -> tuple[Any, Left | None]:
+        return self._ask(self._client().chat.completions, self.config.model, arguments)
+
+    def _ask(self, resource: Any, model: str, arguments: dict[str, Any]) -> tuple[Any, Left | None]:
+        """Call `create` of a resource of the SDK, and hear what a gateway says beside it."""
+        gateway = self._gateway()
+        if gateway is None:
+            return self._send(model, lambda: resource.create(**arguments)), None
+        # `trace` came with core 0.12.0.
+        headers = gateway.sent(getattr(self, "trace", None))
+        heard: list[Left | None] = []
+
+        def hear(answer: Any) -> None:
+            left = gateway.left(answer)
+            heard.append(left)
+            if left is not None:
+                self.usage(left=asdict(left))
+
+        def refused(error: DriverError, answer: Any) -> None:
+            hear(answer)
+            gateway.advise(error, answer, self.call_retry_max_wait_s)
+
+        def create() -> Any:
+            raw = resource.with_raw_response.create(**arguments, extra_headers=headers)
+            hear(raw.headers)
+            return raw.parse()
+
+        return self._send(model, create, refused), heard[-1]
+
+    def _send(
+        self,
+        model: str,
+        call: Callable[[], Any],
+        refused: Callable[[DriverError, Any], None] | None = None,
+    ) -> Any:
+        return sdk_call(self.provider, model, self._excerpt, call, self._quota_is_rate(), refused)
 
 
 class OpenAIModel(CompatibleModel, ChatCompletionsModel):
@@ -387,12 +428,8 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
             {"encoding_format": "float"} if self.config.profile == "odin" else {}
         )
         try:
-            response = sdk_call(
-                self.provider,
-                model,
-                self._excerpt,
-                lambda: client.embeddings.create(model=model, input=list(texts), **encoding),
-                self._quota_is_rate(),
+            response, left = self._ask(
+                client.embeddings, model, {"model": model, "input": list(texts), **encoding}
             )
         except (AttributeError, ValueError):  # how the SDK fails on an answer without vectors
             raise DriverError(
@@ -410,6 +447,7 @@ class OpenAIModel(CompatibleModel, ChatCompletionsModel):
             vectors=[list(item.embedding) for item in ordered],
             model=str(response.model or model),
             input_tokens=tokens,
+            left=left,
         )
         if self.log is not None:
             self.log.info(

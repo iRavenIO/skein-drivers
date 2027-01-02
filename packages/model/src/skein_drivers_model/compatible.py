@@ -20,6 +20,7 @@ from skein.sdk.driver import DriverError, ProbeRow
 
 from skein_drivers_model.common import BaseConfig, ProviderModel
 from skein_drivers_model.contract import Completion
+from skein_drivers_model.gateway import Gateway
 
 STRUCTURED_MODES = ("native", "tool", "json")
 # The two names of the token limit in Chat Completions.
@@ -115,6 +116,10 @@ class CompatibleModel(ProviderModel):
         config = self.config
         profile = profiles()[config.profile] if config.profile else {}
         return str(getattr(config, setting) or profile.get(setting, default))
+
+    def _gateway(self) -> Gateway | None:
+        names = profiles()[self.config.profile].get("gateway") if self.config.profile else None
+        return Gateway(names) if names else None
 
     def _base_url(self) -> str:
         return self._from_profile("base_url", "")

@@ -94,7 +94,7 @@ def kind_of(status: int) -> str:
     return _KINDS.get(status, "invalid_request")
 
 
-def _seconds(retry_after: str | None) -> float | None:
+def seconds(retry_after: str | None) -> float | None:
     """The wait of a `Retry-After` header in seconds; the header's date form is not used."""
     try:
         seconds = float(retry_after or "")
@@ -152,7 +152,7 @@ def from_status(
         text,
         retryable=False if final else None,
         kind=kind_of(status),
-        retry_after_s=None if final else _seconds(retry_after),
+        retry_after_s=None if final else seconds(retry_after),
         data={"resets_at": resets_at} if resets_at else None,
     )
     error.status, error.said, error.param = status, message, param or ""

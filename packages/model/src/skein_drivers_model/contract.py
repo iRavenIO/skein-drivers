@@ -23,6 +23,14 @@ class ToolCall:
 
 
 @dataclass(frozen=True)
+class Left:
+    """What is left of the ceiling that a gateway holds a run to."""
+
+    credits: int | None  # in the gateway's own unit
+    calls: int | None
+
+
+@dataclass(frozen=True)
 class Completion:
     """One answer of a model."""
 
@@ -33,6 +41,7 @@ class Completion:
     output_tokens: int
     stop_reason: str  # "stop", "length", or the provider's own value
     calls: list[ToolCall] = field(default_factory=list)  # the tools the model called
+    left: Left | None = None  # None unless a gateway says it
 
 
 @dataclass(frozen=True)
@@ -42,6 +51,7 @@ class Embeddings:
     vectors: list[list[float]]
     model: str
     input_tokens: int
+    left: Left | None = None
 
 
 class Model(Driver):

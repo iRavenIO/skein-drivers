@@ -33,7 +33,7 @@ def address(model: Any) -> str:
 def test_every_profile_is_complete() -> None:
     assert set(profiles()) == NAMES
     for name, profile in profiles().items():
-        assert set(profile) - {"base_url", "token_limit"} == {
+        assert set(profile) - {"base_url", "token_limit", "gateway"} == {
             "api", "structured_mode", "notes", "checked", "source",
         }, name  # fmt: skip
         assert profile["api"] in ("openai", "anthropic"), name

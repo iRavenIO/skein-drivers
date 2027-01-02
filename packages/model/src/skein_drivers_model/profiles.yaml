@@ -103,6 +103,12 @@ lmstudio:
 odin:
   api: openai
   structured_mode: json
+  gateway:  # the headers of Huginn; trace: what of the running call goes into which
+    credits: odin-run-ceiling-left
+    calls: odin-run-calls-left
+    retry: odin-retry
+    tried: odin-tried
+    trace: {traceparent: traceparent, odin-trace-id: trace_id, odin-parent-id: span_id}
   notes: "The address is that of your installation: https://<your Odin>/huginn/v1. Read from Huginn's code: a JSON schema in response_format is refused when an Anthropic or Gemini provider serves the model name."
   checked: 2026-12-28
   source: https://github.com/iRavenIO/huginn/blob/main/internal/xlate/chat.go
