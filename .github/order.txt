@@ -38,3 +38,4 @@ skein-drivers-oci
 skein-drivers-mattermost
 skein-drivers-argo-cd
 skein-drivers-argo-workflows
+skein-drivers-agent
