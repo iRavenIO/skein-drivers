@@ -8,6 +8,7 @@ The driver packages. Each folder is a Python package of its own, with its own ve
 | [model/](model/README.md) | chat models and embeddings (`model`), and speech (`speech`) |
 | [search/](search/README.md) | search in a set of documents by words |
 | [decide/](decide/README.md) | typed questions, answered with probabilities |
+| [agent/](agent/README.md) | hand work to an agent and come back for the result |
 | [forecast/](forecast/README.md) | how a series of numbers goes on, from a model on your own machine |
 | [vectors/](vectors/README.md) | store vectors in a SQLite file and find the nearest ones |
 | [sql/](sql/README.md) | the contract of the SQL databases; no database yet |

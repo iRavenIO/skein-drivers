@@ -2,6 +2,14 @@
 
 Every package has its own version. The packages of 0.4.0 and later are built for interface 1 of the core, those before for interface 0. The first public tag of this repository is `0.5.0`. Older versions have no tag here.
 
+## Unreleased
+
+### skein-drivers-agent 0.1.0
+
+- New. The contract `Agent` hands a piece of work to an agent: `start`, `state`, `answer` and `stop`. Nothing in it waits, and one key gives one run ([docs/agent.md](docs/agent.md)).
+- `CommandAgent` starts a program on the machine of the worker, which reads the task as JSON and writes its result as JSON.
+- `ScriptedAgent` is the fake for the tests of a flow.
+
 ## 0.6.0
 
 28 December 2026. No error of a driver shows a part of a secret any more. The drivers that use `skein-drivers-openapi` ask for 0.9.0.

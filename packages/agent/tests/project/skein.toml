@@ -1,0 +1,8 @@
+[skein]
+flows = "flows/"
+
+[use]
+steps = ["steps/"]
+
+[drivers.agent]
+use = "skein_drivers_agent:CommandAgent"

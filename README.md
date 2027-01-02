@@ -93,6 +93,7 @@ A driver has a contract (what it can do) and implementations (how).
 | `skein-drivers-model` | `Speech`: text to audio and audio to text | `OpenAISpeech`, `MiniMaxSpeech` | [docs/speech.md](docs/speech.md) |
 | `skein-drivers-search` | `Search`: the passages of a set of documents that best match a text | `LocalSearch` (BM25) | [docs/search.md](docs/search.md) |
 | `skein-drivers-decide` | `Decide`: typed questions about a state, answered with probabilities | `TypeSafeDecide`, `OpenAIDecide`, `OpenRouterDecide`, `PerplexityDecide` | [docs/decide.md](docs/decide.md) |
+| `skein-drivers-agent` | `Agent`: start an agent, ask how it stands, answer it, stop it | `CommandAgent`, `ScriptedAgent` | [docs/agent.md](docs/agent.md) |
 | `skein-drivers-forecast` | `Forecast`: how a series of numbers goes on, with quantiles | `LocalForecast`: Timestral on your own machine, with `skein-drivers-local` | [docs/forecast.md](docs/forecast.md) |
 | `skein-drivers-vectors` | `Vectors`: vectors in a file, and the nearest ones to a vector | `SqliteVectors` (SQLite with vec1) | [docs/vectors.md](docs/vectors.md) |
 | `skein-drivers-sql` | `Sql`: ask a SQL database and change it | none yet: a scripted fake and a test suite | [docs/sql.md](docs/sql.md) |
@@ -132,7 +133,7 @@ A driver has a contract (what it can do) and implementations (how).
 
 Two packages also write the files that start the flows of a project: `gitlab-ci` in `skein-drivers-gitlab` ([how](docs/gitlab.md#start-flows-from-gitlab-ci)) and `github-actions` in `skein-drivers-github` ([how](docs/github.md#start-flows-from-github-actions)).
 
-Status: version 0.6.0 of the repository. `forecast` at 0.2.3, `model` at 0.5.0, `openapi` at 0.9.0, `queue` and `sql` at 0.1.1, `files` and `search` at 0.3.4, `decide`, `s3` and `vectors` at 0.1.4, `email`, `github`, `gitlab`, `graphql`, `http`, `jira`, `local`, `mcp` and `slack` at 0.1.3, and all others at 0.1.2 (see [CHANGELOG.md](CHANGELOG.md)).
+Status: version 0.6.0 of the repository. `agent` at 0.1.0, `forecast` at 0.2.3, `model` at 0.5.0, `openapi` at 0.9.0, `queue` and `sql` at 0.1.1, `files` and `search` at 0.3.4, `decide`, `s3` and `vectors` at 0.1.4, `email`, `github`, `gitlab`, `graphql`, `http`, `jira`, `local`, `mcp` and `slack` at 0.1.3, and all others at 0.1.2 (see [CHANGELOG.md](CHANGELOG.md)).
 
 What was tried against a real service:
 

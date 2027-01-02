@@ -1,0 +1,8 @@
+# The runs of `ScriptedAgent`, in the order of their starts.
+runs:
+  - - {status: "running"}
+    - {status: "running"}
+    - {status: "done", result: {verdict: "good", notes: 2}, read: {level: "project", places: ["src/"]}}
+  - - {status: "waiting", question: {id: "q1", text: "Which branch?", link: "https://agents.test/q1"}}
+    - {status: "done", outcome: "cannot", result: {reason: "There is no such branch.", missing: ["the branch"]}}
+  - - {status: "failed", failure: {reason: "ceiling", message: "The ceiling was reached."}}

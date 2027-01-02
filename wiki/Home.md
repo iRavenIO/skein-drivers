@@ -9,6 +9,7 @@ Questions that people ask, with the answer first: [Questions](../docs/questions.
 
 ## Drivers
 
+- [`agent`](driver-agent.md): Hand a piece of work to an agent, and come back for the result.
 - [`argo_cd`](driver-argo_cd.md): Consolidate Services.
 - [`argo_workflows`](driver-argo_workflows.md): Argo Workflows API.
 - [`artifactory`](driver-artifactory.md): Read, store and mark the files of a JFrog Artifactory server.

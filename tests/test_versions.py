@@ -12,6 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = {
+    "agent": "skein_drivers_agent",
     "files": "skein_drivers_files",
     "model": "skein_drivers_model",
     "search": "skein_drivers_search",
@@ -54,6 +55,7 @@ PACKAGES = {
     "gitea": "skein_drivers_gitea",
 }
 VERSIONS = {
+    "agent": "0.1.0",
     "files": "0.3.4",
     "model": "0.5.0",
     "search": "0.3.4",
@@ -98,6 +100,7 @@ VERSIONS = {
 # The packages that use something the core got after 0.9.0. 0.9.2: the secrets of a start line,
 # and the variables of a service. 0.10.0: `skein.look`. 0.11.3: `Driver.excerpt`.
 NEWER_CORE = {
+    "agent": "0.11.3",
     "github": "0.9.2",
     "gitlab": "0.9.2",
     "local": "0.9.2",

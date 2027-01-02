@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff", "mypy", "types-PyYAML", "moto[s3,server]>=5", "graphql-core", "cryptography", "skein-drivers-files", "skein-drivers-model[openai,anthropic,gemini]", "skein-drivers-search", "skein-drivers-decide", "skein-drivers-forecast", "skein-drivers-vectors", "skein-drivers-s3", "skein-drivers-openapi[generate]", "skein-drivers-http", "skein-drivers-graphql", "skein-drivers-shell", "skein-drivers-email", "skein-drivers-mcp", "skein-drivers-github[app]", "skein-drivers-gitlab", "skein-drivers-jira", "skein-drivers-slack", "skein-drivers-local", "skein-drivers-sql", "skein-drivers-queue", "skein-drivers-telegram", "skein-drivers-jenkins", "skein-drivers-linear", "skein-drivers-bitbucket", "skein-drivers-youtrack", "skein-drivers-confluence", "skein-drivers-notion", "skein-drivers-oci", "skein-drivers-artifactory", "skein-drivers-nexus", "skein-drivers-teams", "skein-drivers-argo-workflows", "skein-drivers-argo-cd", "skein-drivers-snyk", "skein-drivers-azure-devops", "skein-drivers-sonarqube", "skein-drivers-sentry", "skein-drivers-discord", "skein-drivers-mattermost", "skein-drivers-gitea"]
+dev = ["pytest>=8", "ruff", "mypy", "types-PyYAML", "types-jsonschema", "moto[s3,server]>=5", "graphql-core", "cryptography", "skein-drivers-files", "skein-drivers-model[openai,anthropic,gemini]", "skein-drivers-search", "skein-drivers-decide", "skein-drivers-agent", "skein-drivers-forecast", "skein-drivers-vectors", "skein-drivers-s3", "skein-drivers-openapi[generate]", "skein-drivers-http", "skein-drivers-graphql", "skein-drivers-shell", "skein-drivers-email", "skein-drivers-mcp", "skein-drivers-github[app]", "skein-drivers-gitlab", "skein-drivers-jira", "skein-drivers-slack", "skein-drivers-local", "skein-drivers-sql", "skein-drivers-queue", "skein-drivers-telegram", "skein-drivers-jenkins", "skein-drivers-linear", "skein-drivers-bitbucket", "skein-drivers-youtrack", "skein-drivers-confluence", "skein-drivers-notion", "skein-drivers-oci", "skein-drivers-artifactory", "skein-drivers-nexus", "skein-drivers-teams", "skein-drivers-argo-workflows", "skein-drivers-argo-cd", "skein-drivers-snyk", "skein-drivers-azure-devops", "skein-drivers-sonarqube", "skein-drivers-sentry", "skein-drivers-discord", "skein-drivers-mattermost", "skein-drivers-gitea"]
 
 [tool.uv]
 package = false
@@ -23,6 +23,7 @@ skein-drivers-model = { workspace = true }
 skein-drivers-search = { workspace = true }
 skein-drivers-s3 = { workspace = true }
 skein-drivers-vectors = { workspace = true }
+skein-drivers-agent = { workspace = true }
 skein-drivers-forecast = { workspace = true }
 skein-drivers-local = { workspace = true }
 skein-drivers-decide = { workspace = true }
@@ -67,12 +68,12 @@ extend-exclude = ["*.md"]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["skein_drivers_files", "skein_drivers_model", "skein_drivers_search", "skein_drivers_decide", "skein_drivers_forecast", "skein_drivers_vectors", "skein_drivers_s3", "skein_drivers_openapi", "skein_drivers_http", "skein_drivers_graphql", "skein_drivers_shell", "skein_drivers_email", "skein_drivers_mcp", "skein_drivers_github", "skein_drivers_gitlab", "skein_drivers_jira", "skein_drivers_slack", "skein_drivers_telegram", "skein_drivers_jenkins", "skein_drivers_linear", "skein_drivers_local", "skein_drivers_sql", "skein_drivers_queue", "skein_drivers_example", "skein_drivers_bookshop", "skein_drivers_bitbucket", "skein_drivers_youtrack", "skein_drivers_confluence", "skein_drivers_notion", "skein_drivers_oci", "skein_drivers_artifactory", "skein_drivers_nexus", "skein_drivers_teams", "skein_drivers_argo_workflows", "skein_drivers_argo_cd", "skein_drivers_snyk", "skein_drivers_azure_devops", "skein_drivers_gitea", "skein_drivers_sonarqube", "skein_drivers_sentry", "skein_drivers_discord", "skein_drivers_mattermost"]
+known-first-party = ["skein_drivers_agent", "skein_drivers_files", "skein_drivers_model", "skein_drivers_search", "skein_drivers_decide", "skein_drivers_forecast", "skein_drivers_vectors", "skein_drivers_s3", "skein_drivers_openapi", "skein_drivers_http", "skein_drivers_graphql", "skein_drivers_shell", "skein_drivers_email", "skein_drivers_mcp", "skein_drivers_github", "skein_drivers_gitlab", "skein_drivers_jira", "skein_drivers_slack", "skein_drivers_telegram", "skein_drivers_jenkins", "skein_drivers_linear", "skein_drivers_local", "skein_drivers_sql", "skein_drivers_queue", "skein_drivers_example", "skein_drivers_bookshop", "skein_drivers_bitbucket", "skein_drivers_youtrack", "skein_drivers_confluence", "skein_drivers_notion", "skein_drivers_oci", "skein_drivers_artifactory", "skein_drivers_nexus", "skein_drivers_teams", "skein_drivers_argo_workflows", "skein_drivers_argo_cd", "skein_drivers_snyk", "skein_drivers_azure_devops", "skein_drivers_gitea", "skein_drivers_sonarqube", "skein_drivers_sentry", "skein_drivers_discord", "skein_drivers_mattermost"]
 
 [tool.mypy]
 python_version = "3.11"
 explicit_package_bases = true
-mypy_path = ["packages/files/src", "packages/model/src", "packages/search/src", "packages/s3/src", "packages/vectors/src", "packages/forecast/src", "packages/decide/src", "packages/openapi/src", "packages/openapi/tests", "packages/http/src", "packages/graphql/src", "packages/shell/src", "packages/email/src", "packages/email/tests", "packages/mcp/src", "packages/mcp/tests", "packages/github/src", "packages/gitlab/src", "packages/jira/src", "packages/slack/src", "packages/telegram/src", "packages/jenkins/src", "packages/linear/src", "packages/local/src", "packages/local/tests", "packages/sql/src", "packages/sql/tests", "packages/queue/src", "packages/queue/tests", "templates/driver/src", "templates/generated/src", "packages/bitbucket/src", "packages/youtrack/src", "packages/confluence/src", "packages/notion/src", "packages/oci/src", "packages/artifactory/src", "packages/nexus/src", "packages/teams/src", "packages/argo_workflows/src", "packages/argo_cd/src", "packages/snyk/src", "packages/azure_devops/src", "packages/mattermost/src", "packages/discord/src", "packages/sentry/src", "packages/sonarqube/src", "packages/gitea/src"]
+mypy_path = ["packages/agent/src", "packages/files/src", "packages/model/src", "packages/search/src", "packages/s3/src", "packages/vectors/src", "packages/forecast/src", "packages/decide/src", "packages/openapi/src", "packages/openapi/tests", "packages/http/src", "packages/graphql/src", "packages/shell/src", "packages/email/src", "packages/email/tests", "packages/mcp/src", "packages/mcp/tests", "packages/github/src", "packages/gitlab/src", "packages/jira/src", "packages/slack/src", "packages/telegram/src", "packages/jenkins/src", "packages/linear/src", "packages/local/src", "packages/local/tests", "packages/sql/src", "packages/sql/tests", "packages/queue/src", "packages/queue/tests", "templates/driver/src", "templates/generated/src", "packages/bitbucket/src", "packages/youtrack/src", "packages/confluence/src", "packages/notion/src", "packages/oci/src", "packages/artifactory/src", "packages/nexus/src", "packages/teams/src", "packages/argo_workflows/src", "packages/argo_cd/src", "packages/snyk/src", "packages/azure_devops/src", "packages/mattermost/src", "packages/discord/src", "packages/sentry/src", "packages/sonarqube/src", "packages/gitea/src"]
 
 [[tool.mypy.overrides]]
 module = ["boto3", "boto3.*", "botocore", "botocore.*", "ijson", "ijson.*"]
@@ -87,6 +88,7 @@ module = [
   "skein_drivers_search", "skein_drivers_search.*",
   "skein_drivers_s3", "skein_drivers_s3.*",
   "skein_drivers_vectors", "skein_drivers_vectors.*",
+  "skein_drivers_agent", "skein_drivers_agent.*",
   "skein_drivers_forecast", "skein_drivers_forecast.*",
   "skein_drivers_decide", "skein_drivers_decide.*",
   "skein_drivers_openapi", "skein_drivers_openapi.*",
